@@ -111,8 +111,9 @@ Open a **second terminal** in `oenexa-node` and run these commands step by step:
 # 3. Inspect dynamic EIP-1559 fee tiers (UltraLow, Standard, Fast)
 ./bin/oenexa-node query fee --rpc http://127.0.0.1:8545
 
-# 4. Create a second wallet ("Bob") to receive coins
-./bin/oenexa-cli wallet new
+# 4. Create a second wallet ("Bob") to receive coins.
+#    Copy the printed address into <BOBS_ADDRESS_HEX> below.
+ONXC_PASSWORD=devpassword ./bin/oenexa-cli keygen --keystore bob.json
 
 # 5. Print the devnet validator's address & check its ONXC balance
 ./bin/oenexa-node wallet show --datadir data/local-devnet

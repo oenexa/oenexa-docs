@@ -3,6 +3,11 @@
 > **Lab Goal**
 > Learn how wallets, block explorers, Python/JavaScript apps, and exchanges talk to `oenexa-node` via **JSON-RPC 2.0 (`onxc_*`)** and **Rosetta API v1.4.14** — complete with sample request/response payloads!
 
+> **Implementation reference:** This lab is a walkthrough. For the current
+> authoritative method list, aliases, result fields, and Rosetta caveats, use
+> [`../api/JSON_RPC_REFERENCE.md`](../api/JSON_RPC_REFERENCE.md) and
+> [`../api/ROSETTA_REFERENCE.md`](../api/ROSETTA_REFERENCE.md).
+
 ---
 
 ## 1. JSON-RPC 2.0 API (`http://127.0.0.1:8545`)
@@ -24,7 +29,7 @@ Every JSON-RPC call sends an HTTP `POST` with `Content-Type: application/json`:
 | `onxc_getBalance`            | `[addressHex]`      | `balance_nano_onxc`, `balance_onxc`, `balance` (`nano-ONXC`).                                                      |
 | `onxc_getTransactionCount`   | `[addressHex]`      | Current `nonce` needed for your next transaction.                                                                  |
 | `onxc_sendRawTransaction`    | `[gobEncodedTxHex]` | Broadcasts a signed `ML-DSA-65` transaction; returns `tx_hash`.                                                    |
-| `onxc_getTransactionByHash`  | `[txHashHex]`       | Transaction metadata + block inclusion status.                                                                     |
+| `onxc_getTransactionByHash`  | `[txHashHex]`       | Transaction metadata only; use `onxc_getTransactionReceipt` for inclusion and status.                             |
 | `onxc_getTransactionReceipt` | `[txHashHex]`       | Execution receipt (`blockHash`, `blockNumber`, `gasUsed`, `status`).                                               |
 | `onxc_call`                  | `[callObject]`      | Read-only dry-run call to a WASM smart contract (no state writes).                                                 |
 | `onxc_gasPrice`              | `null`              | Current `base_fee` in `nano-ONXC/gas`.                                                                             |
@@ -39,6 +44,12 @@ Every JSON-RPC call sends an HTTP `POST` with `Content-Type: application/json`:
 | `onxc_getTotalDelegated`     | `[]`                | `total_delegated` (`nano-ONXC`) and `total_delegated_onxc`.                                                        |
 
 > **Web3 Client Compatibility:** Standard tools that expect `eth_*` RPC calls can also call `net_version`, `web3_clientVersion`, `eth_chainId`, `eth_blockNumber`, `eth_getBlockByNumber`, `eth_getBalance`, `eth_getTransactionCount`, `eth_sendRawTransaction`, `eth_call`, `eth_getTransactionReceipt`, `eth_getTransactionByHash`, and `eth_gasPrice`.
+>
+> These aliases are partial, not full Ethereum compatibility: `eth_getBalance`
+> and `eth_gasPrice` return objects, `eth_blockNumber` returns a decimal
+> integer, and `eth_getTransactionByHash` does not include block inclusion
+> status. Also, `onxc_getDelegations` and `onxc_getTotalDelegated` are
+> compatibility stubs in normal node wiring.
 
 ### Worked Example 1: Checking Balance & Chain Info via `curl` / PowerShell
 
@@ -83,7 +94,8 @@ When Alice sends `250 ONXC` (`250,000,000,000 nano-ONXC`) to Bob, Rosetta report
 ```json
 [
   { "operation_identifier": { "index": 0 }, "type": "TRANSFER", "account": { "address": "Alice..." }, "amount": { "value": "-250000000000", "currency": { "symbol": "ONXC", "decimals": 9 } } },
-  { "operation_identifier": { "index": 1 }, "type": "TRANSFER", "account": { "address": "Bob..." },   "amount": { "value": "+250000000000", "currency": { "symbol": "ONXC", "decimals": 9 } } }
+  { "operation_identifier": { "index": 1 }, "type": "TRANSFER", "account": { "address": "Bob..." },   "amount": { "value": "+250000000000", "currency": { "symbol": "ONXC", "decimals": 9 } } },
+  { "operation_identifier": { "index": 2 }, "type": "FEE",       "account": { "address": "Alice..." }, "amount": { "value": "-<gasLimit*gasPrice>", "currency": { "symbol": "ONXC", "decimals": 9 } } }
 ]
 ```
 
@@ -91,7 +103,7 @@ When Alice sends `250 ONXC` (`250,000,000,000 nano-ONXC`) to Bob, Rosetta report
 
 ```mermaid
 flowchart LR
-    S1["1. /construction/derive\n(PubKey -> Address)"] --> S2["2. /construction/preprocess\n(Validate ops sum = 0)"]
+    S1["1. /construction/derive\n(PubKey -> Address)"] --> S2["2. /construction/preprocess\n(Extract sender intent)"]
     S2 --> S3["3. /construction/metadata\n(ONLINE: Fetch Nonce + GasPrice)"]
     S3 --> S4["4. /construction/payloads\n(Build unsigned SigningPayload)"]
     S4 -->|"Move bytes via USB/QR to OFFLINE Vault\nSign with 4,032B ML-DSA-65 Key"| S5["5. /construction/combine\n(Attach Signature)"]

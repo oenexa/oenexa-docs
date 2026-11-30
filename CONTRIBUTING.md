@@ -2,9 +2,22 @@
 
 Thank you for contributing to the OENEXA ecosystem.
 
-## Branching & Commit Workflow
-1. Branch from \main\ using standard naming: \eat/<ticket>-<description>\ or \ix/<ticket>-<description>\.
-2. Follow Conventional Commits: \	ype(scope): description\.
-3. Ensure all tests pass: \
-pm test\ or \go test ./...\.
-4. Ensure PR conforms to \.github/PULL_REQUEST_TEMPLATE.md\.
+## Branching & commit workflow
+
+1. Branch from `main`: `feat/<ticket>-<description>` or `fix/<ticket>-<description>`.
+2. Use Conventional Commits: `type(scope): description`.
+3. Follow `.github/PULL_REQUEST_TEMPLATE.md`.
+
+## Validation
+
+`oenexa-docs` is a documentation-only repository. There is no executable
+`npm test` or Go suite here. Validate documentation changes with:
+
+- Markdown link review for all added/changed links.
+- JSON validation for `api/v1/openapi.json` and other JSON assets.
+- CI workflow at `.github/workflows/ci-pipeline.yml`.
+
+For node code changes, run the commands in
+[`tests/README.md`](./tests/README.md) in the `oenexa-node` repository. Those
+include `go test`, race testing with CGO enabled, and the six CI fuzz smoke
+targets.

@@ -3,6 +3,11 @@
 > **Where You Are in the Blockchain Developer Path**
 > Programming Languages $\to$ Cryptography $\to$ Bitcoin Basics $\to$ Ethereum $\to$ Solidity $\to$ Smart Contracts $\to$ Web3 Projects $\to$ Security $\to$ DeFi $\to$ **`[10. Blockchain Core]`** $\to$ Build Your Own Blockchain
 
+> **Implementation status:** This chapter is a conceptual walkthrough. The
+> current authoritative runtime description is
+> [`../architecture/NODE_RUNTIME_ARCHITECTURE.md`](../architecture/NODE_RUNTIME_ARCHITECTURE.md).
+> Where this chapter simplifies or predates the code, defer to that document.
+
 ---
 
 ## 1. How a Full Node Boots (`node.New` in `internal/node/node.go`)
@@ -16,7 +21,7 @@ flowchart TD
     S3 --> S4["4. Boot StateDB + 256-bit Sparse Merkle Trie + Turnstile"]
     S4 --> S5["5. Load Genesis Block 0 (10M ONXC) if height == 0"]
     S5 --> S6["6. Start Mempool + OenexaVM (wazero) + Consensus Engine"]
-    S6 --> S7["7. Launch Background Goroutines:\nlibp2p Host (:8765) | BFT Loop (2s) | Syncer (5s) | RPC (:8545) | Metrics (:9090) | Upgrade (1h)"]
+    S6 --> S7["7. Launch Background Goroutines:\nlibp2p Host (:8765) | BFT Loop (2s) | Syncer (5s) | RPC (:8545) | Optional Metrics (:9090) | Upgrade Poll"]
 ```
 
 ---
@@ -47,16 +52,16 @@ Every directory inside `oenexa-node` follows **strict Layer-1 blockchain-only bo
 ## 3. End-to-End Block Production Pipeline (Every 2 Seconds)
 
 Trace what happens inside the core engine during a single `2`-second block tick:
-1. **Mempool Fetch:** Proposer `h % |Validators|` calls `mempool.PopBatch(MaxTxPerBlock, BlockGasLimit)`.
+1. **Mempool Fetch:** Proposer `(height + round) % |Validators|` calls `mempool.PendingForBlock(...)`.
 2. **Pre-Execution Snapshot:** Clone/snapshot StateDB + Turnstile in memory so invalid blocks never corrupt committed disk data.
 3. **Sequential Execution:** For each transaction `tx`:
    - Check `tx.Nonce == sender.Nonce` and `sender.Balance >= tx.Amount + tx.GasLimit * tx.GasPrice`.
    - Deduct `gasUsed * BaseFee` (**burn!**), credit `gasUsed * tip` to validator reward pool.
    - Dispatch `TxType` (`0x01` transfer, `0x02`/`0x03` `OenexaVM`, `0x04`/`0x05` staking, `0x06`–`0x08` Shielded Pool + `Turnstile`).
    - Increment `sender.Nonce++`.
-4. **Root Computation:** Flush updated accounts into the `256`-bit **Sparse Merkle Trie** $\implies$ canonical 32-byte **`StateRoot`**. Verify `Turnstile.VerifyInvariant(expectedTotal)`.
-5. **BFT Agreement:** Sign header (`ML-DSA-65`), collect `>= floor(2N/3) + 1` `Prevotes` and `Precommits`.
-6. **Atomic Commit:** Write `Block`, `Receipts`, `"acc:"`, and `"t:"` trie nodes to LevelDB in one atomic batch, then purge mined transactions from Mempool!
+4. **Root Computation:** Flush updated accounts into the `256`-bit **Sparse Merkle Trie** $\implies$ canonical 32-byte **`StateRoot`**. Shielded state contributes to the root when a verifier is wired; production currently fails shielded operations closed without one.
+5. **BFT Agreement:** Sign header (`ML-DSA-65`), collect more than two-thirds `Prevotes` and `Precommits`, with equivocation evidence and slashing when detected.
+6. **Persistence:** Write block + receipts as one fsynced batch, write state as a separate fsynced batch, then write the tip as another fsynced record; finally purge mined transactions from the mempool.
 
 ---
 

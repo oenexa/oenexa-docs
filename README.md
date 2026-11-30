@@ -110,6 +110,19 @@ flowchart LR
 
 ---
 
+## Node Implementation Reference
+
+The following documents describe the current `oenexa-node` implementation rather than the beginner curriculum:
+
+- **[Exhaustive node documentation suite](./node/README.md)** — 20-part, code-backed reference for developers, maintainers, auditors, security, DevOps, researchers, and future teams; start with the [coverage map](./node/DOCUMENTATION_COVERAGE.md)
+- [Node runtime architecture](./architecture/NODE_RUNTIME_ARCHITECTURE.md) — lifecycle, consensus, state/storage, P2P, APIs, and upgrades
+- [API reference](./api/README.md) — [JSON-RPC](./api/JSON_RPC_REFERENCE.md), [Rosetta](./api/ROSETTA_REFERENCE.md), [CLI](./api/CLI_REFERENCE.md), [OpenAPI 3.1](./api/v1/openapi.json)
+- [Operations guide](./operations/README.md) — configuration, startup, backups, upgrades, and observability
+- [Test strategy](./tests/README.md) — unit, integration, e2e/BDD, race, and fuzz commands
+- [RB-001 service degradation](./runbooks/RB-001-service-degradation.md) — incident triage
+
+---
+
 ## Big-Picture Visual Map of `oenexa-node`
 
 ```mermaid

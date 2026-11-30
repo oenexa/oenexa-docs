@@ -1,28 +1,34 @@
-﻿# Operations Runbook: oenexa-docs
+﻿# Operations Runbook: oenexa-node
 
-## Incident Escalation Matrix
-- **Level 1:** SRE On-Call (PagerDuty)
-- **Level 2:** oenexa-docs Domain Lead
-- **Level 3:** Enterprise Architecture & Security Board
+## Escalation
 
-## Quick Diagnostic Commands
-\\\ash
-# Check pod status
-kubectl get pods -n oenexa-production -l app=oenexa-docs
+| Level | Owner |
+|:--|:--|
+| Level 1 | SRE / validator on-call |
+| Level 2 | oenexa-node domain lead |
+| Level 3 | Security and consensus engineering |
 
-# Stream recent logs
-kubectl logs -n oenexa-production -l app=oenexa-docs --tail=100 -f
+## Primary runbooks
 
-# Check recent Prometheus alerts
-curl -s http://prometheus.oenexa.internal/api/v1/alerts
-\\\
-"@
+- [RB-001: Service Degradation](./runbooks/RB-001-service-degradation.md)
+- [Upgrade Operations](./operations/UPGRADES.md)
+- [Observability and alerting](./operations/OBSERVABILITY.md)
+- [Backup/restore and restart checklist](./operations/NODE_OPERATIONS_GUIDE.md)
 
-Write-IfMissing "API.md" @"
-# API Specification: oenexa-docs
+## First five commands
 
-> **Synchronous Protocol:** REST (OpenAPI 3.1) / gRPC (HTTP/2)  
-> **Base Path:** \/v1\  
-> **Auth:** Bearer JWT issued by \id.oenexa.com\ (RFC 9068)  
+```bash
+curl -fsS http://127.0.0.1:8545/healthz
+curl -fsS http://127.0.0.1:8545/readyz
+curl -fsS http://127.0.0.1:8545/api/status
 
-Detailed OpenAPI specifications are maintained in [\/api/v1/openapi.json\](file:///C:/workspace/oenexarepo/oenexa-docs/api/v1/openapi.json).
+curl -fsS -X POST http://127.0.0.1:8545/ \
+  -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"onxc_blockHeight","params":null}'
+
+curl -fsS http://127.0.0.1:9090/metrics | grep '^onxc_'
+```
+
+Metrics require `--metrics` or `[metrics] enabled=true`. A plain `GET /` is not
+a valid JSON-RPC check; use POST. The legacy `/api/health/live` and
+`/api/health/ready` paths do not exist.

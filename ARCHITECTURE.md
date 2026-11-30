@@ -1,36 +1,31 @@
-﻿# Architecture Specification: oenexa-docs
+﻿# Architecture: oenexa-node
 
-> **Domain:** Platform  
-> **Status:** APPROVED & ACTIVE  
-> **Classification:** Enterprise Architecture Baseline  
+This repository is documentation-only. The authoritative runtime architecture
+for the node is [`architecture/NODE_RUNTIME_ARCHITECTURE.md`](./architecture/NODE_RUNTIME_ARCHITECTURE.md).
 
-## 1. Domain Purpose & Responsibilities
-Unified developer portal, API catalog, architectural whitepapers, and customer-facing technical documentation
+## Runtime at a glance
 
-## 2. Architectural Boundaries & Invariants
-- **Single Responsibility:** oenexa-docs manages exclusively its bounded context.
-- **Data Sovereignty:** Exclusively owns its datastore (db_oenexa_docs). Zero cross-service database access.
-- **Inter-service Communication:** Strictly via REST/gRPC synchronous APIs or CloudEvents asynchronous message bus.
-- **Secret Management:** Dynamically fetched via Vault; zero static credentials.
-
-## 3. Component Architecture & Data Flow
-\\\mermaid
+```mermaid
 flowchart LR
-    Client["Client / API Gateway"] -->|"REST / gRPC"| Service["oenexa-docs"]
-    Service -->|"Read/Write"| DB[("Private Datastore")]
-    Service -->|"CloudEvents"| Kafka["Kafka / NATS Event Bus"]
-\\\
-"@
+    Client["Wallet / Exchange / Explorer"] --> API["JSON-RPC + Rosetta"]
+    API --> Engine["BFT Consensus"]
+    API --> Mempool["Mempool"]
+    P2P["libp2p + Syncer"] <--> Engine
+    Engine --> State["StateDB + OenexaVM"]
+    State --> MPT["256-bit Sparse Merkle Trie"]
+    State --> DB["LevelDB"]
+    Engine --> DB
+    Upgrade["Upgrade Manager + Scheduler"] --> Engine
+```
 
-Write-IfMissing "ROADMAP.md" @"
-# Roadmap: oenexa-docs
+The node does not use REST/gRPC `/v1`, Kafka/CloudEvents, or Vault-backed
+secrets as its primary runtime design. It uses local TOML config, encrypted
+keystores, LevelDB, libp2p GossipSub, JSON-RPC 2.0, Rosetta 1.4.14, and optional
+Prometheus metrics.
 
-## Q1 2026 - Q2 2026: Foundation & High Availability
-- [x] Initial service scaffolding and domain interface definition.
-- [x] GitOps pipeline integration via ArgoCD.
-- [x] Enterprise observability (Prometheus/Grafana) integration.
+See also:
 
-## Q3 2026 - Q4 2026: Scale & Optimization
-- [ ] Automated chaos engineering resilience validation.
-- [ ] Post-quantum cryptography readiness audit.
-- [ ] Multi-region active-active read replica support.
+- [Architecture index](./architecture/README.md)
+- [API reference](./api/README.md)
+- [Operations guide](./operations/README.md)
+- [Test strategy](./tests/README.md)
