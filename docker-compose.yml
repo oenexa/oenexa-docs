@@ -1,0 +1,10 @@
+services:
+  oenexa-docs:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ${DOCS_IMAGE:-ghcr.io/oenexa/oenexa-docs:latest}
+    container_name: oenexa-docs
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3002}:80/tcp"

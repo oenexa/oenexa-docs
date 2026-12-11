@@ -6,6 +6,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Added
+- OENEXA Academy web documentation portal (`academy.oenexa.com`): Vite + React + TypeScript reader indexing all repository Markdown guides (`README.md`, `GLOSSARY.md`, `00`–`07` curriculum, `node/`, `api/`, `architecture/`, `deployment/`, `operations/`, `runbooks/`, `security/`) and serving the interactive `/visual-lab/` studio and `api/v1/openapi.json`.
+- Standalone multi-stage `Dockerfile` (`node:24-alpine` -> `nginx:1.27-alpine`), `nginx.conf` (`/healthz`), `docker-compose.yml`, and `.github/workflows/ci-cd.yml` for isolated deployment to `/opt/oenexa/services/oenexa-docs`.
+- Synchronized enterprise governance files across `.cursorrules`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`, and `.agents/rules/oenexa-governance-policy.md`.
 - Exhaustive 20-part node documentation suite with coverage map, appendices, diagrams, runbooks, checklists, testing evidence, and ADRs.
 - Node API reference set: JSON-RPC, Rosetta, CLI, and OpenAPI 3.1 description.
 - Node runtime architecture documentation and architecture index.

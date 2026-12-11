@@ -1,0 +1,250 @@
+import fs from 'node:fs'
+import path from 'node:path'
+
+const IGNORED_DIRS = new Set([
+  '.git',
+  '.agents',
+  '.github',
+  '.idea',
+  'node_modules',
+  'dist',
+  'src',
+  'scripts',
+  'visual-lab',
+  'deploy',
+  'monitoring',
+])
+
+const SECTION_RULES = [
+  { id: 'overview', label: 'Academy Overview', order: 0, match: (p) => p === 'README.md' || p === 'GLOSSARY.md' },
+  { id: 'roadmap-foundations', label: 'Module 0–1 · Foundations', order: 1, match: (p) => p.startsWith('00-developer-roadmap/') || p.startsWith('01-foundations/') },
+  { id: 'cryptography', label: 'Module 2 · Cryptography', order: 2, match: (p) => p.startsWith('02-cryptography/') },
+  { id: 'tx-state', label: 'Module 3 · Transactions & State', order: 3, match: (p) => p.startsWith('03-transactions-and-state/') },
+  { id: 'consensus', label: 'Module 4 · Consensus & Validators', order: 4, match: (p) => p.startsWith('04-consensus-and-validators/') },
+  { id: 'privacy-contracts', label: 'Module 5 · Privacy, VM & Scaling', order: 5, match: (p) => p.startsWith('05-privacy-contracts-and-scaling/') },
+  { id: 'labs-mastery', label: 'Module 6–7 · Labs & Mastery', order: 6, match: (p) => p.startsWith('06-hands-on-guides/') || p.startsWith('07-developer-mastery/') },
+  { id: 'node-suite', label: 'Node Engineering Suite', order: 7, match: (p) => p.startsWith('node/') },
+  { id: 'api-contracts', label: 'API, CLI, Rosetta & Events', order: 8, match: (p) => p === 'API.md' || p === 'EVENTS.md' || p.startsWith('api/') },
+  { id: 'architecture-adr', label: 'Architecture & ADRs', order: 9, match: (p) => p === 'ARCHITECTURE.md' || p.startsWith('architecture/') || p.startsWith('adr/') },
+  {
+    id: 'ops-security',
+    label: 'Operations, Deployment & Security',
+    order: 10,
+    match: () => true,
+  },
+]
+
+export function slugifyHeading(text) {
+  return String(text || '')
+    .replace(/`([^`]*)`/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/<[^>]+>/g, '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '') || 'section'
+}
+
+export function classifyDoc(relPath) {
+  for (const rule of SECTION_RULES) {
+    if (rule.match(relPath)) {
+      return { id: rule.id, label: rule.label, order: rule.order }
+    }
+  }
+  return { id: 'ops-security', label: 'Operations, Deployment & Security', order: 10 }
+}
+
+function titleFromPath(relPath) {
+  const base = path.basename(relPath, '.md')
+  return base
+    .replace(/^\d+[_-]/, '')
+    .replace(/[_-]+/g, ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase())
+}
+
+export function parseMarkdownMeta(relPath, content) {
+  const lines = content.replace(/\r\n/g, '\n').split('\n')
+  let inFence = false
+  let title = ''
+  const headings = []
+  const seenIds = new Map()
+  const bodyLines = []
+
+  for (const line of lines) {
+    if (/^(`{3,}|~{3,})/.test(line.trim())) {
+      inFence = !inFence
+      continue
+    }
+    if (inFence) continue
+
+    const hMatch = /^(#{1,3})\s+(.+?)\s*#*$/.exec(line)
+    if (hMatch) {
+      const level = hMatch[1].length
+      const rawText = hMatch[2].replace(/`([^`]*)`/g, '$1').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').trim()
+      if (level === 1 && !title) {
+        title = rawText
+      } else if (level >= 2 && level <= 3) {
+        const baseId = slugifyHeading(rawText)
+        const count = seenIds.get(baseId) ?? 0
+        seenIds.set(baseId, count + 1)
+        const id = count === 0 ? baseId : `${baseId}-${count}`
+        headings.push({ level, text: rawText, id })
+      }
+      continue
+    }
+
+    const stripped = line
+      .replace(/^>\s?/, '')
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+      .replace(/[`*_~]/g, '')
+      .trim()
+    if (stripped && !stripped.startsWith('|') && !stripped.startsWith('---') && !stripped.startsWith('<!')) {
+      bodyLines.push(stripped)
+    }
+  }
+
+  const plainBody = bodyLines.join(' ')
+  const wordCount = plainBody ? plainBody.split(/\s+/).filter(Boolean).length : 0
+  const readingMinutes = Math.max(1, Math.ceil(wordCount / 220))
+  const excerpt = plainBody.slice(0, 180) + (plainBody.length > 180 ? '...' : '')
+  const section = classifyDoc(relPath)
+
+  return {
+    path: relPath,
+    title: title || titleFromPath(relPath),
+    sectionId: section.id,
+    sectionLabel: section.label,
+    sectionOrder: section.order,
+    headings,
+    excerpt,
+    readingMinutes,
+    wordCount,
+    searchText: `${title} ${headings.map((h) => h.text).join(' ')} ${plainBody.slice(0, 3200)}`.toLowerCase(),
+  }
+}
+
+function walkMarkdownFiles(rootDir, currentDir = rootDir, results = []) {
+  const entries = fs.readdirSync(currentDir, { withFileTypes: true })
+  for (const entry of entries) {
+    if (entry.isDirectory()) {
+      if (IGNORED_DIRS.has(entry.name)) continue
+      walkMarkdownFiles(rootDir, path.join(currentDir, entry.name), results)
+    } else if (entry.isFile() && entry.name.toLowerCase().endsWith('.md')) {
+      const full = path.join(currentDir, entry.name)
+      const rel = path.relative(rootDir, full).replace(/\\/g, '/')
+      results.push({ full, rel })
+    }
+  }
+  return results
+}
+
+function docSortKey(doc) {
+  const isReadme = path.basename(doc.path).toUpperCase() === 'README.md' ? 0 : 1
+  return `${String(doc.sectionOrder).padStart(2, '0')}-${isReadme}-${doc.path.toLowerCase()}`
+}
+
+export function collectDocsIndex(rootDir) {
+  const files = walkMarkdownFiles(rootDir)
+  const docs = files.map(({ full, rel }) => {
+    const content = fs.readFileSync(full, 'utf8')
+    return parseMarkdownMeta(rel, content)
+  })
+  docs.sort((a, b) => docSortKey(a).localeCompare(docSortKey(b)))
+
+  const sectionsMap = new Map()
+  for (const doc of docs) {
+    if (!sectionsMap.has(doc.sectionId)) {
+      sectionsMap.set(doc.sectionId, {
+        id: doc.sectionId,
+        label: doc.sectionLabel,
+        order: doc.sectionOrder,
+        count: 0,
+      })
+    }
+    sectionsMap.get(doc.sectionId).count += 1
+  }
+
+  return {
+    generatedAt: new Date().toISOString(),
+    totalDocs: docs.length,
+    sections: Array.from(sectionsMap.values()).sort((a, b) => a.order - b.order),
+    docs,
+  }
+}
+
+function copyDirRecursive(srcDir, destDir) {
+  if (!fs.existsSync(srcDir)) return
+  fs.mkdirSync(destDir, { recursive: true })
+  for (const entry of fs.readdirSync(srcDir, { withFileTypes: true })) {
+    const src = path.join(srcDir, entry.name)
+    const dst = path.join(destDir, entry.name)
+    if (entry.isDirectory()) {
+      copyDirRecursive(src, dst)
+    } else if (entry.isFile()) {
+      fs.copyFileSync(src, dst)
+    }
+  }
+}
+
+export function createDocsPortalPlugin(rootDir) {
+  return {
+    name: 'oenexa-docs-portal-assets',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const cleanUrl = (req.url || '/').split('?')[0]
+        if (cleanUrl === '/docs-index.json') {
+          const index = collectDocsIndex(rootDir)
+          res.setHeader('Content-Type', 'application/json; charset=utf-8')
+          res.end(JSON.stringify(index))
+          return
+        }
+        if (cleanUrl.startsWith('/raw/')) {
+          const rel = decodeURIComponent(cleanUrl.slice('/raw/'.length))
+          const safeTarget = path.resolve(rootDir, rel)
+          if (safeTarget.startsWith(path.resolve(rootDir) + path.sep) && fs.existsSync(safeTarget) && fs.statSync(safeTarget).isFile()) {
+            const ct = rel.endsWith('.json') ? 'application/json; charset=utf-8' : 'text/markdown; charset=utf-8'
+            res.setHeader('Content-Type', ct)
+            fs.createReadStream(safeTarget).pipe(res)
+            return
+          }
+        }
+        if (cleanUrl.startsWith('/visual-lab')) {
+          const sub = cleanUrl === '/visual-lab' || cleanUrl === '/visual-lab/' ? 'index.html' : cleanUrl.slice('/visual-lab/'.length)
+          const labRoot = path.resolve(rootDir, 'visual-lab')
+          const safeTarget = path.resolve(labRoot, sub)
+          if (safeTarget.startsWith(labRoot) && fs.existsSync(safeTarget) && fs.statSync(safeTarget).isFile()) {
+            const ext = path.extname(safeTarget)
+            const types = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' }
+            res.setHeader('Content-Type', types[ext] || 'application/octet-stream')
+            fs.createReadStream(safeTarget).pipe(res)
+            return
+          }
+        }
+        next()
+      })
+    },
+    writeBundle(options) {
+      const outDir = options.dir ? path.resolve(options.dir) : path.resolve(rootDir, 'dist')
+      const index = collectDocsIndex(rootDir)
+      fs.writeFileSync(path.join(outDir, 'docs-index.json'), JSON.stringify(index), 'utf8')
+
+      for (const doc of index.docs) {
+        const src = path.join(rootDir, doc.path)
+        const dst = path.join(outDir, 'raw', doc.path)
+        fs.mkdirSync(path.dirname(dst), { recursive: true })
+        fs.copyFileSync(src, dst)
+      }
+
+      const openApiSrc = path.join(rootDir, 'api', 'v1', 'openapi.json')
+      if (fs.existsSync(openApiSrc)) {
+        const openApiDst = path.join(outDir, 'raw', 'api', 'v1', 'openapi.json')
+        fs.mkdirSync(path.dirname(openApiDst), { recursive: true })
+        fs.copyFileSync(openApiSrc, openApiDst)
+      }
+
+      copyDirRecursive(path.join(rootDir, 'visual-lab'), path.join(outDir, 'visual-lab'))
+    },
+  }
+}

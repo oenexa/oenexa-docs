@@ -1,8 +1,12 @@
-﻿# Deployment: oenexa-node
+﻿# Deployment: OENEXA Academy (`oenexa-docs` & `oenexa-node`)
 
-This repository is documentation-only. Deployment procedures and manifests for
-the node live in the [`oenexa-node`](https://github.com/oenexa/oenexa-node)
-repository and are explained in the [Node Operations Guide](./operations/NODE_OPERATIONS_GUIDE.md).
+## 1. OENEXA Academy Portal (`https://academy.oenexa.com/`)
+`oenexa-docs` builds and serves all repository documentation, OpenAPI specs, and the interactive `/visual-lab/` studio via a standalone `nginx:1.27-alpine` container (`Dockerfile`, `nginx.conf`, `docker-compose.yml`).
+- Production VPS deployment runs in its isolated Compose stack (`/opt/oenexa/services/oenexa-docs/`) behind the shared Caddy TLS gateway (`academy.oenexa.com` → `oenexa-docs:80` over `oenexa-net`).
+- CI/CD workflows: `.github/workflows/ci-pipeline.yml` (Node 24 Vitest + TypeScript/Vite build + directory/OpenAPI/Kustomize checks) and `.github/workflows/ci-cd.yml` (builds `ghcr.io/oenexa/oenexa-docs:latest` and rolls `/opt/oenexa/services/oenexa-docs` via SSH when `vars.ENABLE_VPS_DEPLOY == 'true'`).
+
+## 2. Node Documentation Context (`oenexa-node`)
+Node deployment procedures and manifests for the blockchain daemon itself live in the separate [`oenexa-node`](https://github.com/oenexa/oenexa-node) repository and are explained in the [Node Operations Guide](./operations/NODE_OPERATIONS_GUIDE.md).
 
 ## Deployment assets in oenexa-node
 

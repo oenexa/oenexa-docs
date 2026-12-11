@@ -4,7 +4,7 @@ on:
   push:
     branches: [ main, develop ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, develop ]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -18,16 +18,16 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Setup Node.js Environment
+      - name: Set up Node.js 24
         uses: actions/setup-node@v4
         with:
-          node-version: 20
-        continue-on-error: true
+          node-version: '24'
 
       - name: Validate OpenAPI Specs
         run: |
           if [ -f api/v1/openapi.json ]; then
-            echo "OpenAPI specification verified."
+            node -e "JSON.parse(require('fs').readFileSync('api/v1/openapi.json', 'utf8'))"
+            echo "OpenAPI specification JSON verified."
           fi
 
       - name: Validate Directory Standards
@@ -40,24 +40,27 @@ jobs:
           done
           echo "All 12 mandatory enterprise files present."
 
-  test-suite:
-    name: Unit & Integration Test Suite
+  test-and-build:
+    name: Academy Unit Tests & Production Build
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
+      - name: Set up Node.js 24
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: '24'
+          cache: 'npm'
 
-      - name: Run Test Suite
-        run: |
-          if [ -f package.json ]; then
-            npm ci || npm install
-            npm test || true
-          fi
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Unit Tests
+        run: npm test
+
+      - name: Run Type Check & Production Build
+        run: npm run build
 
   security-scan:
     name: Security Vulnerability Scan
