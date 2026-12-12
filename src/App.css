@@ -801,7 +801,7 @@ html[data-scale="lg"] {
   border-left: 4px solid var(--card-accent);
   border-radius: 14px;
   padding: 1.25rem 1.35rem;
-  align-items: center;
+  align-items: start;
 }
 
 .ac-atlas-detail-meta {
@@ -841,6 +841,66 @@ html[data-scale="lg"] {
   font-size: 0.94rem;
   color: var(--text-body);
   line-height: 1.58;
+}
+
+.ac-atlas-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0.7rem;
+  margin-bottom: 1.15rem;
+}
+
+.ac-atlas-step-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--card-accent);
+  border-radius: 11px;
+  padding: 0.78rem 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.ac-atlas-step-head {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.ac-atlas-step-num {
+  font-family: var(--font-mono);
+  font-size: 0.67rem;
+  font-weight: 700;
+  color: var(--card-accent);
+  background: var(--card-accent-soft);
+  padding: 0.1rem 0.42rem;
+  border-radius: 5px;
+  flex-shrink: 0;
+}
+
+.ac-atlas-step-title {
+  font-family: var(--font-display);
+  font-size: 0.94rem;
+  color: var(--text-primary);
+}
+
+.ac-atlas-step-detail {
+  margin: 0;
+  font-size: 0.81rem;
+  line-height: 1.48;
+  color: var(--text-secondary);
+  flex: 1;
+}
+
+.ac-atlas-step-io {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--inline-code-fg);
+  background: var(--inline-code-bg);
+  border: 1px solid var(--inline-code-border);
+  border-radius: 6px;
+  padding: 0.18rem 0.45rem;
+  align-self: flex-start;
 }
 
 .ac-atlas-actions {
@@ -1107,13 +1167,80 @@ html[data-scale="lg"] {
   margin: 0 0 1.05rem;
 }
 
-.ac-markdown ul,
-.ac-markdown ol {
+.ac-markdown ul {
+  padding-left: 1.55rem;
+}
+
+.ac-markdown ol:not(.ac-step-list) {
   padding-left: 1.55rem;
 }
 
 .ac-markdown li {
   margin-bottom: 0.42rem;
+}
+
+/* Visual Stepper Timeline for Sequential Steps (<ol>) */
+.ac-step-list {
+  list-style: none;
+  counter-reset: ac-step var(--step-start, 0);
+  margin: 1.25rem 0 1.5rem;
+  padding: 0 0 0 1.15rem;
+  position: relative;
+}
+
+.ac-step-list::before {
+  content: '';
+  position: absolute;
+  left: 1.1rem;
+  top: 0.9rem;
+  bottom: 0.9rem;
+  width: 2px;
+  background: linear-gradient(180deg, var(--accent-cyan), var(--accent-indigo));
+  opacity: 0.4;
+}
+
+.ac-step-list > li {
+  counter-increment: ac-step;
+  position: relative;
+  margin: 0 0 0.78rem 1.35rem;
+  padding: 0.85rem 1.05rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--accent-cyan);
+  border-radius: 12px;
+  box-shadow: var(--shadow-card);
+}
+
+.ac-step-list > li:last-child {
+  margin-bottom: 0;
+}
+
+.ac-step-list > li::before {
+  content: counter(ac-step, decimal-leading-zero);
+  position: absolute;
+  left: -2.4rem;
+  top: 0.78rem;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #ffffff;
+  background: linear-gradient(135deg, #0284c7, #4f46e5);
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.32);
+}
+
+.ac-step-list > li > p:last-child,
+.ac-step-list > li > ul:last-child {
+  margin-bottom: 0;
+}
+
+.ac-step-list > li > strong:first-child {
+  color: var(--accent-cyan);
 }
 
 .ac-markdown strong {

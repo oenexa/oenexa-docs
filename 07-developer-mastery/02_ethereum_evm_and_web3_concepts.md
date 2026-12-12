@@ -57,4 +57,12 @@ If you already know Ethereum JSON-RPC (`eth_getBalance`, `eth_getTransactionCoun
 | **Hash & Trie** | `Keccak-256` / MPT hex nibbles | FIPS 202 **`SHA-3-256`** / Fixed `256`-bit binary **Sparse Merkle Trie** |
 | **Native Privacy** | All EOA balances public | Dual-Pool **Shielded Notes + Nullifiers + Turnstile** |
 | **VM Portability** | Custom EVM opcodes | Standard **WebAssembly (`wazero`)** |
-| **Block Finality** | `12s` slots + epoch finality delay | **`2s`** instant BFT finality |
+## 5. Step-by-Step Web3 Transaction Lifecycle on ONX Chain
+
+Follow every step a Web3 wallet or dApp backend triggers from key lookup to 2-second finality:
+
+1. **Address Resolution (`HexToAddress` Normalization):** A `32`-byte native `onxc...` address maps identically to `0x` + 64 hex chars; if a legacy Web3 library passes a `20`-byte Ethereum-style address (`0x1122...3344`), `internal/crypto` automatically zero-pads and right-aligns it into bytes `addr[12:32]` of the `32`-byte SMT address slot.
+2. **Nonce & BaseFee Discovery (`eth_getTransactionCount` + `onxc_feeEstimate`):** Read the sender's strict sequential `nonce` and current dynamic `BaseFee` (`>= 1 nano-ONXC/gas`, adjusted ±`12.5%` toward `250M` target block gas).
+3. **Post-Quantum Transaction Signing (`ML-DSA-65`):** Instead of classical `secp256k1` `(r, s, v)`, transactions sign canonical `SigningPayload()` using NIST FIPS 204 `ML-DSA-65` (`3,309`-byte quantum-safe signature).
+4. **Submission & Deterministic State Transition:** `onxc_sendRawTransaction` / `eth_sendRawTransaction` queues the signed transaction into the priority max-heap mempool (`GasPrice` desc, `Timestamp` asc). During block assembly, `StateDB` validates nonce/balance, burns `BaseFee * GasUsed`, credits `PriorityTip` to the proposer, and commits updated accounts into the `256`-bit Sparse Merkle Trie.
+5. **Instant Receipt Verification (`onxc_getTransactionReceipt`):** Wait 1 block (~`2` seconds) and check `status`, `gasUsed`, and `blockNumber` — unlike `12s` slots + epoch delay, BFT Precommits finalize permanently in one block with zero reorganizations.

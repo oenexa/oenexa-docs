@@ -121,6 +121,9 @@ describe('OENEXA Academy Portal Suite', () => {
       '',
       'Legacy chains often charge $5 or $20 per swap.',
       '',
+      '1. **Step One**: Validate signature.',
+      '2. **Step Two**: Increment nonce and commit.',
+      '',
       '```mermaid',
       'flowchart LR',
       '  Propose --> Commit',
@@ -151,9 +154,11 @@ describe('OENEXA Academy Portal Suite', () => {
       expect(screen.getByText(/How ONX Chain & oenexa-node Work End-to-End/i)).toBeInTheDocument()
     })
 
-    // Interact with Architecture Atlas stage 03
+    // Interact with Architecture Atlas stage 03 & inspect its 4-step breakdown
     fireEvent.click(screen.getByRole('tab', { name: /03.*BFT Instant Finality/i }))
     expect(screen.getByText(/Read Ch\. 8: BFT Finality/i)).toBeInTheDocument()
+    expect(screen.getByText(/Step 1 · Propose/i)).toBeInTheDocument()
+    expect(document.querySelectorAll('.ac-atlas-step-card').length).toBe(4)
 
     // Toggle theme dark -> light
     const themeBtn = screen.getByRole('button', { name: /Switch to light theme/i })
@@ -171,8 +176,9 @@ describe('OENEXA Academy Portal Suite', () => {
     expect(document.querySelectorAll('.katex').length).toBeGreaterThanOrEqual(2)
     expect(screen.getByText(/Legacy chains often charge \$5 or \$20 per swap\./i)).toBeInTheDocument()
 
-    // Verify semantic callout, ASCII diagram wrap, and Mermaid studio toolbar
+    // Verify semantic callout, visual stepper timeline, ASCII diagram wrap, and Mermaid studio toolbar
     expect(document.querySelector('.ac-callout-objectives')).not.toBeNull()
+    expect(document.querySelectorAll('.ac-step-list > li').length).toBe(2)
     expect(document.querySelector('.ac-code-ascii')).not.toBeNull()
     expect(screen.getByText('FLOWCHART')).toBeInTheDocument()
 

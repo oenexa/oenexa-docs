@@ -77,7 +77,23 @@ contract ClubVault {
 
 ---
 
-## 3. Side-by-Side: Solidity Concepts $\leftrightarrow$ `OenexaVM` WASM Host ABI
+## 3. Compilation & Execution Flow: Source Code to `OenexaVM`
+
+```mermaid
+flowchart LR
+    Src["High-Level Logic\n(TinyGo / Rust / WAT)"] --> Wasm["Compile to .wasm Bytecode\n(<= 512 KiB Cap)"]
+    Wasm --> Deploy["Step 2: TxDeploy (5,000 gas)\nStores code:<hash> in StateDB"]
+    Deploy --> Call["Step 3: TxCall (500+ gas)\nwazero Sandbox + 16 MiB Limit"]
+    Call -->|"env.onxc_get / onxc_set / onxc_transfer"| Commit["Step 4: Gas OK -> Atomic StateRoot\n(Reverts cleanly on OOG!)"]
+```
+
+### Step-by-Step Smart Contract Deployment & Execution Lifecycle
+1. **Compile Contract Bytecode:** Write contract logic in Rust, TinyGo (`cmd/multisig`), or WebAssembly Text (`WAT`) importing the `"env"` host module (`onxc_get`, `onxc_set`, `onxc_caller`, `onxc_value`, `onxc_block_height`, `onxc_balance`, `onxc_transfer`, `onxc_log`), bounded under the `512 KiB` code-size limit.
+2. **Deploy via `TxDeploy` (`0x02`):** Broadcast the compiled `.wasm` binary inside a `TxDeploy` transaction (`5,000` gas base). The node hashes the bytecode with `SHA-3-256`, stores immutable code under `"code:" + codeHash`, and initializes the contract account's deterministic address.
+3. **Invoke via `TxCall` (`0x03`) or Dry-Run `onxc_call`:** Callers attach target contract address, function selector/data, optional `Value` (`nano-ONXC`), and `GasLimit`. `OenexaVM` fetches cached compiled `wazero` code, creates a reversible `StateDB` snapshot, and enforces the `16 MiB` RAM page limit and `5`-second execution watchdog.
+4. **Host ABI State Check & Atomic Settlement:** Every persistent mutation invokes `env.onxc_set(slot, val)` and burns metered gas; if execution succeeds (`exit == 0`), writes commit into the `256`-bit Sparse Merkle Trie (`StorageRoot`), whereas any Out-of-Gas or `revert` rolls back the snapshot completely while preserving block integrity.
+
+## 4. Side-by-Side: Solidity Concepts $\leftrightarrow$ `OenexaVM` WASM Host ABI
 
 Notice that Solidity's globals are not magic — every single one translates directly into an **`OenexaVM` `"env"` host call** inside `internal/vm/vm.go`:
 

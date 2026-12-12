@@ -99,16 +99,33 @@ When Alice sends `250 ONXC` (`250,000,000,000 nano-ONXC`) to Bob, Rosetta report
 ]
 ```
 
-### Air-Gapped Cold-Wallet Construction Flow (Private Keys Never Touch the Internet!)
+### End-to-End Air-Gapped Cold-Wallet Flow (7 Sequential Steps)
+
+Notice how **Steps 1, 2, 4, 5, and Signing** execute inside a completely disconnected **air-gapped vault**, while only **Step 3** (read Nonce/BaseFee) and **Step 7** (broadcast finished signed bytes) touch an online node:
 
 ```mermaid
 flowchart LR
-    S1["1. /construction/derive\n(PubKey -> Address)"] --> S2["2. /construction/preprocess\n(Extract sender intent)"]
-    S2 --> S3["3. /construction/metadata\n(ONLINE: Fetch Nonce + GasPrice)"]
-    S3 --> S4["4. /construction/payloads\n(Build unsigned SigningPayload)"]
-    S4 -->|"Move bytes via USB/QR to OFFLINE Vault\nSign with 4,032B ML-DSA-65 Key"| S5["5. /construction/combine\n(Attach Signature)"]
-    S5 --> S6["6. /construction/hash\n(Compute expected TxHash)"]
-    S6 --> S7["7. /construction/submit\n(ONLINE: Broadcast!)"]
+    S1["1. derive"] --> S2["2. preprocess"]
+    S2 --> S3["3. metadata (ONLINE)"]
+    S3 --> S4["4. payloads"]
+    S4 -->|"USB/QR Sign Offline"| S5["5. combine"]
+    S5 --> S6["6. hash"]
+    S6 --> S7["7. submit (ONLINE)"]
 ```
 
-Notice how **Steps 1, 2, 4, 5, and Signing** can all execute inside a completely disconnected **air-gapped vault**, while only **Step 3** (read Nonce/Gas) and **Step 7** (broadcast finished bytes) ever touch an online node!
+| Step | Endpoint | Environment | Inputs -> Outputs & Security Role |
+|:---|:---|:---|:---|
+| **1** | `POST /construction/derive` | Offline Vault | Public key hex -> Canonical `onxc...` / `0x...` address via `SHA-3-256`. |
+| **2** | `POST /construction/preprocess` | Offline Vault | Transfer operations (`TRANSFER` sender `-amt`, recipient `+amt`) -> `options` metadata request. |
+| **3** | `POST /construction/metadata` | Online Node | Account address + options -> Live account `nonce` and current `suggested_fee` (`base_fee`). |
+| **4** | `POST /construction/payloads` | Offline Vault | Operations + live metadata -> Unsigned transaction blob + `SigningPayload` bytes ready for `ML-DSA-65`. |
+| **5** | `POST /construction/combine` | Offline Vault | Unsigned transaction + `3,309`-byte `ML-DSA-65` signature -> Final broadcastable signed transaction hex. |
+| **6** | `POST /construction/hash` | Offline Vault | Signed transaction -> Deterministic `32`-byte `tx_hash` so custody systems can log receipts beforehand. |
+| **7** | `POST /construction/submit` | Online Node | Signed transaction -> Admits transaction into Mempool for 2-second BFT inclusion and returns `tx_hash`. |
+
+### Step-by-Step Transaction Verification Lifecycle Over JSON-RPC
+When integrating a custom backend without Rosetta, always execute these 4 ordered RPC steps:
+1. **Fetch Safe Fee & Nonce (`onxc_feeEstimate` + `onxc_getTransactionCount`):** Read current `base_fee` tiers and the sender's sequential `nonce` before signing.
+2. **Sign Locally (`SigningPayload`):** Sign the canonical serialized payload with your `ML-DSA-65` private key (`3,309`-byte signature); never send private keys over RPC.
+3. **Broadcast (`onxc_sendRawTransaction`):** Submit `gob`-encoded signed transaction hex; receiving `tx_hash` confirms Mempool admission only.
+4. **Confirm Finality (`onxc_getTransactionReceipt`):** Query receipt after ~`2` seconds to confirm `blockNumber`, `gasUsed`, and `status == 1`.

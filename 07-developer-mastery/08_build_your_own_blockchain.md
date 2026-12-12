@@ -21,13 +21,13 @@ flowchart LR
     Block --> Verify["Chain.VerifyAll(): Re-check every PrevHash & Hash!"]
 ```
 
-Notice the **6 real blockchain guarantees** our tiny program implements:
-1. Genuine **FIPS 202 `SHA-3-256`** hashes (`golang.org/x/crypto/sha3`, the exact algorithm in `oenexa-node/internal/crypto`).
-2. Integer **`uint64` balances** (`1 ONXC = 1_000_000_000 nano-ONXC`).
-3. **`Nonce`** anti-replay enforcement (`tx.Nonce == account.Nonce`).
-4. **EIP-1559 BaseFee Burning** (`21 * 10 = 210 nano-ONXC` burned per transfer!).
-5. **Cryptographic Block Linking (`PrevHash` + `Hash`)**.
-6. **Live Tamper Detection** (`VerifyChain()` immediately catches modifying an old block!).
+Notice the **6 real blockchain guarantees** implemented step-by-step across `ProduceBlock()` and `VerifyChain()`:
+1. **FIPS 202 `SHA-3-256` Integrity:** Computes cryptographic commitments using `golang.org/x/crypto/sha3`, matching the exact hash engine inside `oenexa-node/internal/crypto`.
+2. **Exact Integer Balances (`uint64`):** Stores balances strictly in indivisible `nano-ONXC` (`1 ONXC = 1_000_000_000 nano-ONXC`), preventing decimal float rounding drift.
+3. **Sequential `Nonce` Validation:** Checks `tx.Nonce == sender.Nonce` before moving coins and increments `sender.Nonce++` so old signed transfers can never be replayed.
+4. **EIP-1559 BaseFee Burning:** Deducts `21 * 10 = 210 nano-ONXC` upfront alongside `tx.Amount`, removing base gas fees permanently from circulating supply.
+5. **Cryptographic Header Chaining (`PrevHash -> Hash`):** Anchors every block's `PrevHash` directly to `tip.Hash` before recomputing the block's canonical digest.
+6. **Full History Audit (`VerifyChain()`):** Walks from Genesis `0` to tip recomputing hashes and rejecting any silent post-commit modification immediately.
 
 ---
 

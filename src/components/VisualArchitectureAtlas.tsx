@@ -4,6 +4,12 @@ export interface VisualArchitectureAtlasProps {
   onSelectDoc: (docPath: string) => void
 }
 
+interface StageStep {
+  title: string
+  detail: string
+  io: string
+}
+
 interface PipelineNode {
   id: string
   step: string
@@ -12,6 +18,7 @@ interface PipelineNode {
   accent: 'cyan' | 'indigo' | 'emerald' | 'amber' | 'violet' | 'sky'
   packagePath: string
   plainEnglish: string
+  steps: StageStep[]
   docPath: string
   docLabel: string
   labHref: string
@@ -26,9 +33,31 @@ const PIPELINE_NODES: PipelineNode[] = [
     title: 'Post-Quantum Crypto',
     shortSpec: 'SHA-3-256 • ML-DSA-65 • ML-KEM-768',
     accent: 'cyan',
-    packagePath: 'internal/crypto',
+    packagePath: 'internal/crypto + keystore',
     plainEnglish:
-      'Every transaction, block header, and peer handshake is authenticated with NIST FIPS 203/204 lattice cryptography and FIPS 202 Keccak hashing so quantum computers cannot forge wallets or break transport keys.',
+      'Every transaction, block header, and peer handshake is authenticated with NIST FIPS 203/204 lattice cryptography and FIPS 202 Keccak hashing so quantum computers cannot forge wallets.',
+    steps: [
+      {
+        title: 'Generate Lattice Keys',
+        detail: 'Expand a 32-byte seed into secret vectors (s1, s2) and public matrix identity (A, t).',
+        io: '32B Seed → 4,032B PrivKey / 1,952B PubKey',
+      },
+      {
+        title: 'Derive Canonical Address',
+        detail: 'Hash the 1,952-byte ML-DSA-65 public key with SHA-3-256 into a 32-byte account ID.',
+        io: 'PubKey → SHA-3-256 → onxc... (32 B)',
+      },
+      {
+        title: 'Rejection-Sampled Signing',
+        detail: 'Sign canonical SigningPayload() with random mask y; abort boundary samples so secrets never leak.',
+        io: 'SigningPayload → 3,309B ML-DSA-65 Sig',
+      },
+      {
+        title: 'Fast NTT Verify & Sealed Disk Lock',
+        detail: 'Validators verify signatures in ~77 µs via NTT; wallets lock keys with Argon2id + AES-256-GCM.',
+        io: '64 MiB Argon2id → keystore.json (0o600)',
+      },
+    ],
     docPath: '02-cryptography/02_post_quantum_signatures_mldsa65.md',
     docLabel: 'Read Ch. 4: ML-DSA-65',
     labHref: '/visual-lab/index.html#blockchain',
@@ -47,9 +76,31 @@ const PIPELINE_NODES: PipelineNode[] = [
     accent: 'amber',
     packagePath: 'internal/mempool + core',
     plainEnglish:
-      'Incoming transactions are validated for signature, nonce, and balance, ordered by priority fee in a max-heap, and priced with dynamic BaseFee elasticity around a 50% block gas target.',
+      'Incoming transactions are verified for signature, nonce, and balance, prioritized in a fee max-heap, and priced around a 50% block utilization target.',
+    steps: [
+      {
+        title: 'Admit & Authenticate',
+        detail: 'Verify ChainID=1, valid ML-DSA-65 signature, exact Nonce, and sender balance >= Amount + MaxFee.',
+        io: 'Signed Tx → Statically Validated',
+      },
+      {
+        title: 'Queue & Spam Cap',
+        detail: 'Order transactions by highest GasPrice (tie-break: earliest timestamp) under a 10k per-sender cap.',
+        io: 'Priority Max-Heap (100k Global Cap)',
+      },
+      {
+        title: 'Elasticity Price Check',
+        detail: 'Compare previous block GasUsed vs 250M target gas and shift next BaseFee by up to ±12.5%.',
+        io: '50% Full → Stable BaseFee (>= 1 nano)',
+      },
+      {
+        title: 'Fee Split at Execution',
+        detail: 'Burn GasUsed × BaseFee permanently from ONXC supply and pay GasUsed × PriorityTip to validator.',
+        io: 'BaseFee Burned + Tip → Proposer',
+      },
+    ],
     docPath: '03-transactions-and-state/02_mempool_and_dynamic_fees.md',
-    docLabel: 'Read Ch. 7: Mempool & Fees',
+    docLabel: 'Read Ch. 6: Mempool & Fees',
     labHref: '/visual-lab/index.html#fees',
     labLabel: 'Try Fee & Heap Lab',
     metrics: [
@@ -66,7 +117,29 @@ const PIPELINE_NODES: PipelineNode[] = [
     accent: 'emerald',
     packagePath: 'internal/consensus',
     plainEnglish:
-      'Active validators rotate block proposal every 2 seconds and vote in a 4-stage BFT loop. Reaching strictly more than two-thirds voting power commits blocks permanently with zero chain reorgs.',
+      'Active validators rotate block proposal every 2 seconds and execute a 4-stage BFT loop; >2/3 quorum commits blocks permanently with zero reorgs.',
+    steps: [
+      {
+        title: 'Step 1 · Propose (height % N)',
+        detail: 'Elected round-robin proposer packs pending Mempool txs, executes state root, and gossips signed Block.',
+        io: 'Mempool Txs → Signed Block Candidate',
+      },
+      {
+        title: 'Step 2 · Prevote Validation',
+        detail: 'All validators re-verify PrevHash, signatures, gas bounds, and StateRoot before broadcasting Prevote.',
+        io: '>= floor(2N/3)+1 Prevotes Required',
+      },
+      {
+        title: 'Step 3 · Precommit & Anti-Slash',
+        detail: 'Persistent LocalSigner records (height, round) high-water mark to refuse double-signing two hashes.',
+        io: 'Equivocation Proof → 10% Stake Slash',
+      },
+      {
+        title: 'Step 4 · Finalize Commit',
+        detail: 'Reaching >2/3 Precommits writes block permanently to LevelDB with 0% reorganization probability.',
+        io: '~2.0s Instant Finality (1 Block)',
+      },
+    ],
     docPath: '04-consensus-and-validators/01_bft_consensus_and_finality.md',
     docLabel: 'Read Ch. 8: BFT Finality',
     labHref: '/visual-lab/index.html#bft',
@@ -83,9 +156,31 @@ const PIPELINE_NODES: PipelineNode[] = [
     title: 'Execution & Turnstile',
     shortSpec: 'OenexaVM WASM • Shielded Privacy Pool',
     accent: 'violet',
-    packagePath: 'internal/vm + privacy',
+    packagePath: 'internal/vm + shielded',
     plainEnglish:
-      'Smart contracts run inside a deterministic OenexaVM sandbox via metered host ABI calls, while the shielded privacy pool enforces conservation across Transparent and Shielded pools with Nullifier anti-replay.',
+      'Smart contracts run inside a metered pure-Go wazero sandbox while dual-pool accounting enforces exact conservation between Transparent and Shielded ONXC.',
+    steps: [
+      {
+        title: 'Snapshot World State',
+        detail: 'Clone StateDB and Turnstile counters in memory before block execution so failed txs rollback atomically.',
+        io: 'Committed State → Isolated Snapshot',
+      },
+      {
+        title: 'WASM Gas Metering',
+        detail: 'Invoke wazero bytecode with deterministic gas tracking across 8 env.onxc_* host ABI storage/transfer calls.',
+        io: 'WASM + GasLimit → Deterministic Delta',
+      },
+      {
+        title: 'Shielded & Nullifier Guard',
+        detail: 'When enabled, TxShield/TxShieldedTransfer track note commitments and block double-spend nullifier replays.',
+        io: 'Nullifier ∈ NullifierSet → Reject',
+      },
+      {
+        title: 'Turnstile Supply Audit',
+        detail: 'Verify Transparent + Shielded equals exact minted supply after fees and rewards before committing block.',
+        io: 'Transparent + Shielded == TotalSupply',
+      },
+    ],
     docPath: '05-privacy-contracts-and-scaling/01_shielded_privacy_pool.md',
     docLabel: 'Read Ch. 10: Privacy & VM',
     labHref: '/visual-lab/index.html#privacy',
@@ -104,7 +199,29 @@ const PIPELINE_NODES: PipelineNode[] = [
     accent: 'indigo',
     packagePath: 'internal/mpt + storage',
     plainEnglish:
-      'All account balances and validator states settle deterministically into an order-independent 256-bit Sparse Merkle Trie root and commit atomically into LevelDB alongside block headers and receipts.',
+      'Every account balance and contract root hashes deterministically into a 256-bit Sparse Merkle Trie and flushes via crash-safe LevelDB batches.',
+    steps: [
+      {
+        title: 'Route by 256-Bit Key Path',
+        detail: 'Each 32-byte address bit selects Left (0) or Right (1) across 256 tree levels, giving order-independent roots.',
+        io: 'Address Bits → Deterministic Leaf Slot',
+      },
+      {
+        title: 'Compress Sparse Empty Branches',
+        detail: 'Collapse empty subtries with shared zeroHash sentinels so proofs remain compact (~1 KB / sibling hashes).',
+        io: '256 Levels → Sparse Recomputed StateRoot',
+      },
+      {
+        title: 'Batch Blocks & Receipts',
+        detail: 'Flush block payload (b:), height lookup (h:), tx index (tx:), and receipts (rx:) to blocks LevelDB with sync.',
+        io: 'BlocksDB Fsynced Atomic Batch',
+      },
+      {
+        title: 'Flush State & Canonical Tip',
+        detail: 'Persist dirty accounts (a:), trie nodes (t:), and commit tip pointer (tip) in crash-recoverable order.',
+        io: 'StateDB Batch → Tip Updated',
+      },
+    ],
     docPath: '03-transactions-and-state/03_state_and_sparse_merkle_trie.md',
     docLabel: 'Read Ch. 7: State & SMT',
     labHref: '/visual-lab/index.html#trie',
@@ -121,9 +238,31 @@ const PIPELINE_NODES: PipelineNode[] = [
     title: 'RPC, Rosetta & Ops',
     shortSpec: 'JSON-RPC 2.0 • Rosetta 1.4.14 • Metrics',
     accent: 'sky',
-    packagePath: 'internal/rpc + rosetta',
+    packagePath: 'internal/rpc + rosetta + metrics',
     plainEnglish:
-      'External wallets, explorers, exchanges, and node operators inspect state and broadcast signed transactions through Bearer-protected JSON-RPC endpoints, Coinbase Rosetta APIs, and Prometheus telemetry.',
+      'Wallets, explorers, and exchanges query balances, inspect receipts, and execute air-gapped custody workflows over hardened HTTP APIs.',
+    steps: [
+      {
+        title: 'Guard & Rate-Limit Requests',
+        detail: 'Apply optional Bearer token verification, per-IP token buckets, request body limits, and CORS policies.',
+        io: 'HTTP POST → Authenticated Dispatcher',
+      },
+      {
+        title: 'Serve JSON-RPC & Dry Runs',
+        detail: 'Handle native onxc_* and compatible eth_* calls, including read-only dry-run contract simulation (onxc_call).',
+        io: 'onxc_call / chainInfo → JSON Result',
+      },
+      {
+        title: 'Air-Gapped Rosetta Signing',
+        detail: 'Build unsigned payloads online, sign offline on cold hardware, and broadcast signed bytes via /construction/submit.',
+        io: 'Offline Sign → Online Broadcast',
+      },
+      {
+        title: 'Health Probes & Prometheus',
+        detail: 'Expose /healthz, /readyz, /livez, /api/status, and isolated :9090/metrics for Grafana alerting.',
+        io: 'Probes + Metrics → SRE Dashboards',
+      },
+    ],
     docPath: 'api/README.md',
     docLabel: 'Open API Reference',
     labHref: '/visual-lab/index.html#devlab',
@@ -146,10 +285,10 @@ export const VisualArchitectureAtlas: React.FC<VisualArchitectureAtlasProps> = (
     <section className="ac-atlas" aria-label="Interactive Node Architecture Atlas">
       <div className="ac-atlas-head">
         <div>
-          <span className="ac-atlas-kicker">INTERACTIVE SYSTEM MAP</span>
+          <span className="ac-atlas-kicker">INTERACTIVE SYSTEM &amp; STEP-BY-STEP MAP</span>
           <h2 className="ac-atlas-title">How ONX Chain &amp; oenexa-node Work End-to-End</h2>
         </div>
-        <span className="ac-atlas-hint">Click any stage to inspect data flow, guarantees &amp; labs</span>
+        <span className="ac-atlas-hint">Click any stage to trace all 4 internal execution steps, guarantees &amp; labs</span>
       </div>
 
       <div className="ac-atlas-flow" role="tablist" aria-label="Architecture Layers">
@@ -184,11 +323,25 @@ export const VisualArchitectureAtlas: React.FC<VisualArchitectureAtlasProps> = (
       <div className={`ac-atlas-detail accent-${activeNode.accent}`} role="tabpanel">
         <div className="ac-atlas-detail-main">
           <div className="ac-atlas-detail-meta">
-            <span className="ac-atlas-detail-badge">STAGE {activeNode.step}</span>
+            <span className="ac-atlas-detail-badge">STAGE {activeNode.step} • STEP-BY-STEP FLOW</span>
             <code className="ac-atlas-detail-pkg">{activeNode.packagePath}</code>
           </div>
           <h3 className="ac-atlas-detail-title">{activeNode.title}</h3>
           <p className="ac-atlas-detail-desc">{activeNode.plainEnglish}</p>
+
+          <div className="ac-atlas-steps" aria-label={`Steps inside ${activeNode.title}`}>
+            {activeNode.steps.map((st, idx) => (
+              <div key={st.title} className="ac-atlas-step-card">
+                <div className="ac-atlas-step-head">
+                  <span className="ac-atlas-step-num">STEP {idx + 1}</span>
+                  <strong className="ac-atlas-step-title">{st.title}</strong>
+                </div>
+                <p className="ac-atlas-step-detail">{st.detail}</p>
+                <code className="ac-atlas-step-io">{st.io}</code>
+              </div>
+            ))}
+          </div>
+
           <div className="ac-atlas-actions">
             <button
               type="button"

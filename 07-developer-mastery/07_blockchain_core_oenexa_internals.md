@@ -15,14 +15,20 @@
 When you run `oenexa-node start`, the node wires all subsystems in strict dependency order so consensus never starts before databases and keys exist:
 
 ```mermaid
-flowchart TD
-    S1["1. Load TOML Config (internal/config)"] --> S2["2. Open or Create Encrypted Wallet (crypto + keystore)"]
-    S2 --> S3["3. Open LevelDB BlockStore & StateStore (internal/storage)"]
-    S3 --> S4["4. Boot StateDB + 256-bit Sparse Merkle Trie + Turnstile"]
-    S4 --> S5["5. Load Genesis Block 0 (10M ONXC) if height == 0"]
-    S5 --> S6["6. Start Mempool + OenexaVM (wazero) + Consensus Engine"]
-    S6 --> S7["7. Launch Background Goroutines:\nlibp2p Host (:8765) | BFT Loop (2s) | Syncer (5s) | RPC (:8545) | Optional Metrics (:9090) | Upgrade Poll"]
+flowchart LR
+    S1["1. Config & Wallet\n(TOML + Argon2id)"] --> S2["2. LevelDB Open\n(blocks + state)"]
+    S2 --> S3["3. StateDB + Genesis\n(256b SMT + 10M Cap)"]
+    S3 --> S4["4. Engines Init\n(Mempool + wazero VM + BFT)"]
+    S4 --> S5["5. Concurrent Loops\n(P2P :8765 | BFT 2s | Sync 5s | RPC :8545)"]
 ```
+
+### Every Boot Step Explained Clearly
+1. **Load Configuration (`internal/config`):** Parse TOML config (`mainnet.toml` / `local-dev.toml`) merged with CLI flags (`--datadir`, `--rpc-listen`, `--p2p-listen`, `--metrics`) so chain constants (`ChainID = 1`, `GasLimit = 500M`, timeouts) load deterministically.
+2. **Open Encrypted Identity (`internal/crypto` + `keystore`):** Decrypt or initialize the validator's `4,032 B` `ML-DSA-65` private key from `keystore.json` via `Argon2id` (`64 MiB`) + `AES-256-GCM`, deriving both block signing identity and `libp2p` node identity.
+3. **Verify Storage & Migrate Schema (`internal/storage`):** Open two separate embedded LevelDB directories (`blocks` and `state`), verify `meta:schema_version == 2`, and recover the canonical tip pointer.
+4. **Hydrate StateDB & Genesis:** Load committed `StateRoot` into the `256`-bit Sparse Merkle Trie (`internal/mpt`), or write Genesis Block `0` (`5M` Treasury, `3M` Liquidity, `2M` Staking Bootstrap) if starting from height `0`.
+5. **Initialize Execution & Consensus:** Construct priority Mempool (`100k` cap), pure-Go `wazero` `OenexaVM` compiled module cache, and `consensus.Engine` with persistent anti-slashing signer high-water mark (`LocalSigner`).
+6. **Launch Concurrent Daemons:** Start non-blocking goroutines in dependency order: `libp2p` GossipSub mesh (`:8765`), `5s` Syncer (`64`-block catch-up batches), `2s` BFT consensus ticker, JSON-RPC / Rosetta HTTP server (`:8545`), optional Prometheus exporter (`:9090`), and background release upgrade checker.
 
 ---
 
@@ -52,13 +58,9 @@ Every directory inside `oenexa-node` follows **strict Layer-1 blockchain-only bo
 ## 3. End-to-End Block Production Pipeline (Every 2 Seconds)
 
 Trace what happens inside the core engine during a single `2`-second block tick:
-1. **Mempool Fetch:** Proposer `(height + round) % |Validators|` calls `mempool.PendingForBlock(...)`.
-2. **Pre-Execution Snapshot:** Clone/snapshot StateDB + Turnstile in memory so invalid blocks never corrupt committed disk data.
-3. **Sequential Execution:** For each transaction `tx`:
-   - Check `tx.Nonce == sender.Nonce` and `sender.Balance >= tx.Amount + tx.GasLimit * tx.GasPrice`.
-   - Deduct `gasUsed * BaseFee` (**burn!**), credit `gasUsed * tip` to validator reward pool.
-   - Dispatch `TxType` (`0x01` transfer, `0x02`/`0x03` `OenexaVM`, `0x04`/`0x05` staking, `0x06`–`0x08` Shielded Pool + `Turnstile`).
-   - Increment `sender.Nonce++`.
-4. **Root Computation:** Flush updated accounts into the `256`-bit **Sparse Merkle Trie** $\implies$ canonical 32-byte **`StateRoot`**. Shielded state contributes to the root when a verifier is wired; production currently fails shielded operations closed without one.
-5. **BFT Agreement:** Sign header (`ML-DSA-65`), collect more than two-thirds `Prevotes` and `Precommits`, with equivocation evidence and slashing when detected.
-6. **Persistence:** Write block + receipts as one fsynced batch, write state as a separate fsynced batch, then write the tip as another fsynced record; finally purge mined transactions from the mempool.
+1. **Mempool Fetch & Ordering:** Elected proposer `validators[(height + round) % N]` pops valid pending transactions via `mempool.PendingForBlock(...)`, ordered strictly by highest `GasPrice` and earliest submission `Timestamp` under the `500M` gas / `10,000` tx block limits.
+2. **Pre-Execution Snapshot Guard:** `StateDB` snapshots account state and Turnstile counters in memory *before* executing transaction `#0` so an invalid block candidate can abort atomically without touching disk.
+3. **Deterministic Transaction Execution:** Each transaction validates `tx.Nonce == sender.Nonce` and balance sufficiency, deducts `gasUsed * BaseFee` (**permanently burned**), credits `gasUsed * tip` to the validator pool, executes `0x01–0x08` handlers (`OenexaVM` / Staking / fail-closed Shielded checks), and increments `Nonce++`.
+4. **Root Computation (`256`-Bit SMT):** Updated account states flush through the Sparse Merkle Trie (`internal/mpt`), computing a deterministic order-independent `32`-byte `StateRoot` verified by every validator.
+5. **Byzantine Agreement & Anti-Slashing:** Proposer signs header (`3,309 B` `ML-DSA-65`); peers verify and run `Prevote` $\to$ `Precommit` (`Q = floor(2N/3) + 1`), enforcing single-hash HWM protection and recording `10%` slashing evidence on equivocation.
+6. **Three-Phase Fsynced Persistence & Purge:** Commit writes `blocks` + `tx_index` + `receipts` in Batch 1 (fsync), updated `state` + `t:` trie nodes in Batch 2 (fsync), canonical `tip` record in Batch 3 (fsync), and finally purges included transactions from the Mempool.

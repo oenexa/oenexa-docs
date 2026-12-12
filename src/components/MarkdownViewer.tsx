@@ -294,6 +294,15 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
             `</div>\n`
           )
         },
+        list(token) {
+          if (!token.ordered || token.items.length < 2) {
+            return false
+          }
+          const start = Number(token.start || 1)
+          const body = token.items.map((item) => this.listitem(item)).join('')
+          const startAttr = start !== 1 ? ` start="${start}" style="--step-start:${start - 1}"` : ''
+          return `<ol class="ac-step-list"${startAttr}>\n${body}</ol>\n`
+        },
       },
     })
 
@@ -317,6 +326,7 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
         'data-sort-col',
         'data-sort-dir',
         'placeholder',
+        'start',
         'hidden',
         'target',
         'rel',

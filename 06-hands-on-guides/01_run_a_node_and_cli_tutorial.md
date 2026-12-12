@@ -21,17 +21,24 @@ flowchart LR
 
 ---
 
-## 2. Prerequisites
+## 2. Node Ports & Workspace Layout Reference
 
-- **Go `1.22+`** (`go version`)
-- **Git** (`git --version`)
-- Optional: **Docker & Docker Compose** (for multi-node or containerized runs)
+| Surface / Artifact | Default Location / Port | Purpose in Your Local Workflow |
+|:---|:---|:---|
+| **JSON-RPC & Rosetta HTTP** | `127.0.0.1:8545` | Receives `onxc_*` / `eth_*` queries, `tx send`, `/healthz`, `/api/status`, and Rosetta calls |
+| **libp2p Mesh Transport** | `0.0.0.0:8765` | Peer discovery, GossipSub block/tx/vote propagation, and `64`-block catch-up sync |
+| **Prometheus Metrics** | `0.0.0.0:9090` (optional `--metrics`) | Exposes node telemetry for Grafana dashboards when `--metrics` is enabled |
+| **Block & State Storage** | `data/local-devnet/{blocks,state}` | Embedded LevelDB stores persisting canonical blocks (`ONXBLK02`), receipts, and SMT state |
+| **Encrypted Keystore** | `<datadir>/keystore.json` (`0o600`) | Password-hardened (`Argon2id` + `AES-256-GCM`) wallet holding your `4,032 B` `ML-DSA-65` key |
 
 ---
 
 ## 3. Step 1 — Compile `oenexa-node` and `oenexa-cli`
 
-Open a terminal inside the sibling `oenexa-node` repository:
+Before starting a node, compile both Go binaries inside the sibling `oenexa-node` repository (`Go 1.22+` and `Git` required):
+
+1. **Build deterministic static executables:** Disable local build paths (`-trimpath`) so binaries are clean across Windows, Linux, and macOS.
+2. **Verify compiled versions and cryptographic suites:** Check that `version` prints `Chain ID: 1`, `Ticker: ONXC`, and `ML-DSA-65 / ML-KEM-768 / SHA-3-256`.
 
 ### Windows PowerShell
 ```powershell
@@ -47,16 +54,11 @@ make build build-cli
 ./bin/oenexa-node version
 ```
 
-Look for these key confirmations in the output:
-- `Chain ID: 1  (OENEXA Mainnet)`
-- `Ticker  : ONXC  (Open Network for the Next Generation Coin)`
-- `Crypto  : ML-DSA-65 (FIPS 204) | ML-KEM-768 (FIPS 203) | SHA-3-256 (FIPS 202)`
-
 ---
 
-## 4. Step 2 — Create Your First Encrypted Post-Quantum Wallet
+## 4. Step 2 — Create Your Encrypted Post-Quantum Wallet
 
-Always set your keystore password in **`ONXC_PASSWORD`** rather than typing `--password ...` on the command line (terminal history logs CLI flags!).
+Always pass your passphrase via **`ONXC_PASSWORD`** rather than `--password ...` on the command line so secrets never persist inside shell command history:
 
 ### PowerShell
 ```powershell
@@ -72,16 +74,19 @@ export ONXC_PASSWORD="MyStudentLabPassword123!"
 ./bin/oenexa-node wallet show --datadir ./my-student-node
 ```
 
-**What Happened Behind the Scenes?**
-1. Generated a `4,032`-byte `ML-DSA-65` private key and `1,952`-byte public key.
-2. Computed `SHA-3-256(publicKey)` to create your `32`-byte (`64`-hex-char) ONXC address.
-3. Hardened your password via `Argon2id` (`64 MiB` RAM) and sealed the private key inside `./my-student-node/keystore.json` with `AES-256-GCM`.
+### What Happens Internally in Step 2
+1. **Entropy Generation:** Samples a cryptographically random 32-byte seed and expands a `4,032`-byte `ML-DSA-65` private key paired with a `1,952`-byte public key.
+2. **Address Derivation:** Hashes `SHA-3-256(publicKey)` to create your deterministic `32`-byte (`64`-hex) ONXC address.
+3. **Argon2id + AES-256-GCM Seal:** Stretches `ONXC_PASSWORD` across `64 MiB` of RAM (`3` passes, `4` threads) and encrypts the private key atomically into `./my-student-node/keystore.json` with strict `0o600` permissions.
 
 ---
 
-## 5. Step 3 — Start a Clean Local Development Node (Terminal #1)
+## 5. Step 3 — Boot a Clean Local Development Node (Terminal #1)
 
-Use the built-in reset scripts inside `oenexa-node/scripts/` so you start freshly at Genesis Block `0`:
+Use the devnet launch script inside `oenexa-node/scripts/` so you boot cleanly with a funded local validator from Genesis Block `0`:
+
+1. **Reset / Initialize Devnet State:** Running with `-Reset` (PowerShell) or `--reset` (Bash) clears old local devnet data, writes Genesis Block `0` (`10M` premine), and opens LevelDB stores cleanly.
+2. **Start BFT Block Production:** Keep **Terminal #1** open — the active local validator proposes, prevotes, precommits, and commits finalized blocks every `2` seconds (`BlockInterval = 2s`).
 
 ### PowerShell
 ```powershell
@@ -93,13 +98,15 @@ Use the built-in reset scripts inside `oenexa-node/scripts/` so you start freshl
 ./scripts/run-local.sh --reset
 ```
 
-Keep Terminal #1 running — you will see BFT blocks finalizing every 2 seconds (`BlockInterval = 2s`)!
-
 ---
 
-## 6. Step 4 — Query Status & Send Your First `10 ONXC` (Terminal #2)
+## 6. Step 4 — Query Live State, Sign & Confirm `10 ONXC` (Terminal #2)
 
-Open a **second terminal** in `oenexa-node` and run these commands step by step:
+Open a **second terminal** inside `oenexa-node` while Terminal #1 keeps mining blocks every 2 seconds. Notice the unit difference between commands: **`oenexa-node tx send` expects exact `nano-ONXC` integers** (`10 ONXC = 10,000,000,000 nano-ONXC`), whereas `oenexa-cli transfer` accepts human decimal `ONXC` strings!
+
+1. **Inspect Live Chain & Supply Metrics:** Verify height increments every 2 seconds, `Turnstile` invariant stays `true`, and read current EIP-1559 fee tiers.
+2. **Generate Receiver Wallet & Inspect Balance:** Create `bob.json`, copy Bob's printed address, and verify the devnet validator's funded balance.
+3. **Broadcast Signed Transaction & Confirm in 1 Block:** Submit `10,000,000,000 nano-ONXC` at exact `Nonce = 0`, wait `2` seconds for finality, and verify Bob's balance equals `10.000000000 ONXC`.
 
 ```bash
 # 1. Inspect live network info (Height, Ticker = ONXC, BaseFee, Peers)
@@ -111,11 +118,10 @@ Open a **second terminal** in `oenexa-node` and run these commands step by step:
 # 3. Inspect dynamic EIP-1559 fee tiers (UltraLow, Standard, Fast)
 ./bin/oenexa-node query fee --rpc http://127.0.0.1:8545
 
-# 4. Create a second wallet ("Bob") to receive coins.
-#    Copy the printed address into <BOBS_ADDRESS_HEX> below.
+# 4. Create a receiver wallet ("Bob") & copy the printed address
 ONXC_PASSWORD=devpassword ./bin/oenexa-cli keygen --keystore bob.json
 
-# 5. Print the devnet validator's address & check its ONXC balance
+# 5. Print validator address & check its current ONXC balance
 ./bin/oenexa-node wallet show --datadir data/local-devnet
 ./bin/oenexa-node query balance --address <VALIDATOR_ADDRESS_HEX>
 
@@ -127,24 +133,21 @@ ONXC_PASSWORD=devpassword ./bin/oenexa-node tx send \
   --nonce 0
 ```
 
-Wait just **2 seconds** for the next BFT block, then check Bob's balance:
+Wait **2 seconds** for the next BFT commit, then confirm delivery:
 ```bash
 ./bin/oenexa-node query balance --address <BOBS_ADDRESS_HEX>
 ```
-Bob now holds **`10.000000000 ONXC`** (`10000000000 nano-ONXC`) with permanent finality!
+Bob now holds **`10.000000000 ONXC`** (`10,000,000,000 nano-ONXC`) with zero possibility of chain reorganization.
 
-*(Quick tip: Why did we pass `--amount 10000000000` for `10 ONXC`? Remember Chapter 2: all on-chain amounts use `nano-ONXC`, where $1\text{ ONXC} = 10^9\text{ nano-ONXC}$!)*
+*(Quick note on password mismatch errors during local re-runs: if `data/local-devnet` already holds an old keystore created with a different passphrase, pass `-Reset` / `--reset` cleanly or set matching `ONXC_PASSWORD` before starting.)*
 
 ---
 
-## 7. Step 5 — Run the End-to-End Real Scenario Test Suite
+## 7. Step 5 — Run the End-to-End Test Suite
 
-To watch automated tests spin up wallets, build blocks, exercise `TxShield`/`TxUnshield`, check Turnstile supply invariants, and query RPC live, run:
+Execute the automated multi-component test suite (`test/real_scenario_test.go` + full Go unit/race suite) to watch simulated nodes sign blocks, validate Turnstile supply checks, and verify RPC responses end-to-end:
 
 ```bash
 go test -v ./test -run TestRealScenario
-```
-Or run every package test across the whole node:
-```bash
 go test -count=1 ./cmd/... ./internal/... ./test/...
 ```
