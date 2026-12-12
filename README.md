@@ -74,6 +74,8 @@ flowchart LR
    *Why `nano-ONXC` integers prevent rounding bugs, genesis allocations (`5M + 3M + 2M`), bit-shift halvings every 1M blocks, geometric-series `100M` cap proof, fee burns, and staking APY math.*
 
 ### Module 2: Cryptography — How Security & Wallets Work Without Banks
+- [**Deep Guide: Mathematical Foundations of Blockchains & Post-Quantum Cryptography**](./02-cryptography/00_mathematical_foundations_deep_dive.md)  
+  *Step-by-step proofs for Modular Polynomial Rings ($R_q$), `ML-DSA-65` (`M-LWE`/`M-SIS` + Rejection Sampling + Verifier Cancellation), `NTT` `~77 µs` speedup, `ML-KEM-768` noise cancellation, Shor QFT vs Grover $\sqrt{N}$, Keccak $\chi$ non-linearity, $\text{GF}(2^{128})$ GHASH, EIP-1559, BFT overlap, AMM slippage, and SMT proofs.*
 3. [**Chapter 3: Digital Fingerprints (`SHA-3-256` Keccak Sponge) & Addresses**](./02-cryptography/01_hashing_and_addresses.md)  
    *Bitwise logic, Keccak-f[1600] Sponge (`Rate`, `Capacity`, `0x06...0x80` padding, `Theta/Rho/Pi/Chi/Iota`), why `Chi` stops reversal, `53.1%` avalanche bit-flips, and `HexToAddress` normalization.*
 4. [**Chapter 4: Post-Quantum Signatures (`ML-DSA-65`) — Internal Mechanics**](./02-cryptography/02_post_quantum_signatures_mldsa65.md)  

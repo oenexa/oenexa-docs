@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, screen, waitFor, fireEvent } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent, within } from '@testing-library/react'
 import fs from 'node:fs'
 import path from 'node:path'
 import { collectDocsIndex } from '../../scripts/docsBuilder.mjs'
@@ -13,10 +13,11 @@ describe('OENEXA Academy Portal Suite', () => {
 
   it('collects strictly node, cryptocurrency, and blockchain docs and excludes unrelated files', () => {
     const index = collectDocsIndex(path.resolve(process.cwd()))
-    expect(index.totalDocs).toBe(69)
+    expect(index.totalDocs).toBe(70)
     expect(index.totals.diagrams).toBeGreaterThan(20)
     expect(index.totals.tables).toBeGreaterThan(20)
     expect(index.docs.some((d) => d.path === 'README.md')).toBe(true)
+    expect(index.docs.some((d) => d.path === '02-cryptography/00_mathematical_foundations_deep_dive.md')).toBe(true)
     expect(index.docs.some((d) => d.path === 'GLOSSARY.md')).toBe(true)
     expect(index.docs.some((d) => d.path === 'node/README.md')).toBe(true)
     expect(index.docs.some((d) => d.path === 'api/JSON_RPC_REFERENCE.md')).toBe(true)
@@ -117,6 +118,9 @@ describe('OENEXA Academy Portal Suite', () => {
       '> **Learning Objectives**',
       '> - Verify quorum $Q = \\lfloor 2N/3 \\rfloor + 1$',
       '',
+      '> **Mathematical Meaning Explained Step by Step**',
+      '> 1. $+c A s_1 - c A s_1 = 0$ cancels secret keys cleanly during verification.',
+      '',
       '$$\\text{MaxSupply} = 100,000,000 \\times 10^9 = 10^{17}\\text{ nano-ONXC}$$',
       '',
       'Legacy chains often charge $5 or $20 per swap.',
@@ -176,8 +180,13 @@ describe('OENEXA Academy Portal Suite', () => {
     expect(document.querySelectorAll('.katex').length).toBeGreaterThanOrEqual(2)
     expect(screen.getByText(/Legacy chains often charge \$5 or \$20 per swap\./i)).toBeInTheDocument()
 
-    // Verify semantic callout, visual stepper timeline, ASCII diagram wrap, and Mermaid studio toolbar
+    // Verify semantic callouts (objectives + proof), numbered equation copy plate, stepper, ASCII box, Mermaid studio
     expect(document.querySelector('.ac-callout-objectives')).not.toBeNull()
+    expect(document.querySelector('.ac-callout-proof')?.textContent).toContain('cancels secret keys cleanly')
+    expect(document.querySelector('.ac-math-block .ac-math-badge')).not.toBeNull()
+    const copyTexBtn = screen.getByRole('button', { name: 'Copy LaTeX' })
+    fireEvent.click(copyTexBtn)
+    expect(screen.getByRole('button', { name: 'Copied LaTeX ✓' })).toBeInTheDocument()
     expect(document.querySelectorAll('.ac-step-list > li').length).toBe(2)
     expect(document.querySelector('.ac-code-ascii')).not.toBeNull()
     expect(screen.getByText('FLOWCHART')).toBeInTheDocument()
@@ -216,8 +225,21 @@ describe('OENEXA Academy Portal Suite', () => {
     render(<App />)
 
     await waitFor(() => {
-      expect(screen.getByText(/Knowledge Depth Across 69 Docs/i)).toBeInTheDocument()
+      expect(screen.getByText(/Knowledge Depth Across 70 Docs/i)).toBeInTheDocument()
     })
+
+    // Interact with MathDeepDiveLab tabs (ML-DSA rejection abort, NTT, Keccak chi, BFT overlap)
+    const mathLab = within(screen.getByLabelText('Interactive Mathematical Foundations Workbench'))
+    fireEvent.click(mathLab.getByRole('button', { name: 'y=8' }))
+    expect(mathLab.getByText(/ABORT! Leaks \+s₁/i)).toBeInTheDocument()
+    fireEvent.click(mathLab.getByRole('tab', { name: /2\. Ring R_q & NTT Speedup/i }))
+    expect(mathLab.getByText(/Schoolbook O\(n²\): 65,536/i)).toBeInTheDocument()
+    fireEvent.click(mathLab.getByRole('tab', { name: /3\. Keccak χ Non-Linear Gate/i }))
+    fireEvent.click(mathLab.getByRole('button', { name: 'c = 1' }))
+    expect(mathLab.getByText(/3-to-1 Preimage Collapse/i)).toBeInTheDocument()
+    fireEvent.click(mathLab.getByRole('tab', { name: /4\. BFT S₁ ∩ S₂ Quorum Proof/i }))
+    fireEvent.click(mathLab.getByRole('button', { name: 'N=10' }))
+    expect(mathLab.getByText(/≥ 4 nodes/i)).toBeInTheDocument()
 
     // Switch Telemetry Deck tabs (Gas Matrix & Crypto Size)
     fireEvent.click(screen.getByRole('tab', { name: 'Gas Matrix' }))
@@ -226,10 +248,11 @@ describe('OENEXA Academy Portal Suite', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Crypto Size' }))
     expect(screen.getByText(/3,309 bytes/i)).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('tab', { name: /Quorum & BFT/i }))
-    expect(screen.getByText(/Required Quorum/i)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'N=10' }))
-    expect(screen.getByText(/7 \/ 10 votes/i)).toBeInTheDocument()
+    const telemetryDeck = within(screen.getByLabelText('Protocol and Curriculum Data Visualizations'))
+    fireEvent.click(telemetryDeck.getByRole('tab', { name: /Quorum & BFT/i }))
+    expect(telemetryDeck.getByText(/Required Quorum/i)).toBeInTheDocument()
+    fireEvent.click(telemetryDeck.getByRole('button', { name: 'N=10' }))
+    expect(telemetryDeck.getByText(/7 \/ 10 votes/i)).toBeInTheDocument()
 
     // Open doc with sortable/filterable table
     fireEvent.click(screen.getByText(/Open Glossary/i))

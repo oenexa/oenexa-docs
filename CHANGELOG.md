@@ -5,6 +5,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Added
+- **Mathematical Foundations Deep-Dive Guide (`02-cryptography/00_mathematical_foundations_deep_dive.md`, 70 total docs)** + **`MathDeepDiveLab` Interactive Workbench**: Explains step-by-step mathematical & algorithmic internals with worked concrete numbers instead of surface jargon—Modular Polynomial Rings ($R_q$), `ML-DSA-65` (`M-LWE`/`M-SIS` + Rejection Sampling aborts + Verifier Cancellation Proof), `NTT` `~77 µs` Butterfly acceleration (`65,536 -> 2,048`), `ML-KEM-768` noise cancellation, Shor's QFT vs Grover's $\sqrt{N}$, Keccak `χ` non-linear `(¬b) ∧ c` one-way gate, $\text{GF}(2^{128})$ GHASH, geometric supply cap, EIP-1559 exponential fee stability, Pigeonhole BFT $S_1 \cap S_2$ overlap, AMM hyperbolic slippage, and Sparse Merkle `2^256` proofs.
+- **Numbered Equation Plates & Proof Callouts**: Upgraded KaTeX display math into `.ac-math-block` numbered engineering equation plates (`EQUATION #N` + one-click `Copy LaTeX`) and added `.ac-callout-proof` styling for inline proofs and algebraic intuitions.
+
 ### Changed
 - Removed `Student Practice Exercises (With Answers)` sections across all 21 curriculum/developer-mastery chapters to keep OENEXA Academy strictly technical and reference-focused.
   - **Interactive Visual Stepper & Clear Step-by-Step Walkthroughs**: Ordered procedural lists render as `.ac-step-list` timeline cards with numbered glowing badges (`01`, `02`...), all 6 Architecture Atlas stages include concrete 4-step execution cards (`Input → Output`), Chapter 1 (`01_what_is_blockchain_and_oenexa.md`) covers deep Layer-1 blockchain mechanics (5 invariants, 8 sequential block lifecycle steps, $\text{State}_n = \Upsilon(\text{State}_{n-1}, \text{Block}_n)$, no-fork overlap proof, and tamper detection), `GLOSSARY.md` is organized into 4 categorized sortable/filterable reference tables, and Lab/Developer Mastery guides (`06-hands-on-guides/01–02`, `07-developer-mastery/02, 03, 07, 08`) feature expanded step-by-step explanations.

@@ -41,8 +41,25 @@ export function isAsciiDiagramBlock(lang: string, text: string): boolean {
   return /[┌┐└┘├┤┬┴┼╔╗╚╝═║▶◀▼▲]|\+[--=+]{3,}\+/.test(text)
 }
 
+/** Encode UTF-8 string cleanly into Base64 for safe HTML data-* embedding. */
+export function encodeBase64Utf8(text: string): string {
+  const bytes = new TextEncoder().encode(text)
+  let bin = ''
+  bytes.forEach((b) => {
+    bin += String.fromCharCode(b)
+  })
+  return btoa(bin)
+}
+
+/** Decode Base64-encoded UTF-8 data-* payload back to original text. */
+export function decodeBase64Utf8(b64: string): string {
+  const bin = atob(b64)
+  const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0))
+  return new TextDecoder().decode(bytes)
+}
+
 export interface CalloutSpec {
-  kind: 'objectives' | 'visual' | 'tip' | 'warn' | 'important' | 'note'
+  kind: 'objectives' | 'visual' | 'proof' | 'tip' | 'warn' | 'important' | 'note'
   icon: string
   label: string
   bodyHtml: string
@@ -67,6 +84,13 @@ const CALLOUT_PREFIXES: Array<{
     kind: 'visual',
     icon: '🧪',
     label: 'Interactive Lab',
+    stripPrefix: true,
+  },
+  {
+    regex: /^<p>\s*(?:<strong>)?(?:Mathematical Meaning(?: Explained Step by Step)?|Mathematical Proof|Proof|Theorem|Algebraic Identity|Why This Works):?(?:<\/strong>)?\s*(?:<br\s*\/?>)?/i,
+    kind: 'proof',
+    icon: '∑',
+    label: 'Mathematical Proof & Intuition',
     stripPrefix: true,
   },
   {
@@ -149,15 +173,16 @@ export function classifyCalloutHtml(innerHtml: string): CalloutSpec | null {
 }
 
 function renderKatexSafe(tex: string, displayMode: boolean): string {
+  const trimmed = tex.trim()
   try {
-    const rendered = katex.renderToString(tex.trim(), {
+    const rendered = katex.renderToString(trimmed, {
       displayMode,
       throwOnError: false,
       strict: 'ignore',
       output: 'html',
     })
     return displayMode
-      ? `<div class="ac-math-block">${rendered}</div>\n`
+      ? `<figure class="ac-math-block"><div class="ac-math-head"><span class="ac-math-badge">EQUATION</span><button type="button" class="ac-tool-btn" data-copy-tex="${encodeBase64Utf8(trimmed)}">Copy LaTeX</button></div><div class="ac-math-body">${rendered}</div></figure>\n`
       : `<span class="ac-math-inline">${rendered}</span>`
   } catch {
     return tex

@@ -29,7 +29,9 @@ import {
   classifyMermaidDiagram,
   computeDocVisualStats,
   createKatexExtensions,
+  decodeBase64Utf8,
   detectChartableColumns,
+  encodeBase64Utf8,
   exportTableToCsv,
   formatTableCellVisual,
   getMermaidConfig,
@@ -91,21 +93,6 @@ function escapeHtml(raw: string): string {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
-}
-
-function decodeBase64Utf8(b64: string): string {
-  const bin = atob(b64)
-  const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0))
-  return new TextDecoder().decode(bytes)
-}
-
-function encodeBase64Utf8(text: string): string {
-  const bytes = new TextEncoder().encode(text)
-  let bin = ''
-  bytes.forEach((b) => {
-    bin += String.fromCharCode(b)
-  })
-  return btoa(bin)
 }
 
 function parseSvgViewBox(svg: SVGElement): { w: number; h: number } | null {
@@ -312,6 +299,7 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
       ADD_ATTR: [
         'data-mermaid',
         'data-copy',
+        'data-copy-tex',
         'data-diagram-action',
         'data-diagram-canvas',
         'data-zoom-label',
@@ -408,6 +396,26 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
         setTimeout(() => {
           copyBtn.textContent = 'Copy'
         }, 1600)
+      }
+      return
+    }
+
+    const copyTexBtn = target.closest('button[data-copy-tex]') as HTMLButtonElement | null
+    if (copyTexBtn) {
+      const encodedTex = copyTexBtn.getAttribute('data-copy-tex')
+      if (encodedTex) {
+        try {
+          const rawTex = decodeBase64Utf8(encodedTex)
+          if (navigator.clipboard?.writeText) {
+            navigator.clipboard.writeText(rawTex)
+          }
+          copyTexBtn.textContent = 'Copied LaTeX ✓'
+          setTimeout(() => {
+            copyTexBtn.textContent = 'Copy LaTeX'
+          }, 1600)
+        } catch {
+          // Ignore malformed encoded attributes cleanly
+        }
       }
       return
     }

@@ -1114,6 +1114,7 @@ html[data-scale="lg"] {
   font-size: var(--reader-font-size);
   line-height: 1.75;
   color: var(--text-body);
+  counter-reset: ac-eq;
 }
 
 .ac-markdown h1 {
@@ -1266,12 +1267,46 @@ html[data-scale="lg"] {
 
 /* KaTeX Equations */
 .ac-math-block {
-  margin: 1.25rem 0;
-  padding: 1rem 1.25rem;
+  counter-increment: ac-eq;
+  margin: 1.35rem 0;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-left: 3px solid var(--accent-indigo);
-  border-radius: 12px;
+  border-radius: 13px;
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+}
+
+.ac-math-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 0.9rem;
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.ac-math-badge {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.9px;
+  color: var(--accent-indigo);
+  background: rgba(129, 140, 248, 0.14);
+  border-radius: 6px;
+  padding: 0.14rem 0.48rem;
+}
+
+.ac-math-badge::after {
+  content: " #" counter(ac-eq);
+}
+
+.ac-math-body {
+  padding: 1.05rem 1.25rem;
+  background-color: var(--bg-diagram);
+  background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
+  background-size: 16px 16px;
   overflow-x: auto;
   text-align: center;
   color: var(--text-primary);
@@ -1301,6 +1336,11 @@ html[data-scale="lg"] {
 .ac-callout-visual {
   border-left-color: var(--accent-amber);
   background: rgba(245, 158, 11, 0.1);
+}
+
+.ac-callout-proof {
+  border-left-color: var(--accent-violet);
+  background: rgba(139, 92, 246, 0.1);
 }
 
 .ac-callout-important {
@@ -2614,6 +2654,139 @@ html[data-scale="lg"] {
   gap: 0.55rem;
 }
 
+/* Mathematical Deep-Dive Workbench */
+.ac-mathlab-tabs {
+  flex-wrap: wrap;
+}
+
+.ac-mathlab-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 1.15rem;
+  align-items: start;
+}
+
+.ac-mathlab-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.ac-mathlab-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.ac-mathlab-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.ac-mathlab-step {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--accent-cyan);
+  border-radius: 10px;
+  padding: 0.58rem 0.78rem;
+  font-size: 0.84rem;
+}
+
+.ac-mathlab-step code {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--text-primary);
+}
+
+.ac-mathlab-step.is-pass {
+  border-left-color: var(--accent-emerald);
+}
+
+.ac-mathlab-step.is-abort {
+  border-left-color: #ef4444;
+  background: rgba(239, 68, 68, 0.08);
+}
+
+.ac-mathlab-status {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.45rem 0.7rem;
+  border-radius: 8px;
+  margin-bottom: 0.7rem;
+}
+
+.ac-mathlab-status.pass {
+  color: var(--accent-emerald);
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+.ac-mathlab-status.abort {
+  color: #f87171;
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+}
+
+.ac-mathlab-copy {
+  margin: 0.5rem 0 0;
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.ac-mathlab-copy code {
+  font-family: var(--font-mono);
+  font-size: 0.82em;
+  background: var(--inline-code-bg);
+  color: var(--inline-code-fg);
+  padding: 0.08rem 0.32rem;
+  border-radius: 4px;
+}
+
+.ac-ntt-bar-slow {
+  fill: rgba(239, 68, 68, 0.25);
+  stroke: #ef4444;
+  stroke-width: 1;
+}
+
+.ac-ntt-bar-fast {
+  fill: rgba(16, 185, 129, 0.28);
+  stroke: var(--accent-emerald);
+  stroke-width: 1;
+}
+
+.ac-svg-row-val {
+  fill: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ac-venn-s1 {
+  fill: rgba(56, 189, 248, 0.16);
+  stroke: var(--accent-cyan);
+  stroke-width: 1.6;
+}
+
+.ac-venn-s2 {
+  fill: rgba(129, 140, 248, 0.16);
+  stroke: var(--accent-indigo);
+  stroke-width: 1.6;
+}
+
+.ac-venn-overlap {
+  fill: rgba(16, 185, 129, 0.3);
+  stroke: var(--accent-emerald);
+  stroke-width: 1.6;
+}
+
 @media (max-width: 1180px) {
   .ac-toc {
     display: none;
@@ -2621,7 +2794,8 @@ html[data-scale="lg"] {
 }
 
 @media (max-width: 960px) {
-  .ac-atlas-detail {
+  .ac-atlas-detail,
+  .ac-mathlab-grid {
     grid-template-columns: 1fr;
   }
   .ac-deck-grid {
