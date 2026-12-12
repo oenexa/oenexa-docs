@@ -20,61 +20,52 @@ This volume is a code-backed description of `C:\workspace\oenexarepo\oenexa-node
 
 ```mermaid
 flowchart LR
-    subgraph Actors[People and external systems]
-        VAL[Validator operator<br/>ML-DSA-65 validator key]
-        APP[Application backend<br/>wallet / exchange / payment service]
-        ROS[Rosetta consumer]
-        OPS[Operator / SRE / auditor]
-        PEER[Peer nodes and seed nodes]
-        GH[GitHub Releases API]
+    subgraph Actors["External Actors"]
+        direction TB
+        VAL["Validator Operator"]
+        APP["Wallet / Exchange App"]
+        ROS["Rosetta Consumer"]
+        OPS["SRE / Auditor"]
+        PEER["P2P Peers"]
+        GH["GitHub Releases"]
     end
 
-    subgraph Node[OENEXA Node process]
-        CLI[cmd/node + Cobra<br/>start / run commands]
-        CFG[internal/config<br/>TOML defaults and validation]
-        WAL[internal/keystore + crypto<br/>Argon2id / AES-256-GCM wallet]
-        CORE[internal/core<br/>tx, block, genesis, fees, tokenomics]
-        MP[internal/mempool<br/>per-sender queues, RBF, state checks]
-        CONS[internal/consensus<br/>propose, prevote, precommit, commit]
-        STATE[internal/state + internal/mpt<br/>account trie, snapshots, receipts]
-        VM[internal/vm<br/>wazero WASM + deterministic gas]
-        STORE[internal/storage<br/>LevelDB blocks, state, receipts, tip]
-        P2P[internal/p2p<br/>GossipSub + sync/PEX streams]
-        SYNC[internal/sync<br/>IBD and catch-up validation]
-        RPC[internal/rpc<br/>JSON-RPC 2.0, probes, status]
-        ROSETTA[internal/rosetta<br/>Rosetta 1.4.14]
-        MET[internal/metrics<br/>optional Prometheus]
-        UP[internal/upgrade<br/>release checks + scheduler]
-        SH[internal/shielded<br/>notes, nullifiers, tree, turnstile]
-        OR[internal/oracle<br/>package only]
-        RU[internal/rollup<br/>sequencer + L1 bridge types]
+    subgraph Edge["CLI & APIs"]
+        direction TB
+        CLI["cmd/node + config"]
+        WAL["keystore + crypto (Argon2id/AES)"]
+        RPC["JSON-RPC 2.0 + Probes"]
+        ROSETTA["Rosetta 1.4.14"]
+        MET["Prometheus /metrics"]
     end
 
-    VAL --> CLI
-    APP -->|JSON-RPC 2.0| RPC
-    ROS -->|Rosetta 1.4.14| ROSETTA
-    OPS -->|healthz / livez / readyz / api/status / metrics| RPC
-    CLI --> CFG --> WAL --> CONS
-    CFG --> STORE
-    CFG --> RPC
-    CFG --> UP
-    APP -.->|submitted tx| RPC --> MP --> CONS
-    CONS --> STATE
-    CONS --> VM
-    CONS --> STORE
-    CONS --> P2P
-    P2P <--> PEER
-    SYNC <--> P2P
-    SYNC --> STATE
-    SYNC --> STORE
+    subgraph Core["Mempool, BFT & P2P"]
+        direction TB
+        MP["Mempool (RBF / Priority)"]
+        CONS["BFT Consensus Engine"]
+        P2P["libp2p GossipSub + Sync"]
+        UP["Upgrade Manager"]
+    end
+
+    subgraph Persist["Execution, State & Disk"]
+        direction TB
+        STATE["StateDB + 256-bit MPT"]
+        VM["wazero WASM VM"]
+        STORE["LevelDB (blocks + state)"]
+        EXT["Extensions (Shielded, Rollup, Oracle)"]
+    end
+
+    VAL --> CLI --> WAL --> CONS
+    APP -->|"JSON-RPC"| RPC --> MP --> CONS
+    ROS -->|"Rosetta"| ROSETTA --> RPC
+    OPS -->|"status / metrics"| RPC --> MET
+    PEER <--> P2P <--> CONS
+    CONS --> STATE --> STORE
+    CONS --> VM --> STATE
     RPC --> STATE
-    ROSETTA --> RPC
-    RPC --> MET
     UP --> GH
-    UP -->|OnBlock height| CONS
-    SH -.->|fail-closed verifier hook| STATE
-    OR -.->|no direct node wiring found| APP
-    RU -.->|dev proof path| APP
+    UP -->|"OnBlock"| CONS
+    EXT -.->|"fail-closed / dev hooks"| STATE
 ```
 
 The diagram shows the current boundary. Dotted lines are extension points or ecosystem concepts without a complete production integration.

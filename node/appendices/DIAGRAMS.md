@@ -60,43 +60,39 @@ Source anchors: `internal/node/node.go` (`Node`, `New`, `Start`, `blockLoop`),
 ## 2. Component architecture
 
 ```mermaid
-flowchart TD
-    subgraph Bootstrap["Startup and lifecycle"]
-        CLI["cmd/node/main.go"] --> Config["internal/config: defaults -> TOML -> flags"]
-        Config --> Wire["internal/node.New"]
-        Wire --> Log["slog JSON to stderr"]
-        Wire --> Wallet["internal/crypto + internal/keystore"]
-        Wire --> DB["internal/storage.Open: blocks + state"]
-        DB --> Migrate["BlockStore.Migrate schema v2"]
-        Migrate --> Genesis["Genesis or tip recovery"]
-        Genesis --> Pool["internal/mempool"]
-        Genesis --> VM["internal/vm: wazero"]
-        Genesis --> Validators["internal/consensus validator set + persistent signer"]
-        Validators --> Engine["internal/consensus.Engine"]
-        Engine --> P2P["internal/p2p.Node"]
-        P2P --> Syncer["internal/sync.Syncer"]
-        Syncer --> RPC["internal/rpc.Server + internal/rosetta.Handler"]
-        RPC --> Metrics["internal/metrics.Serve if enabled"]
+flowchart LR
+    subgraph Bootstrap["Startup & Lifecycle"]
+        direction TB
+        CLI["cmd/node CLI"] --> Config["config (TOML/flags)"]
+        Config --> Wire["node.New Wiring"]
+        Wire --> Log["slog JSON + Wallet (Argon2id)"]
+        Wire --> DB["storage.Open + Migrate v2"]
+        DB --> Gen["Genesis / Tip Recovery"]
+        Gen --> Pool["Mempool + wazero VM + Signer"]
+        Pool --> Engine["consensus.Engine"]
     end
 
-    subgraph Execution["Steady state"]
-        Engine --> BFT["Propose -> Prevote -> Precommit -> Commit"]
-        BFT --> StateDB["internal/state.DB snapshot / Apply / Snapshot rollback"]
-        StateDB --> SMT["internal/mpt.Trie"]
-        StateDB --> ABI["internal/vm host ABI env.onxc_*"]
-        BFT --> Receipts["storage.TxReceipt"]
-        Receipts --> BlockDB["blocks LevelDB"]
-        StateDB --> StateDBDisk["state LevelDB"]
-        BlockDB --> Tip["tip pointer"]
-        Pool --> Parallel["internal/state.ApplyBlockParallel extension"]
+    subgraph Execution["Steady State"]
+        direction TB
+        BFT["BFT: Propose->Prevote->Precommit->Commit"]
+        BFT --> StateDB["StateDB Snapshot / Apply"]
+        StateDB --> SMT["mpt.Trie + vm.HostABI"]
+        BFT --> Receipts["TxReceipt -> Blocks LevelDB + Tip"]
+        StateDB --> StateDBDisk["State LevelDB"]
     end
 
-    subgraph Governance["Upgrade governance"]
-        Scheduler["upgrade.Scheduler"] -->|">2/3 quorum + timelock"| Ready["Manager.OnUpgradeReady"]
-        Manager["upgrade.Manager"] --> Download["Download + SHA3-256 + optional signature"]
-        Download --> Applier["Apply: .old swap + re-exec"]
-        Ready --> Manager
+    subgraph Governance["Upgrade Governance"]
+        direction TB
+        Sched["upgrade.Scheduler (>2/3 + timelock)"] --> Ready["OnUpgradeReady"]
+        Ready --> Mgr["upgrade.Manager"]
+        Mgr --> Dl["Download + SHA3-256 + Sig"]
+        Dl --> Apply["Atomic .old Swap + Re-exec"]
     end
+
+    Engine --> BFT
+    P2P["p2p.Node + sync.Syncer"] <--> Engine
+    Engine --> RPC["rpc.Server + Rosetta + Metrics"]
+    Sched --> Mgr
 ```
 
 `internal/node.New` constructs subsystems in dependency order and deliberately
@@ -306,76 +302,72 @@ The node opens two independent LevelDB databases under the data directory:
 `blocks` and `state`. There is no SQL schema and no foreign-key enforcement;
 the relationships below are logical lookup paths implemented in Go.
 
+### 7A. BlocksDB Key Space (`blocks`)
+
 ```mermaid
 erDiagram
-    BLOCKS_DB ||--o{ BLOCK_RECORD : "b: hash -> block"
-    BLOCKS_DB ||--o{ HEIGHT_INDEX : "h: height -> hash"
-    BLOCK_RECORD ||--o{ TX_LOCATION : "tx: txHash -> block+height+index"
-    TX_LOCATION ||--o| RECEIPT : "rx: txHash -> receipt"
+    BLOCKS_DB ||--o{ BLOCK_RECORD : "b:hash -> block"
+    BLOCKS_DB ||--o{ HEIGHT_INDEX : "h:height -> hash"
+    BLOCK_RECORD ||--o{ TX_LOCATION : "tx:hash -> loc"
+    TX_LOCATION ||--o| RECEIPT : "rx:hash -> receipt"
     BLOCKS_DB ||--o| TIP_POINTER : "tip -> height+hash"
     BLOCKS_DB ||--o| SCHEMA_VERSION : "meta:schema_version"
 
-    STATE_DB ||--o{ ACCOUNT_RECORD : "a: address -> 80B"
-    STATE_DB ||--o{ ACCOUNT_HASH_RECORD : "acct: valueHash -> 80B"
-    STATE_DB ||--o{ CODE_RECORD : "code: codeHash -> WASM"
-    STATE_DB ||--o{ TRIE_NODE : "t: node -> branch or leaf"
-    STATE_DB ||--o| SHIELDED_POOL : "s:pool -> uint64"
-    STATE_DB ||--o| COMMIT_COUNT : "s:cm_count -> uint32"
-    STATE_DB ||--o{ COMMITMENT : "s:cm:index -> 32B"
-    STATE_DB ||--o{ NULLIFIER : "s:nf:nullifier -> marker"
-    STATE_DB ||--o| STATE_SCHEMA_VERSION : "meta:schema_version"
-
     BLOCK_RECORD {
-        string key "b: + 32-byte hash"
-        bytes value "canonical binary block, ONXBLK02"
+        string key "b: + 32B hash"
+        bytes value "ONXBLK02 block"
     }
     HEIGHT_INDEX {
-        string key "h: + 8-byte big-endian height"
-        bytes value "32-byte block hash"
+        string key "h: + 8B height"
+        bytes value "32B block hash"
     }
     TX_LOCATION {
-        string key "tx: + 32-byte txHash"
-        bytes value "blockHash 32 + height 8 + txIdx 4"
+        string key "tx: + 32B txHash"
+        bytes value "hash32 + h8 + idx4"
     }
     RECEIPT {
-        string key "rx: + 32-byte txHash"
-        bytes value "gas, fees, success, error, return data"
+        string key "rx: + 32B txHash"
+        bytes value "gas, fees, ok, err, ret"
     }
     TIP_POINTER {
         string key "tip"
-        bytes value "height 8 + hash 32"
+        bytes value "height8 + hash32"
     }
+```
+
+### 7B. StateDB & Shielded Key Space (`state`)
+
+```mermaid
+erDiagram
+    STATE_DB ||--o{ ACCOUNT_RECORD : "a:addr -> 80B"
+    STATE_DB ||--o{ ACCOUNT_HASH_RECORD : "acct:valHash -> 80B"
+    STATE_DB ||--o{ CODE_RECORD : "code:hash -> WASM"
+    STATE_DB ||--o{ TRIE_NODE : "t:node -> branch/leaf"
+    STATE_DB ||--o| SHIELDED_POOL : "s:pool -> uint64"
+    STATE_DB ||--o| COMMIT_COUNT : "s:cm_count -> uint32"
+    STATE_DB ||--o{ COMMITMENT : "s:cm:idx -> 32B"
+    STATE_DB ||--o{ NULLIFIER : "s:nf:hash -> 1B"
+    STATE_DB ||--o| STATE_SCHEMA_VERSION : "meta:schema_version"
+
     ACCOUNT_RECORD {
-        string key "a: + 32-byte address"
-        bytes value "nonce 8 + balance 8 + codeHash 32 + storageRoot 32"
-    }
-    ACCOUNT_HASH_RECORD {
-        string key "acct: + 32-byte account value hash"
-        bytes value "same 80-byte account record"
+        string key "a: + 32B addr"
+        bytes value "nonce8+bal8+code32+root32"
     }
     CODE_RECORD {
-        string key "code: + 32-byte codeHash"
+        string key "code: + 32B hash"
         bytes value "raw WASM bytecode"
     }
     TRIE_NODE {
-        string key "t: + node path or root marker"
-        bytes value "leaf 0x01 or branch 0x02 payload"
+        string key "t: + path"
+        bytes value "leaf 0x01 or branch 0x02"
     }
     SHIELDED_POOL {
-        string key "s:pool"
-        bytes value "uint64 shielded balance"
-    }
-    COMMIT_COUNT {
-        string key "s:cm_count"
-        bytes value "uint32 commitment count"
+        string key "s:pool | s:cm_count"
+        bytes value "uint64 pool / uint32 cnt"
     }
     COMMITMENT {
-        string key "s:cm: + uint32 index"
-        bytes value "32-byte note commitment"
-    }
-    NULLIFIER {
-        string key "s:nf: + 32-byte nullifier"
-        bytes value "single-byte marker"
+        string key "s:cm:idx | s:nf:hash"
+        bytes value "32B commitment / 1B nf"
     }
 ```
 
@@ -395,52 +387,35 @@ key prefixes, `PutBlockWithReceipts`, `Migrate`, `RebuildIndexes`,
 ## 8. Deployment topology
 
 ```mermaid
-flowchart TB
-    subgraph Internet["Internet"]
-        User["RPC / explorer clients"]
-        Peers["libp2p peers"]
+flowchart LR
+    subgraph Internet["Internet & CI Triggers"]
+        direction TB
+        User["RPC / Explorer Clients"]
+        Peers["libp2p Peers"]
         GH["GitHub Releases API"]
+        Runner["Self-Hosted Runner -> GHCR"]
     end
 
-    subgraph Compose["docker-compose.prod.yml on VPS"]
-        Caddy["Caddy 80/443, TLS, /metrics blocked"]
-        Node["oenexa-node container, UID 65532"]
-        Vol["named volume onxc-chain-data at /data"]
-        Prom["Prometheus, monitoring profile, loopback 9091"]
-        Graf["Grafana, monitoring profile, loopback 3000"]
-        Caddy -->|"reverse_proxy oenexa-node:8545"| Node
-        Node --- Vol
-        Prom -.->|"scrape 9090"| Node
-        Graf -.-> Prom
+    subgraph Compose["VPS Production (docker-compose.prod.yml)"]
+        direction TB
+        Caddy["Caddy 80/443 TLS"] -->|"reverse_proxy 8545"| Node["oenexa-node (UID 65532)"]
+        Node --- Vol["Volume /data (LevelDB)"]
+        Prom["Prometheus (9091)"] -.->|"scrape 9090"| Node
+        Graf["Grafana (3000)"] -.-> Prom
     end
 
-    subgraph K8s["deploy/k8s/testnet.yaml, testnet only"]
-        CM["ConfigMap oenexa-config"]
-        Secret["Secrets: ONXC_PASSWORD + keystores"]
-        STS["StatefulSet oenexa-node, 4 replicas"]
-        PVC["PVC data, 10Gi each"]
-        Headless["headless Service oenexa-p2p"]
-        ClusterRPC["ClusterIP Service oenexa-rpc"]
-        CM --> STS
-        Secret --> STS
-        STS --- PVC
-        Headless --- STS
-        ClusterRPC --- STS
-    end
-
-    subgraph CI[".github/workflows/ci.yml"]
-        Runner["self-hosted Linux runner"]
-        Registry["GHCR image latest + commit SHA"]
-        VPS["/opt/oenexa compose deploy"]
-        Runner --> Registry
-        Runner --> VPS
+    subgraph K8s["K8s 4-Validator Testnet"]
+        direction TB
+        Cfg["ConfigMap + Secrets"] --> STS["StatefulSet (4 Replicas)"]
+        STS --- PVC["10Gi PVCs"]
+        STS --- Svc["Headless P2P + ClusterIP RPC"]
     end
 
     User --> Caddy
     Peers --> Node
-    Peers --> Headless
+    Peers --> Svc
     GH -.-> Node
-    VPS -.-> Compose
+    Runner -.-> Compose
 ```
 
 The Docker image is a pinned Go 1.26.2 Alpine builder producing static binaries

@@ -1468,11 +1468,38 @@ html[data-scale="lg"] {
 .ac-diagram-canvas {
   display: flex;
   justify-content: center;
+  align-items: center;
 }
 
 .ac-diagram-canvas svg {
   height: auto;
   max-width: 100%;
+  transition: width 0.16s ease, max-height 0.16s ease;
+}
+
+.ac-diagram-canvas svg .node rect,
+.ac-diagram-canvas svg .node polygon,
+.ac-diagram-canvas svg .node circle {
+  rx: 8px;
+  ry: 8px;
+  filter: drop-shadow(0 4px 10px rgba(2, 6, 23, 0.2));
+}
+
+.ac-diagram-canvas svg .cluster rect {
+  rx: 12px;
+  ry: 12px;
+  stroke-width: 1.25px;
+}
+
+.ac-diagram-canvas svg .edge-pattern-dashed,
+.ac-diagram-canvas svg .edge-pattern-dotted {
+  animation: acFlowDash 20s linear infinite;
+}
+
+@keyframes acFlowDash {
+  to {
+    stroke-dashoffset: -120;
+  }
 }
 
 .ac-diagram-source {
@@ -1738,6 +1765,93 @@ html[data-scale="lg"] {
   height: 100%;
   border-radius: 999px;
   background: linear-gradient(90deg, var(--accent-cyan), var(--accent-indigo));
+  transition: width 0.25s ease;
+}
+
+.ac-chart-modes {
+  display: inline-flex;
+  gap: 0.35rem;
+}
+
+.ac-tchart-kpis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  padding: 0.45rem 0.65rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  margin-bottom: 0.8rem;
+}
+
+.ac-tchart-kpis strong {
+  color: var(--text-primary);
+}
+
+.ac-tchart-donut-wrap {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  gap: 1rem;
+  align-items: center;
+}
+
+.ac-tchart-donut {
+  width: 140px;
+  height: 140px;
+}
+
+.ac-donut-leg-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.38rem;
+}
+
+.ac-donut-leg-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.79rem;
+}
+
+.ac-donut-leg-row .ac-tchart-lbl {
+  flex: 1;
+}
+
+.ac-bft-seats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.ac-bft-seat {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 0.28rem 0.56rem;
+  border-radius: 7px;
+  border: 1px solid var(--border-subtle);
+}
+
+.ac-bft-seat.honest {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.42);
+  color: var(--accent-emerald);
+}
+
+.ac-bft-seat.fault {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.42);
+  color: var(--accent-amber);
+}
+
+@media (max-width: 640px) {
+  .ac-tchart-donut-wrap {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
 }
 
 .ac-catalog-visuals {

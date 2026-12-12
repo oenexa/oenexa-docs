@@ -220,6 +220,11 @@ describe('OENEXA Academy Portal Suite', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Crypto Size' }))
     expect(screen.getByText(/3,309 bytes/i)).toBeInTheDocument()
 
+    fireEvent.click(screen.getByRole('tab', { name: /Quorum & BFT/i }))
+    expect(screen.getByText(/Required Quorum/i)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'N=10' }))
+    expect(screen.getByText(/7 \/ 10 votes/i)).toBeInTheDocument()
+
     // Open doc with sortable/filterable table
     fireEvent.click(screen.getByText(/Open Glossary/i))
     await waitFor(() => {
@@ -236,11 +241,13 @@ describe('OENEXA Academy Portal Suite', () => {
     fireEvent.change(filterInput, { target: { value: 'Deploy' } })
     expect(screen.getByText('1/5 rows • 3 cols')).toBeInTheDocument()
 
-    // Clear filter and switch table into Chart View
+    // Clear filter and switch table into Chart View & Share Donut breakdown
     fireEvent.change(filterInput, { target: { value: '' } })
     const chartToggle = screen.getByTitle('Toggle visual bar chart view')
     fireEvent.click(chartToggle)
     expect(screen.getByText(/Metric:/i)).toBeInTheDocument()
     expect(document.querySelectorAll('.ac-tchart-row').length).toBe(5)
+    fireEvent.click(screen.getByRole('button', { name: /Share/i }))
+    expect(document.querySelector('.ac-tchart-donut')).not.toBeNull()
   })
 })

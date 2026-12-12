@@ -222,7 +222,26 @@ export function getMermaidConfig(theme: 'dark' | 'light') {
     securityLevel: 'strict' as const,
     theme: 'base' as const,
     fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif",
-    flowchart: { curve: 'basis' as const, padding: 14, nodeSpacing: 36, rankSpacing: 44 },
+    flowchart: {
+      useMaxWidth: true,
+      curve: 'basis' as const,
+      padding: 10,
+      nodeSpacing: 26,
+      rankSpacing: 34,
+    },
+    sequence: {
+      useMaxWidth: true,
+      actorMargin: 42,
+      messageMargin: 28,
+      boxMargin: 8,
+      width: 132,
+      height: 38,
+    },
+    er: {
+      useMaxWidth: true,
+      entityPadding: 10,
+      fontSize: 12,
+    },
     themeVariables: isDark
       ? {
           darkMode: true,
@@ -251,7 +270,7 @@ export function getMermaidConfig(theme: 'dark' | 'light') {
           signalTextColor: '#f8fafc',
           labelBoxBkgColor: '#0f1f3d',
           labelBoxBorderColor: '#38bdf8',
-          fontSize: '14px',
+          fontSize: '13px',
         }
       : {
           darkMode: false,
@@ -280,7 +299,7 @@ export function getMermaidConfig(theme: 'dark' | 'light') {
           signalTextColor: '#0f172a',
           labelBoxBkgColor: '#ffffff',
           labelBoxBorderColor: '#0284c7',
-          fontSize: '14px',
+          fontSize: '13px',
         },
   }
 }
@@ -441,8 +460,14 @@ export function applyNumericCellBars(table: HTMLTableElement): void {
   }
 }
 
-/** Render an interactive horizontal bar chart HTML view for a quantitative Markdown table. */
-export function buildTableChartPanelHtml(table: HTMLTableElement, selectedColIdx?: number): string {
+const CHART_PALETTE = ['#38bdf8', '#818cf8', '#10b981', '#f59e0b', '#ec4899', '#a78bfa', '#06b6d4']
+
+/** Render an interactive bar chart or proportional donut breakdown for a quantitative table. */
+export function buildTableChartPanelHtml(
+  table: HTMLTableElement,
+  selectedColIdx?: number,
+  mode: 'bar' | 'donut' = 'bar'
+): string {
   const cols = detectChartableColumns(table)
   if (cols.length === 0) {
     return '<div class="ac-table-chart-empty">No numeric comparison columns detected in this view.</div>'
@@ -451,37 +476,92 @@ export function buildTableChartPanelHtml(table: HTMLTableElement, selectedColIdx
   const tbody = table.tBodies[0]
   const rows = Array.from(tbody?.rows ?? []).filter((r) => !r.hidden)
 
-  const items = rows.map((r) => {
-    const label = (r.cells[0]?.textContent ?? '').trim() || 'Row'
+  const items = rows.map((r, idx) => {
+    const label = (r.cells[0]?.textContent ?? '').trim() || `Row ${idx + 1}`
     const rawValueText = (r.cells[activeCol.colIdx]?.textContent ?? '').trim()
-    const num = parseNumericMetric(rawValueText) ?? 0
-    return { label, rawValueText, num: Math.max(0, num) }
+    const num = Math.max(0, parseNumericMetric(rawValueText) ?? 0)
+    return { label, rawValueText, num, color: CHART_PALETTE[idx % CHART_PALETTE.length] }
   })
+
   const maxVal = Math.max(1, ...items.map((it) => it.num))
+  const minVal = items.length ? Math.min(...items.map((it) => it.num)) : 0
+  const sumVal = items.reduce((acc, it) => acc + it.num, 0)
+  const avgVal = items.length ? sumVal / items.length : 0
 
   const metricTabs =
     cols.length > 1
       ? `<div class="ac-chart-metrics">${cols
           .map(
             (c) =>
-              `<button type="button" class="ac-tool-btn ${c.colIdx === activeCol.colIdx ? 'active' : ''}" data-chart-col="${c.colIdx}">${escapeHtmlAttr(c.label)}</button>`
+              `<button type="button" class="ac-tool-btn ${c.colIdx === activeCol.colIdx ? 'active' : ''}" data-chart-col="${c.colIdx}" data-chart-mode="${mode}">${escapeHtmlAttr(c.label)}</button>`
           )
           .join('')}</div>`
       : `<span class="ac-chart-metric-title">Metric: <strong>${escapeHtmlAttr(activeCol.label)}</strong></span>`
 
-  const barsHtml = items
-    .map((it) => {
-      const pct = Math.max(4, Math.round((it.num / maxVal) * 100))
-      return (
-        `<div class="ac-tchart-row">` +
-        `<div class="ac-tchart-top"><span class="ac-tchart-lbl">${escapeHtmlAttr(it.label)}</span>` +
-        `<span class="ac-tchart-val">${escapeHtmlAttr(it.rawValueText)}</span></div>` +
-        `<div class="ac-tchart-track"><div class="ac-tchart-fill" style="width:${pct}%"></div></div>` +
-        `</div>`
-      )
-    })
-    .join('')
+  const modeTabs =
+    `<div class="ac-chart-modes">` +
+    `<button type="button" class="ac-tool-btn ${mode === 'bar' ? 'active' : ''}" data-chart-col="${activeCol.colIdx}" data-chart-mode="bar">📊 Bar</button>` +
+    `<button type="button" class="ac-tool-btn ${mode === 'donut' ? 'active' : ''}" data-chart-col="${activeCol.colIdx}" data-chart-mode="donut">🍩 Share</button>` +
+    `</div>`
 
-  return `<div class="ac-table-chart-head">${metricTabs}</div><div class="ac-tchart-list">${barsHtml}</div>`
+  const kpiStrip =
+    `<div class="ac-tchart-kpis">` +
+    `<span>Rows: <strong>${items.length}</strong></span>` +
+    `<span>Min: <strong>${minVal.toLocaleString()}</strong></span>` +
+    `<span>Avg: <strong>${avgVal.toLocaleString(undefined, { maximumFractionDigits: 2 })}</strong></span>` +
+    `<span>Max: <strong>${maxVal.toLocaleString()}</strong></span>` +
+    `<span>Total: <strong>${sumVal.toLocaleString(undefined, { maximumFractionDigits: 2 })}</strong></span>` +
+    `</div>`
+
+  let bodyHtml = ''
+  if (mode === 'donut' && sumVal > 0) {
+    const r = 48
+    const circ = 2 * Math.PI * r
+    let offset = 0
+    const circles = items
+      .map((it) => {
+        const segLen = (it.num / sumVal) * circ
+        const el =
+          `<circle cx="64" cy="64" r="${r}" fill="none" stroke="${it.color}" stroke-width="15" ` +
+          `stroke-dasharray="${segLen.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 64 64)" />`
+        offset += segLen
+        return el
+      })
+      .join('')
+    const legendRows = items
+      .map((it) => {
+        const sharePct = ((it.num / sumVal) * 100).toFixed(1)
+        return (
+          `<div class="ac-donut-leg-row">` +
+          `<span class="ac-domain-dot" style="background:${it.color}"></span>` +
+          `<span class="ac-tchart-lbl">${escapeHtmlAttr(it.label)}</span>` +
+          `<span class="ac-tchart-val">${escapeHtmlAttr(it.rawValueText)} (${sharePct}%)</span>` +
+          `</div>`
+        )
+      })
+      .join('')
+    bodyHtml =
+      `<div class="ac-tchart-donut-wrap">` +
+      `<svg viewBox="0 0 128 128" class="ac-tchart-donut"><circle cx="64" cy="64" r="${r}" fill="none" class="ac-donut-track" stroke-width="15" />${circles}` +
+      `<text x="64" y="61" text-anchor="middle" class="ac-donut-val" style="font-size:16px">${items.length}</text>` +
+      `<text x="64" y="76" text-anchor="middle" class="ac-donut-sub" style="font-size:8px">ITEMS</text></svg>` +
+      `<div class="ac-donut-leg-list">${legendRows}</div>` +
+      `</div>`
+  } else {
+    bodyHtml = `<div class="ac-tchart-list">${items
+      .map((it) => {
+        const pct = Math.max(4, Math.round((it.num / maxVal) * 100))
+        return (
+          `<div class="ac-tchart-row">` +
+          `<div class="ac-tchart-top"><span class="ac-tchart-lbl">${escapeHtmlAttr(it.label)}</span>` +
+          `<span class="ac-tchart-val">${escapeHtmlAttr(it.rawValueText)}</span></div>` +
+          `<div class="ac-tchart-track"><div class="ac-tchart-fill" style="width:${pct}%;background:${it.color}"></div></div>` +
+          `</div>`
+        )
+      })
+      .join('')}</div>`
+  }
+
+  return `<div class="ac-table-chart-head">${metricTabs}${modeTabs}</div>${kpiStrip}${bodyHtml}`
 }
 

@@ -30,62 +30,46 @@ by bypassing proof verification; and hide malicious activity from operators.
 ## 2. Trust boundaries
 
 ```mermaid
-flowchart TB
-    subgraph EXT_CLIENT[\"External client zone\"]
-        Wallet[\"Wallet / exchange / browser\"]
+flowchart LR
+    subgraph EXT["External Trust Zones"]
+        direction TB
+        Wallet["Wallet / Exchange / Browser"]
+        Peer["libp2p Peers & Seeds"]
+        GH["GitHub Releases Host"]
     end
-    subgraph EXT_PEER[\"External peer zone\"]
-        Peer[\"libp2p peer\"]
-        Seed[\"Bootstrap / mDNS discovery\"]
+
+    subgraph EDGE["Operator Edge"]
+        direction TB
+        Caddy["Caddy TLS Gateway"]
+        Prom["Prometheus Scraper"]
     end
-    subgraph EXT_RELEASE[\"Release zone\"]
-        GH[\"GitHub Releases API / asset host\"]
+
+    subgraph NODE["Node Trust Boundary"]
+        direction TB
+        HTTP["RPC / Rosetta / Probes"]
+        P2P["libp2p + GossipSub + Syncer"]
+        Core["BFT Engine + Mempool + wazero VM"]
+        State["StateDB / 256-bit SMT"]
+        DB[("LevelDB blocks + state")]
+        Upgrade["Upgrade Manager + Metrics"]
+        Keys["keystore.json + HWM"]
     end
-    subgraph EDGE[\"Operator-controlled edge\"]
-        Caddy[\"Caddy TLS gateway\"]
-        Prom[\"Prometheus scraper\"]
-    end
-    subgraph NODE[\"Node trust boundary\"]
-        HTTP[\"RPC / Rosetta / probes\"]
-        P2P[\"libp2p + GossipSub + streams\"]
-        Sync[\"Syncer\"]:::inner
-        Engine[\"BFT engine\"]:::inner
-        Pool[\"Mempool\"]:::inner
-        VM[\"wazero VM\"]:::inner
-        State[\"StateDB / SMT\"]:::inner
-        DB[(\"LevelDB blocks + state\")]:::inner
-        Upgrade[\"Upgrade manager\"]:::inner
-        Metrics[\"Metrics server\"]:::inner
-        Keys[\"keystore.json + validator_hwm.json\"]:::inner
-    end
-    subgraph HOST[\"Host / operator zone\"]
-        FS[\"Filesystem, process, env, CLI\"]
+
+    subgraph HOST["Host / Operator Zone"]
+        FS["Filesystem, Env, CLI"]
     end
 
     Wallet --> Caddy --> HTTP
-    Wallet -.->|\"direct bind when firewall permits\"| HTTP
-    Peer <--> P2P
-    Seed <--> P2P
-    P2P --> Engine
-    P2P --> Sync
-    Sync --> Engine
-    Engine --> State
-    Engine --> VM
-    VM --> State
-    State --> DB
-    Engine --> DB
-    HTTP --> Pool
-    HTTP --> State
-    HTTP --> DB
+    Wallet -.->|"direct RPC if open"| HTTP
+    Peer <--> P2P --> Core
+    HTTP --> Core
+    Core --> State --> DB
+    Core --> DB
     Upgrade --> DB
-    GH -.->|\"release metadata / binary / checksum / .sig\"| Upgrade
-    Prom -.->|\"unauthenticated /metrics when enabled\"| Metrics
+    GH -.->|"release + checksum + .sig"| Upgrade
+    Prom -.->|"unauth /metrics"| Upgrade
     FS --- Keys
     FS --- DB
-    FS --- HTTP
-    FS --- Upgrade
-
-    classDef inner fill:#eef,stroke:#336;
 ```
 
 Boundary B1 (external client → node HTTP) exposes JSON-RPC 2.0, Rosetta

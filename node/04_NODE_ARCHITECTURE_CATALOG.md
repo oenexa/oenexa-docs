@@ -54,58 +54,45 @@ The following were searched for and are **not proven present** in this repositor
 ### 2.1 Component diagram
 
 ```mermaid
-flowchart TB
-    CLI["cmd/node CLI<br/>start, wallet, db, tx, query, version"]
-    AUX["Auxiliary CLIs<br/>healthcheck, multisig, loadtest, oenexa-cli"]
-    CFG["internal/config<br/>TOML + defaults + CLI overrides"]
-    NODE["internal/node.Node<br/>lifecycle wiring"]
-    CONS["internal/consensus<br/>BFT rounds + votes + evidence"]
-    SYNC["internal/sync<br/>IBD / catch-up"]
-    P2P["internal/p2p<br/>libp2p host, gossipsub, streams, PEX"]
-    MEM["internal/mempool<br/>pending transactions"]
-    STATE["internal/state<br/>StateDB + transition + blocks"]
-    MPT["internal/mpt<br/>256-level Sparse Merkle Trie"]
-    VM["internal/vm<br/>wazero WASM host"]
-    STOR["internal/storage<br/>LevelDB block/state stores"]
-    CRYPTO["internal/crypto + keystore<br/>ML-DSA-65, SHA-3, Argon2id, AES-GCM"]
-    RPC["internal/rpc<br/>JSON-RPC 2.0 + HTTP probes"]
-    ROS["internal/rosetta<br/>Rosetta 1.4.14 HTTP API"]
-    MET["internal/metrics<br/>optional Prometheus endpoint"]
-    UPG["internal/upgrade<br/>release check/download/apply"]
-    EXTRA["Feature packages<br/>shielded, rollup, oracle, contracts, identity extraction"]
+flowchart LR
+    subgraph Entry["Entrypoints & Interfaces"]
+        direction TB
+        CLI["cmd/node + Aux CLIs"] --> CFG["internal/config"]
+        RPC["JSON-RPC 2.0 + Rosetta 1.4.14"]
+        MET["Prometheus /metrics"]
+    end
 
-    CLI --> CFG
+    subgraph EngineLayer["Node Lifecycle & Consensus"]
+        direction TB
+        CFG --> NODE["internal/node.Node"]
+        NODE --> P2P["p2p (GossipSub/PEX) + sync"]
+        NODE --> MEM["internal/mempool"]
+        NODE --> CONS["BFT Consensus Engine"]
+    end
+
+    subgraph StateLayer["State, VM & Persistence"]
+        direction TB
+        CONS --> STATE["StateDB + 256-bit MPT"]
+        STATE --> VM["wazero WASM Host"]
+        STATE --> STOR["LevelDB (blocks + state)"]
+    end
+
+    subgraph SecurityLayer["Crypto & Extensions"]
+        direction TB
+        CRYPTO["ML-DSA-65 + SHA-3 + Argon2id"]
+        UPG["Upgrade Manager"]
+        EXTRA["Shielded + Rollup + Oracle"]
+    end
+
     CLI --> NODE
-    CLI --> RPC
-    AUX --> RPC
-    CFG --> NODE
-    NODE --> CONS
-    NODE --> SYNC
-    NODE --> P2P
-    NODE --> MEM
-    NODE --> STATE
-    NODE --> RPC
-    NODE --> ROS
-    NODE --> MET
-    NODE --> UPG
-    NODE --> STOR
-    CONS --> STATE
-    CONS --> CRYPTO
-    SYNC --> P2P
-    SYNC --> STOR
-    P2P --> MEM
-    P2P --> CONS
-    STATE --> MPT
-    STATE --> VM
-    STATE --> STOR
-    MPT --> STOR
+    RPC --> MEM
     RPC --> STATE
     RPC --> STOR
-    RPC --> MEM
-    ROS --> STOR
-    ROS --> STATE
-    EXTRA --> CRYPTO
+    P2P --> CONS
+    CONS --> CRYPTO
     EXTRA --> STATE
+    NODE --> UPG
+    NODE --> MET
 ```
 
 ### 2.2 Runtime lifecycle diagram

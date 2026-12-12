@@ -108,22 +108,54 @@ function encodeBase64Utf8(text: string): string {
   return btoa(bin)
 }
 
-function applyDiagramZoom(card: HTMLElement, nextZoom: number) {
-  const clamped = Math.max(60, Math.min(220, nextZoom))
+function parseSvgViewBox(svg: SVGElement): { w: number; h: number } | null {
+  const vb = svg.getAttribute('viewBox')
+  if (!vb) return null
+  const parts = vb.trim().split(/[\s,]+/).map(Number)
+  if (parts.length === 4 && Number.isFinite(parts[2]) && Number.isFinite(parts[3]) && parts[2] > 0 && parts[3] > 0) {
+    return { w: parts[2], h: parts[3] }
+  }
+  return null
+}
+
+function applyDiagramScale(card: HTMLElement, mode: 'fit' | 'zoom', zoomPct = 100) {
+  const clamped = Math.max(60, Math.min(220, zoomPct))
   card.setAttribute('data-zoom', String(clamped))
+  card.setAttribute('data-fit-mode', mode)
   const zoomLabel = card.querySelector<HTMLElement>('[data-zoom-label="true"]')
   if (zoomLabel) {
-    zoomLabel.textContent = `${clamped}%`
+    zoomLabel.textContent = mode === 'fit' ? 'Fit' : `${clamped}%`
   }
+  const fitBtn = card.querySelector<HTMLButtonElement>('button[data-diagram-action="fit"]')
+  if (fitBtn) {
+    fitBtn.classList.toggle('active', mode === 'fit')
+  }
+
   const svg = card.querySelector<SVGElement>('[data-diagram-canvas="true"] svg')
-  if (svg) {
-    if (clamped === 100) {
-      svg.style.width = ''
-      svg.style.maxWidth = '100%'
+  if (!svg) return
+  const dims = parseSvgViewBox(svg)
+
+  if (mode === 'fit') {
+    svg.style.width = '100%'
+    svg.style.height = 'auto'
+    svg.style.maxHeight = '440px'
+    if (dims) {
+      svg.style.maxWidth = dims.w < 460 ? `${Math.max(360, Math.round(dims.w))}px` : '100%'
     } else {
-      svg.style.maxWidth = 'none'
-      svg.style.width = `${clamped}%`
+      svg.style.maxWidth = '100%'
     }
+    return
+  }
+
+  svg.style.maxHeight = 'none'
+  svg.style.height = 'auto'
+  if (clamped === 100 && dims) {
+    svg.style.width = `${Math.round(dims.w)}px`
+    svg.style.maxWidth = 'none'
+  } else {
+    const baseW = dims ? Math.round((dims.w * clamped) / 100) : null
+    svg.style.maxWidth = 'none'
+    svg.style.width = baseW ? `${baseW}px` : `${clamped}%`
   }
 }
 
@@ -195,10 +227,11 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
               `<span class="ac-diagram-subtitle">${escapeHtml(info.subtitle)}</span>` +
               `</div>` +
               `<div class="ac-diagram-tools">` +
+              `<button type="button" class="ac-tool-btn active" data-diagram-action="fit" title="Auto-fit inside viewport">Fit</button>` +
               `<button type="button" class="ac-tool-btn" data-diagram-action="zoom-out" title="Zoom out">−</button>` +
-              `<span class="ac-diagram-zoom" data-zoom-label="true">100%</span>` +
+              `<span class="ac-diagram-zoom" data-zoom-label="true">Fit</span>` +
               `<button type="button" class="ac-tool-btn" data-diagram-action="zoom-in" title="Zoom in">+</button>` +
-              `<button type="button" class="ac-tool-btn" data-diagram-action="reset" title="Reset zoom">1:1</button>` +
+              `<button type="button" class="ac-tool-btn" data-diagram-action="reset" title="Actual 1:1 size">1:1</button>` +
               `<button type="button" class="ac-tool-btn" data-diagram-action="source" title="Toggle Mermaid source">{ }</button>` +
               `<button type="button" class="ac-tool-btn" data-diagram-action="download" title="Download SVG">⬇ SVG</button>` +
               `<button type="button" class="ac-tool-btn ac-tool-primary" data-diagram-action="expand" title="Inspect fullscreen">⤢ Expand</button>` +
@@ -253,7 +286,8 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
             `<span class="ac-table-count">${token.rows.length} rows • ${token.header.length} cols</span></div>` +
             `<div class="ac-table-actions">${filterInput}` +
             `<button type="button" class="ac-tool-btn ac-tool-primary" data-table-chart="true" title="Toggle visual bar chart view" hidden>📊 Chart</button>` +
-            `<button type="button" class="ac-tool-btn" data-table-csv="true" title="Copy CSV to clipboard">Copy CSV</button></div>` +
+            `<button type="button" class="ac-tool-btn" data-table-csv="true" title="Copy CSV to clipboard">Copy CSV</button>` +
+            `<button type="button" class="ac-tool-btn" data-table-dl-csv="true" title="Download CSV file">⬇ CSV</button></div>` +
             `</div>` +
             `<div class="ac-table-chart-panel" data-table-chart-panel="true" hidden></div>` +
             `<div class="ac-table-wrap"><table><thead><tr>${headCells}</tr></thead><tbody>${bodyRows}</tbody></table></div>` +
@@ -274,8 +308,10 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
         'data-zoom-label',
         'data-diagram-kind',
         'data-zoom',
+        'data-fit-mode',
         'data-table-filter',
         'data-table-csv',
+        'data-table-dl-csv',
         'data-table-chart',
         'data-table-chart-panel',
         'data-sort-col',
@@ -320,8 +356,9 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
             const { svg } = await mermaid.render(id, source)
             if (!cancelled) {
               canvas.innerHTML = svg
+              const mode = card.getAttribute('data-fit-mode') === 'zoom' ? 'zoom' : 'fit'
               const currentZoom = Number(card.getAttribute('data-zoom') || '100')
-              applyDiagramZoom(card, currentZoom)
+              applyDiagramScale(card, mode, currentZoom)
             }
           } catch {
             // Keep preformatted Mermaid source fallback cleanly on syntax edge cases
@@ -409,8 +446,26 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
       const table = card?.querySelector('table') as HTMLTableElement | null
       const panel = card?.querySelector('[data-table-chart-panel="true"]') as HTMLElement | null
       const colIdx = Number(metricTab.getAttribute('data-chart-col') || '1')
+      const chartMode = metricTab.getAttribute('data-chart-mode') === 'donut' ? 'donut' : 'bar'
       if (table && panel) {
-        panel.innerHTML = buildTableChartPanelHtml(table, colIdx)
+        panel.innerHTML = buildTableChartPanelHtml(table, colIdx, chartMode)
+      }
+      return
+    }
+
+    const dlCsvBtn = target.closest('button[data-table-dl-csv="true"]') as HTMLButtonElement | null
+    if (dlCsvBtn) {
+      const table = dlCsvBtn.closest('.ac-table-card')?.querySelector('table') as HTMLTableElement | null
+      if (table) {
+        const blob = new Blob([exportTableToCsv(table)], { type: 'text/csv;charset=utf-8' })
+        const url = URL.createObjectURL(blob)
+        const a = document.createElement('a')
+        a.href = url
+        a.download = 'oenexa-table.csv'
+        document.body.appendChild(a)
+        a.click()
+        a.remove()
+        URL.revokeObjectURL(url)
       }
       return
     }
@@ -435,12 +490,14 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
       if (!card || !action) return
       const curZoom = Number(card.getAttribute('data-zoom') || '100')
 
-      if (action === 'zoom-in') {
-        applyDiagramZoom(card, curZoom + 25)
+      if (action === 'fit') {
+        applyDiagramScale(card, 'fit', 100)
+      } else if (action === 'zoom-in') {
+        applyDiagramScale(card, 'zoom', curZoom + 25)
       } else if (action === 'zoom-out') {
-        applyDiagramZoom(card, curZoom - 25)
+        applyDiagramScale(card, 'zoom', curZoom - 25)
       } else if (action === 'reset') {
-        applyDiagramZoom(card, 100)
+        applyDiagramScale(card, 'zoom', 100)
       } else if (action === 'source') {
         const srcPre = card.querySelector<HTMLElement>('.ac-diagram-source')
         if (srcPre) {

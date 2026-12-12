@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 ### Changed
 - Removed `Student Practice Exercises (With Answers)` sections across all 21 curriculum/developer-mastery chapters to keep OENEXA Academy strictly technical and reference-focused.
-- Upgraded the end-to-end data representation process: build-time extraction of per-doc and per-section visual telemetry (`diagrams`, `tables`, `equations`, `codeBlocks`, `asciiBlueprints`) in `docs-index.json`, automatic quantitative table **`📊 Chart`** bar-graph toggling (`detectChartableColumns` / `buildTableChartPanelHtml`), inline proportional numeric cell bars (`data-num-bar`), and one-click SVG diagram downloads (`⬇ SVG`).
+- Upgraded the end-to-end data representation process: build-time extraction of per-doc and per-section visual telemetry (`diagrams`, `tables`, `equations`, `codeBlocks`, `asciiBlueprints`) in `docs-index.json`, automatic quantitative table **`📊 Chart`** bar & **`🍩 Share`** donut breakdown toggling with min/avg/max/sum KPIs (`detectChartableColumns` / `buildTableChartPanelHtml`), inline proportional numeric cell bars (`data-num-bar`), CSV downloads (`⬇ CSV`), interactive BFT Quorum & Safety Overlap visualizer (`N=4..21`), auto-fit viewport clamping + SVG styling on Mermaid diagrams, compact horizontal refactoring of oversized `node/` diagrams (`DIAGRAMS.md`, `THREAT_MODEL.md`, `01_OVERVIEW_VISION_FUNDAMENTALS.md`, `04_NODE_ARCHITECTURE_CATALOG.md`), and one-click SVG diagram downloads (`⬇ SVG`).
 
 ### Added
 - OENEXA Academy visual representation & reading system (`academy.oenexa.com`):

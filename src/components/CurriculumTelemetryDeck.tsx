@@ -6,7 +6,9 @@ export interface CurriculumTelemetryDeckProps {
   onSelectDoc: (path: string) => void
 }
 
-type ProtocolViewTab = 'supply' | 'gas' | 'crypto'
+type ProtocolViewTab = 'supply' | 'gas' | 'crypto' | 'quorum'
+
+const BFT_PRESETS = [4, 7, 10, 13, 19, 21]
 
 interface EraDatum {
   id: string
@@ -163,6 +165,7 @@ export const CurriculumTelemetryDeck: React.FC<CurriculumTelemetryDeckProps> = (
   const [selectedEraId, setSelectedEraId] = useState<string>('era0')
   const [gasTargetMode, setGasTargetMode] = useState<'target' | 'limit'>('target')
   const [activeDomainId, setActiveDomainId] = useState<string>('all')
+  const [bftValidators, setBftValidators] = useState<number>(7)
 
   const { totalWords, totalMinutes, sectionStats, domainStats, donutSegments } = useMemo(() => {
     const wordsSum = index.docs.reduce((acc, d) => acc + d.wordCount, 0)
@@ -265,10 +268,13 @@ export const CurriculumTelemetryDeck: React.FC<CurriculumTelemetryDeckProps> = (
                   r="52"
                   fill="none"
                   stroke={seg.color}
-                  strokeWidth="14"
+                  strokeWidth={activeDomainId === seg.id ? 17 : 14}
+                  strokeOpacity={activeDomainId === 'all' || activeDomainId === seg.id ? 1 : 0.35}
                   strokeDasharray={seg.dasharray}
                   strokeDashoffset={seg.dashoffset}
                   transform="rotate(-90 70 70)"
+                  style={{ cursor: 'pointer', transition: 'all 0.2s ease' }}
+                  onClick={() => setActiveDomainId((prev) => (prev === seg.id ? 'all' : seg.id))}
                 />
               ))}
               <text x="70" y="66" textAnchor="middle" className="ac-donut-val">
@@ -366,6 +372,15 @@ export const CurriculumTelemetryDeck: React.FC<CurriculumTelemetryDeckProps> = (
                 onClick={() => setActiveTab('crypto')}
               >
                 Crypto Size
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'quorum'}
+                className={`ac-seg-btn ${activeTab === 'quorum' ? 'active' : ''}`}
+                onClick={() => setActiveTab('quorum')}
+              >
+                Quorum &amp; BFT
               </button>
             </div>
           </div>
@@ -548,6 +563,97 @@ export const CurriculumTelemetryDeck: React.FC<CurriculumTelemetryDeckProps> = (
               </div>
             </div>
           )}
+
+          {activeTab === 'quorum' && (() => {
+            const q = Math.floor((2 * bftValidators) / 3) + 1
+            const f = Math.floor((bftValidators - 1) / 3)
+            const overlapMin = 2 * q - bftValidators
+            const quorumPct = Math.round((q / bftValidators) * 100)
+            return (
+              <div className="ac-viz-panel">
+                <div className="ac-gas-controls">
+                  <span className="ac-viz-note">
+                    Select validator pool size (<strong>N = {bftValidators}</strong>) to inspect BFT safety overlap:
+                  </span>
+                  <div className="ac-era-strip" style={{ display: 'flex', flexWrap: 'wrap' }}>
+                    {BFT_PRESETS.map((nVal) => (
+                      <button
+                        key={nVal}
+                        type="button"
+                        className={`ac-seg-btn ${bftValidators === nVal ? 'active' : ''}`}
+                        onClick={() => setBftValidators(nVal)}
+                      >
+                        N={nVal}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="ac-bft-seats" aria-label="Validator quorum seat map">
+                  {Array.from({ length: bftValidators }, (_, idx) => {
+                    const isFault = idx >= q
+                    return (
+                      <div
+                        key={idx}
+                        className={`ac-bft-seat ${isFault ? 'fault' : 'honest'}`}
+                        title={isFault ? `Max tolerated faulty node (#${idx + 1})` : `Honest quorum voter (#${idx + 1})`}
+                      >
+                        V{idx}
+                      </div>
+                    )
+                  })}
+                </div>
+
+                <div className="ac-bar-list">
+                  <div className="ac-metric-row">
+                    <div className="ac-bar-top">
+                      <span className="ac-bar-label">Required Quorum (Q = floor(2N/3) + 1)</span>
+                      <span className="ac-bar-stats">
+                        <strong>{q} / {bftValidators} votes ({quorumPct}%)</strong>
+                      </span>
+                    </div>
+                    <div className="ac-bar-track">
+                      <div className="ac-bar-fill" style={{ width: `${quorumPct}%`, background: '#10b981' }} />
+                    </div>
+                  </div>
+                  <div className="ac-metric-row">
+                    <div className="ac-bar-top">
+                      <span className="ac-bar-label">Byzantine / Crashed Fault Tolerance (f)</span>
+                      <span className="ac-bar-stats">
+                        <strong>up to {f} nodes ({Math.round((f / bftValidators) * 100)}%)</strong>
+                      </span>
+                    </div>
+                    <div className="ac-bar-track">
+                      <div
+                        className="ac-bar-fill"
+                        style={{ width: `${Math.max(5, Math.round((f / bftValidators) * 100))}%`, background: '#f59e0b' }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="ac-viz-detail">
+                  <div className="ac-viz-detail-kpis">
+                    <div>
+                      <span className="ac-kpi-lbl">Block Interval</span>
+                      <strong className="ac-kpi-val">2.0s Instant</strong>
+                    </div>
+                    <div>
+                      <span className="ac-kpi-lbl">Min Quorum Overlap</span>
+                      <strong className="ac-kpi-val">{overlapMin} nodes (&gt; f={f})</strong>
+                    </div>
+                    <div>
+                      <span className="ac-kpi-lbl">Double-Sign Penalty</span>
+                      <strong className="ac-kpi-val">10% Slash</strong>
+                    </div>
+                  </div>
+                  <p className="ac-viz-note">
+                    Any two conflicting blocks need {q}+{q}−{bftValidators} = {overlapMin} shared voters; since at most {f} are Byzantine, at least {overlapMin - f} honest validator blocks double finality.
+                  </p>
+                </div>
+              </div>
+            )
+          })()}
         </div>
       </div>
     </section>
