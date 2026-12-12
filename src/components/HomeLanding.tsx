@@ -44,8 +44,8 @@ const FEATURED_TRACKS = [
   },
   {
     badge: 'GLOSSARY & OPS',
-    title: 'A-to-Z Glossary, Deployment & Runbooks',
-    desc: 'Complete student dictionary alongside production Docker/Caddy guides, key-rotation runbooks, Prometheus rules, and incident response procedures.',
+    title: 'A-to-Z Glossary, Operations & Runbooks',
+    desc: 'Complete blockchain dictionary alongside oenexa-node operations guides, key-rotation runbooks, Prometheus alerts, and incident response procedures.',
     docPath: 'GLOSSARY.md',
     cta: 'Open Glossary',
   },
@@ -55,12 +55,12 @@ export const HomeLanding: React.FC<HomeLandingProps> = ({ index, onSelectDoc }) 
   return (
     <div className="ac-home">
       <section className="ac-hero">
-        <div className="ac-hero-kicker">OENEXA DOCUMENTATION &amp; VISUAL ACADEMY</div>
-        <h1 className="ac-hero-title">Master Post-Quantum Layer-1 Blockchain Engineering</h1>
+        <div className="ac-hero-kicker">OENEXA NODE, ONXC COIN &amp; BLOCKCHAIN ACADEMY</div>
+        <h1 className="ac-hero-title">Master Post-Quantum Layer-1 Blockchain &amp; Node Engineering</h1>
         <p className="ac-hero-desc">
-          Complete unified documentation hub hosting the Beginner Visual Curriculum, Interactive SHA-3-256
-          Visual Learning Studio, Exhaustive <code>oenexa-node</code> Architecture &amp; ADRs, JSON-RPC / Rosetta API
-          Specifications, and Production Operations Runbooks.
+          Dedicated documentation portal strictly covering <code>oenexa-node</code> internals, <code>ONXC</code>{' '}
+          cryptocurrency mechanics, post-quantum cryptography, interactive <code>SHA-3-256</code> Visual Learning Studio labs,
+          JSON-RPC / Rosetta APIs, and node operations runbooks.
         </p>
 
         <div className="ac-hero-cta-row">
@@ -127,7 +127,7 @@ export const HomeLanding: React.FC<HomeLandingProps> = ({ index, onSelectDoc }) 
       </section>
 
       <section className="ac-catalog">
-        <h2 className="ac-catalog-heading">Complete Repository Directory ({index.totalDocs} Documents)</h2>
+        <h2 className="ac-catalog-heading">Node, Coin &amp; Blockchain Tracks ({index.totalDocs} Documents)</h2>
         <div className="ac-catalog-grid">
           {index.sections.map((section) => {
             const firstDoc = index.docs.find((d) => d.sectionId === section.id)

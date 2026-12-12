@@ -15,6 +15,42 @@ const IGNORED_DIRS = new Set([
   'monitoring',
 ])
 
+const ALLOWED_ROOT_DOCS = new Set([
+  'README.md',
+  'GLOSSARY.md',
+  'API.md',
+  'ARCHITECTURE.md',
+  'OPERATIONS.md',
+  'RUNBOOK.md',
+])
+
+const ALLOWED_DIR_PREFIXES = [
+  '00-developer-roadmap/',
+  '01-foundations/',
+  '02-cryptography/',
+  '03-transactions-and-state/',
+  '04-consensus-and-validators/',
+  '05-privacy-contracts-and-scaling/',
+  '06-hands-on-guides/',
+  '07-developer-mastery/',
+  'node/',
+  'api/',
+  'operations/',
+  'runbooks/',
+  'tests/',
+]
+
+const ALLOWED_EXACT_PATHS = new Set([
+  'architecture/NODE_RUNTIME_ARCHITECTURE.md',
+])
+
+export function isBlockchainNodeDoc(relPath) {
+  if (ALLOWED_ROOT_DOCS.has(relPath) || ALLOWED_EXACT_PATHS.has(relPath)) {
+    return true
+  }
+  return ALLOWED_DIR_PREFIXES.some((prefix) => relPath.startsWith(prefix))
+}
+
 const SECTION_RULES = [
   { id: 'overview', label: 'Academy Overview', order: 0, match: (p) => p === 'README.md' || p === 'GLOSSARY.md' },
   { id: 'roadmap-foundations', label: 'Module 0–1 · Foundations', order: 1, match: (p) => p.startsWith('00-developer-roadmap/') || p.startsWith('01-foundations/') },
@@ -24,11 +60,11 @@ const SECTION_RULES = [
   { id: 'privacy-contracts', label: 'Module 5 · Privacy, VM & Scaling', order: 5, match: (p) => p.startsWith('05-privacy-contracts-and-scaling/') },
   { id: 'labs-mastery', label: 'Module 6–7 · Labs & Mastery', order: 6, match: (p) => p.startsWith('06-hands-on-guides/') || p.startsWith('07-developer-mastery/') },
   { id: 'node-suite', label: 'Node Engineering Suite', order: 7, match: (p) => p.startsWith('node/') },
-  { id: 'api-contracts', label: 'API, CLI, Rosetta & Events', order: 8, match: (p) => p === 'API.md' || p === 'EVENTS.md' || p.startsWith('api/') },
-  { id: 'architecture-adr', label: 'Architecture & ADRs', order: 9, match: (p) => p === 'ARCHITECTURE.md' || p.startsWith('architecture/') || p.startsWith('adr/') },
+  { id: 'api-contracts', label: 'API, CLI & Rosetta', order: 8, match: (p) => p === 'API.md' || p.startsWith('api/') },
+  { id: 'architecture-node', label: 'Node Architecture', order: 9, match: (p) => p === 'ARCHITECTURE.md' || p === 'architecture/NODE_RUNTIME_ARCHITECTURE.md' },
   {
-    id: 'ops-security',
-    label: 'Operations, Deployment & Security',
+    id: 'ops-testing',
+    label: 'Operations, Runbooks & Tests',
     order: 10,
     match: () => true,
   },
@@ -134,7 +170,9 @@ function walkMarkdownFiles(rootDir, currentDir = rootDir, results = []) {
     } else if (entry.isFile() && entry.name.toLowerCase().endsWith('.md')) {
       const full = path.join(currentDir, entry.name)
       const rel = path.relative(rootDir, full).replace(/\\/g, '/')
-      results.push({ full, rel })
+      if (isBlockchainNodeDoc(rel)) {
+        results.push({ full, rel })
+      }
     }
   }
   return results
@@ -201,9 +239,10 @@ export function createDocsPortalPlugin(rootDir) {
           return
         }
         if (cleanUrl.startsWith('/raw/')) {
-          const rel = decodeURIComponent(cleanUrl.slice('/raw/'.length))
+          const rel = decodeURIComponent(cleanUrl.slice('/raw/'.length)).replace(/\\/g, '/')
+          const allowed = rel === 'api/v1/openapi.json' || (rel.toLowerCase().endsWith('.md') && isBlockchainNodeDoc(rel))
           const safeTarget = path.resolve(rootDir, rel)
-          if (safeTarget.startsWith(path.resolve(rootDir) + path.sep) && fs.existsSync(safeTarget) && fs.statSync(safeTarget).isFile()) {
+          if (allowed && safeTarget.startsWith(path.resolve(rootDir) + path.sep) && fs.existsSync(safeTarget) && fs.statSync(safeTarget).isFile()) {
             const ct = rel.endsWith('.json') ? 'application/json; charset=utf-8' : 'text/markdown; charset=utf-8'
             res.setHeader('Content-Type', ct)
             fs.createReadStream(safeTarget).pipe(res)

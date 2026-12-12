@@ -10,13 +10,28 @@ describe('OENEXA Academy Portal Suite', () => {
     vi.restoreAllMocks()
   })
 
-  it('collects complete documentation corpus cleanly', () => {
+  it('collects strictly node, cryptocurrency, and blockchain docs and excludes unrelated files', () => {
     const index = collectDocsIndex(path.resolve(process.cwd()))
-    expect(index.totalDocs).toBeGreaterThanOrEqual(85)
+    expect(index.totalDocs).toBe(69)
     expect(index.docs.some((d) => d.path === 'README.md')).toBe(true)
     expect(index.docs.some((d) => d.path === 'GLOSSARY.md')).toBe(true)
     expect(index.docs.some((d) => d.path === 'node/README.md')).toBe(true)
     expect(index.docs.some((d) => d.path === 'api/JSON_RPC_REFERENCE.md')).toBe(true)
+
+    const excluded = [
+      'planning/OENGO_DEVELOPMENT_PLAN.md',
+      'planning/OENEXA_AI_SYSTEM_NOTE.md',
+      'deployment/PRODUCTION_DEPLOYMENT_GUIDE.md',
+      'deployment/ECOSYSTEM_DOCKER_GUIDE.md',
+      'architecture/OENEXA_ECOSYSTEM_MANIFEST.md',
+      'architecture/OENEXA_AI_DEVELOPER_MANIFEST.md',
+      'EVENTS.md',
+      'AGENTS.md',
+      'ROADMAP.md',
+    ]
+    for (const p of excluded) {
+      expect(index.docs.some((d) => d.path === p)).toBe(false)
+    }
   })
 
   it('resolves relative doc, anchor, visual-lab, and external links accurately', () => {
@@ -70,7 +85,7 @@ describe('OENEXA Academy Portal Suite', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText(/Master Post-Quantum Layer-1 Blockchain Engineering/i)
+        screen.getByText(/Master Post-Quantum Layer-1 Blockchain & Node Engineering/i)
       ).toBeInTheDocument()
     })
 
