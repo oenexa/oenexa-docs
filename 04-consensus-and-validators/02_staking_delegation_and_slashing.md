@@ -75,17 +75,3 @@ Recall our `10,000 ONXC` pool (`7,000` Validator, `2,000` Alice, `1,000` Bob) wh
 - Validator's voting power is revoked/updated so the attacker cannot disrupt future rounds.
 
 Notice **why delegators share slashing risk**: it forces delegators to pick honest, well-secured validators rather than blindly delegating to reckless operators!
-
----
-
-## Student Practice Exercises (With Answers)
-
-1. **Exercise 1 (Minimum Delegation Check):** Carol wants to test delegation using `500,000 nano-ONXC` (`0.0005 ONXC`). Will `Delegate` accept or reject it?  
-   <details><summary>Show Answer</summary>
-   **Reject!** `MinDelegationAmount = 1,000,000 nano-ONXC` (`0.001 ONXC`), so `500,000` is below the minimum threshold.
-   </details>
-
-2. **Exercise 2 (Reward Conservation):** If a validator sets `CommissionBps = 1000` (`10%`) and earns `200 ONXC` gross, how much goes directly to commission and how much enters the pro-rata pool?  
-   <details><summary>Show Answer</summary>
-   Commission = `200 * 1000 / 10,000 = 20 ONXC`. Remaining net pool distributed pro-rata = `200 - 20 = 180 ONXC`.
-   </details>

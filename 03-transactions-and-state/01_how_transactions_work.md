@@ -124,17 +124,3 @@ Suppose a hacker intercepts Alice's network packet and tries changing just **`To
 1. Receiving node recomputes `SigningPayload()` with the hacker's **`To`**.
 2. Even though every other field is identical, the payload bytes differ!
 3. `crypto.Verify(tx.PublicKey, payload, tx.Signature)` returns **`false`**, so the tampered transaction is dropped immediately.
-
----
-
-## Student Practice Exercises (With Answers)
-
-1. **Exercise 1 (Fee Deduction):** Suppose Alice has **exactly** `250.000000000 ONXC` in her wallet (`0` spare nano-ONXC), and tries to send `250.000000000 ONXC` with `GasLimit = 21`, `GasPrice = 10`. Does her transaction succeed?  
-   <details><summary>Show Answer</summary>
-   **No — Insufficient Balance!** Alice needs `Amount + (GasLimit * GasPrice) = 250,000,000,000 + 210 = 250,000,000,210 nano-ONXC`, so she must send at most `249.999999790 ONXC`.
-   </details>
-
-2. **Exercise 2 (Signing Failure):** Why is `Signature` NOT included inside `SigningPayload()`?  
-   <details><summary>Show Answer</summary>
-   Because `SigningPayload()` is the *input message* that generates the `Signature`! Once signed, `Hash()` hashes the full transaction including `PublicKey` and `Signature` to produce the unique transaction receipt ID.
-   </details>

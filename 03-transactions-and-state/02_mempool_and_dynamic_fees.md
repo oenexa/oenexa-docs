@@ -116,17 +116,3 @@ From `FeeEstimate(baseFee, tier)` in `internal/core/fee.go` (using `baseFee = 10
 | **`FeeTierUltraLow`** | `tip = 0`                             | `10`          | **`210 nano-ONXC`**          | `210` burned / `0` tip   |
 | **`FeeTierStandard`** | `tip = max(1, baseFee / 10)` (`+10%`) | `10 + 1 = 11` | **`231 nano-ONXC`**          | `210` burned / `21` tip  |
 | **`FeeTierFast`**     | `tip = max(1, baseFee / 2)` (`+50%`)  | `10 + 5 = 15` | **`315 nano-ONXC`**          | `210` burned / `105` tip |
-
----
-
-## Student Practice Exercises (With Answers)
-
-1. **Exercise 1 (Mempool Capacity):** If one malfunctioning dApp loops and blasts `12,000` transactions from a single wallet address, what happens after the `10,000`th?  
-   <details><summary>Show Answer</summary>
-   Transactions `#1` through `#10,000` fit (`MaxSenderQueueLen = 10,000`), and transactions `#10,001+` are rejected so one noisy sender cannot monopolize the `100,000`-slot mempool.
-   </details>
-
-2. **Exercise 2 (Fee Tier Calculation):** If `baseFee = 20`, what is the total cost of a `TxTransfer` (`21` gas) using **`FeeTierFast`** (`tip = baseFee / 2`)?  
-   <details><summary>Show Answer</summary>
-   `tip = 20 / 2 = 10`, so `effectivePrice = 20 + 10 = 30 nano-ONXC/gas`. Total = `21 * 30 = 630 nano-ONXC` (`420` burned + `210` validator tip).
-   </details>

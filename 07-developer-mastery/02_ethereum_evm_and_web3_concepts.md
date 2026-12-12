@@ -58,17 +58,3 @@ If you already know Ethereum JSON-RPC (`eth_getBalance`, `eth_getTransactionCoun
 | **Native Privacy** | All EOA balances public | Dual-Pool **Shielded Notes + Nullifiers + Turnstile** |
 | **VM Portability** | Custom EVM opcodes | Standard **WebAssembly (`wazero`)** |
 | **Block Finality** | `12s` slots + epoch finality delay | **`2s`** instant BFT finality |
-
----
-
-## Student Practice Exercises (With Answers)
-
-1. **Exercise 1 (Dry-Run vs. On-Chain Tx):** Why does calling a `view` contract method via `eth_call` / `onxc_call` cost **zero gas fees** on-chain?  
-   <details><summary>Show Answer</summary>
-   Because your local RPC node runs the contract in `ReadOnly = true` mode against its current state snapshot without broadcasting a signed transaction or changing `StateRoot`.
-   </details>
-
-2. **Exercise 2 (Compatibility):** How can a 20-byte Web3 wallet address (`40` hex characters) be queried on OENEXA (`32`-byte addresses)?  
-   <details><summary>Show Answer</summary>
-   `crypto.HexToAddress` automatically strips `"0x"` and right-aligns 20-byte addresses into the lower 20 bytes (`addr[12:32]`) of the 32-byte address.
-   </details>

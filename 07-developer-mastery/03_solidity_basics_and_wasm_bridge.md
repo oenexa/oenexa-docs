@@ -105,17 +105,3 @@ Look at `CounterContractWASM` inside `internal/vm/contract.go` — its WAT imple
 )
 ```
 Once you understand Solidity's storage/caller/value/revert rules, you already understand **100% of the mental model** behind `OenexaVM`, Move, CosmWasm, and Anchor/Rust contracts!
-
----
-
-## Student Practice Exercises (With Answers)
-
-1. **Exercise 1 (`msg.value` vs. `balance`):** In `ClubVault`, why did we track `totalVault` carefully and check `onlyOwner` before letting `withdrawAll` send coins?  
-   <details><summary>Show Answer</summary>
-   Without `onlyOwner`, *any* anonymous account on the internet could call `withdrawAll(theirOwnAddress)` and drain the entire club treasury on the next block!
-   </details>
-
-2. **Exercise 2 (`OenexaVM` Translation):** Which `OenexaVM` host function corresponds to Solidity's `block.number`?  
-   <details><summary>Show Answer</summary>
-   `env.onxc_block_height()`.
-   </details>

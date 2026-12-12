@@ -77,17 +77,3 @@ Notice Step 3: the node immediately rejects `"double spend detected, nullifier a
 
 - **Selective Compliance (`internal/shielded/viewingkey.go`)**: Using `oenexa-node wallet export-viewing-key`, you derive `SHA-3-256("OENEXA_VIEWING_KEY" || privKey)`. You can hand this key to an accountant so they can decrypt and audit incoming shielded payments **without any authority to spend funds**.
 - **Public Supply Audit (`onxc_getTurnstileStatus`)**: Inside `internal/shielded/turnstile.go`, `Unshield(amount)` verifies `shieldedSupply >= amount` before moving a single `nano-ONXC` back out, guaranteeing `TransparentSupply + ShieldedSupply == TotalSupply` on every block.
-
----
-
-## Student Practice Exercises (With Answers)
-
-1. **Exercise 1:** Suppose `TransparentSupply = 8,000 ONXC` and `ShieldedSupply = 2,000 ONXC`. An exploit bug tries calling `Turnstile.Unshield(2,500 ONXC)`. What happens?  
-   <details><summary>Show Answer</summary>
-   **Rejected immediately!** `Turnstile.Unshield` checks `t.shieldedSupply < amount` (`2,000 < 2,500`) and fails with `insufficient shielded supply to unshield`, protecting the total supply invariant.
-   </details>
-
-2. **Exercise 2:** Why can you safely give a tax auditor your **Viewing Key** without fearing they will steal your ONXC?  
-   <details><summary>Show Answer</summary>
-   The Viewing Key is derived via a one-way `SHA-3-256` hash (`"OENEXA_VIEWING_KEY" || privKey`), granting read-only inspection without exposing the private signing/spending key.
-   </details>

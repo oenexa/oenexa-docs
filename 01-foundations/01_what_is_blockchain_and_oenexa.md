@@ -117,17 +117,3 @@ flowchart TD
     E --> F["6. State Machine + OenexaVM updates Sparse Merkle Trie"]
     F --> G["7. LevelDB writes Block & New StateRoot permanently"]
 ```
-
----
-
-## Student Practice Exercises (With Answers)
-
-1. **Exercise 1 (Tamper Detection):** Block `49` has hash `aaaa...`, and Block `50` stores `PrevHash: aaaa...`. A hacker edits 1 digit of a payment inside Block `48`. Which blocks become invalid (`BROKEN`)?  
-   <details><summary>Show Answer</summary>
-   Blocks **48, 49, 50, and every block after 48**. Changing Block 48 alters Block 48's hash, breaking Block 49's `PrevHash`, which forces Block 49's hash to change, breaking Block 50's `PrevHash` in a domino effect.
-   </details>
-
-2. **Exercise 2 (Naming Clarity):** Suppose a friend asks: *"Is ONXC the blockchain and OENEXA the coin, or vice versa?"* How do you answer clearly?  
-   <details><summary>Show Answer</summary>
-   **OENEXA** is the Layer-1 blockchain platform/network (`ChainID = 1`). **ONXC** (*Open Network for the Next Generation Coin*) is the native currency used to pay gas fees, stake, and transfer value on OENEXA.
-   </details>

@@ -69,17 +69,3 @@ Suppose a traitor `V3` tries to trick the network into finalizing **both** confl
 4. Since there is at most **`f = 1`** traitor (`V3`), **`V1` MUST BE HONEST!**
 5. Every honest validator enforces the **Anti-Slashing High-Water Mark (`LocalSigner.SignVote`)**, which strictly refuses to sign two conflicting block hashes at the same `(height = 10, round = 0)`.
 6. Therefore `V1` will NEVER sign both $B_1$ and $B_2$! **Only one block can ever reach `Q = 3` Precommits.** And if `V3` tries signing both anyway? `V3` leaves signed cryptographic evidence and loses **`10%` of its stake immediately**!
-
----
-
-## Student Practice Exercises (With Answers)
-
-1. **Exercise 1:** A testnet launches with `N = 6` equal-weight validators. What is `Quorum Q`, and how many simultaneous crashed validators `f` can the chain tolerate without halting?  
-   <details><summary>Show Answer</summary>
-   `Q = floor(2 * 6 / 3) + 1 = 4 + 1 = 5` votes needed. Max faulty `f = floor((6 - 1) / 3) = 1` validator (`6 - 1 = 5 >= 5` keeps running; if 2 crash, `4 < 5` pauses safely).
-   </details>
-
-2. **Exercise 2:** With `N = 5` validators (`V0..V4`), which validator proposes Block Height `23`?  
-   <details><summary>Show Answer</summary>
-   `23 % 5 = 3` $\implies$ **`V3`** proposes Height `23`.
-   </details>

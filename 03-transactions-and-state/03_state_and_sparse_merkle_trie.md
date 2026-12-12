@@ -74,17 +74,3 @@ Suppose Alice's address starts with bits **`01...`** and Bob's starts with **`10
 
 ### Non-Membership Proofs (Proving an Account Has `0` / Doesn't Exist)
 Because unused branches deterministically hash down to **`zeroHash`**, a light wallet can prove an address has **no balance / does not exist** simply by showing the Merkle sibling path reaches `zeroHash` at that address's bit coordinate!
-
----
-
-## Student Practice Exercises (With Answers)
-
-1. **Exercise 1 (Bit-Path Routing):** Account X's first two address bits are `10...` and Account Y's are `11...`. At Depth `0` (top root), do X and Y take the same branch or opposite branches? When do they split?  
-   <details><summary>Show Answer</summary>
-   Both X and Y start with bit `1`, so at Depth `0` both take the **Right** branch (`Branch_1`). At Depth `1`, X's second bit is `0` (Left) and Y's second bit is `1` (Right), so they split there.
-   </details>
-
-2. **Exercise 2 (LevelDB Prefix):** How does `oenexa-node` stop Sparse Merkle Trie node keys from accidentally overwriting raw account records in LevelDB?  
-   <details><summary>Show Answer</summary>
-   Account snapshots use key prefix `"acc:"` while trie nodes use prefix `"t:"` (`dbKeyPrefix = []byte("t:")`).
-   </details>

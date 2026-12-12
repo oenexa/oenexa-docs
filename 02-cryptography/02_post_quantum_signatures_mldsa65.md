@@ -129,17 +129,3 @@ Polynomial multiplications in $R_q = \mathbb{Z}_q[X]/(X^{256}+1)$ run via the **
 | `SignatureSize` | `3,309` bytes | Holds $(\tilde{c}, \mathbf{z}, \mathbf{h})$ |
 | `AddressSize` | `32` bytes | `DeriveAddress(pubKey) = SHA-3-256(pubKey)` |
 | `Wallet.Zeroize()` | Loops `w.PrivateKey[i] = 0` | Wipes `4,032` secret bytes from RAM immediately after use |
-
----
-
-## Student Practice Exercises (With Answers)
-
-1. **Exercise 1 (Why Rejection Sampling Exists):** What breaks in `ML-DSA-65` if a buggy wallet library skips the abort loop and always outputs $\mathbf{z} = \mathbf{y} + c\mathbf{s}_1$ on try #1?  
-   <details><summary>Show Answer</summary>
-   Coefficients near the outer range of $\mathbf{y} + c\mathbf{s}_1$ reveal correlation with the sign and magnitude of secret $\mathbf{s}_1$. Collecting many signatures would statistically leak the private key!
-   </details>
-
-2. **Exercise 2 (Verifier Identity):** Verify by hand: if $c = 2$ instead of $c = 1$ with the same $\mathbf{A}, \mathbf{s}_1, \mathbf{s}_2, \mathbf{y}$, what does $\mathbf{A}\mathbf{z} - c\mathbf{t}$ simplify to algebraically?  
-   <details><summary>Show Answer</summary>
-   $\mathbf{A}(\mathbf{y} + 2\mathbf{s}_1) - 2(\mathbf{A}\mathbf{s}_1 + \mathbf{s}_2) = \mathbf{A}\mathbf{y} - 2\mathbf{s}_2 = \mathbf{w} - 2\mathbf{s}_2$. Since $2\mathbf{s}_2$ is still tiny compared to $q = 8,380,417$, the high bits $\mathbf{w}_1$ still match cleanly!
-   </details>

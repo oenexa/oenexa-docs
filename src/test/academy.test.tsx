@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, waitFor, fireEvent } from '@testing-library/react'
+import fs from 'node:fs'
 import path from 'node:path'
 import { collectDocsIndex } from '../../scripts/docsBuilder.mjs'
 import { resolveDocLink, slugifyHeading } from '../utils/docPaths'
@@ -13,10 +14,18 @@ describe('OENEXA Academy Portal Suite', () => {
   it('collects strictly node, cryptocurrency, and blockchain docs and excludes unrelated files', () => {
     const index = collectDocsIndex(path.resolve(process.cwd()))
     expect(index.totalDocs).toBe(69)
+    expect(index.totals.diagrams).toBeGreaterThan(20)
+    expect(index.totals.tables).toBeGreaterThan(20)
     expect(index.docs.some((d) => d.path === 'README.md')).toBe(true)
     expect(index.docs.some((d) => d.path === 'GLOSSARY.md')).toBe(true)
     expect(index.docs.some((d) => d.path === 'node/README.md')).toBe(true)
     expect(index.docs.some((d) => d.path === 'api/JSON_RPC_REFERENCE.md')).toBe(true)
+
+    for (const d of index.docs) {
+      const raw = fs.readFileSync(path.resolve(process.cwd(), d.path), 'utf8')
+      expect(raw).not.toMatch(/Student Practice Exercises/i)
+      expect(raw).not.toMatch(/Show Answer/i)
+    }
 
     const excluded = [
       'planning/OENGO_DEVELOPMENT_PLAN.md',
@@ -226,5 +235,12 @@ describe('OENEXA Academy Portal Suite', () => {
     const filterInput = screen.getByLabelText('Filter table rows')
     fireEvent.change(filterInput, { target: { value: 'Deploy' } })
     expect(screen.getByText('1/5 rows • 3 cols')).toBeInTheDocument()
+
+    // Clear filter and switch table into Chart View
+    fireEvent.change(filterInput, { target: { value: '' } })
+    const chartToggle = screen.getByTitle('Toggle visual bar chart view')
+    fireEvent.click(chartToggle)
+    expect(screen.getByText(/Metric:/i)).toBeInTheDocument()
+    expect(document.querySelectorAll('.ac-tchart-row').length).toBe(5)
   })
 })

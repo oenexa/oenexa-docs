@@ -94,17 +94,3 @@ flowchart TB
 | **`ML-KEM-768`** | FIPS 203 (Lattice) | `internal/shielded/note.go` | Quantum-safe confidential key exchange for private Shielded Pool notes |
 | **`Argon2id`** | RFC 9106 (Memory-Hard) | `internal/keystore/keystore.go` | Defeats GPU/ASIC offline password brute-force + timing side channels |
 | **`AES-256-GCM`** | FIPS 197 + SP 800-38D | `internal/keystore/keystore.go`, `internal/shielded/note.go` | Quantum-resistant symmetric encryption + tamper detection (`16`-byte tag) |
-
----
-
-## Student Practice Exercises (With Answers)
-
-1. **Exercise 1 (`ML-KEM` Decapsulation Algebra):** Why does Bob subtract $s \cdot u$ from $v$ in LWE encryption, and why can he still decode the message even though noise $e r + e_2 - s e_1 \neq 0$?  
-   <details><summary>Show Answer</summary>
-   Because $v - s u = \lfloor q/2 \rceil m + (e r + e_2 - s e_1)$. Since the noise factors $(e, r, e_1, e_2, s)$ are tiny integers while $m \in \{0,1\}$ was scaled up to half the modulus ($12$ when $q=23$), the small leftover noise never crosses the rounding boundary, so Bob recovers the exact bit $m$!
-   </details>
-
-2. **Exercise 2 (`Argon2id` + `AES-GCM` Ordering):** Why can't `oenexa-node` protect `keystore.json` using *only* `AES-256-GCM` with your typed password directly padded to 32 bytes (skipping `Argon2id`)?  
-   <details><summary>Show Answer</summary>
-   Human passwords are short and guessable. Without `Argon2id`'s `64 MiB` RAM requirement and `16`-byte salt per guess, an attacker with a fast GPU could test millions/billions of candidate AES keys per second against your stolen `keystore.json`!
-   </details>

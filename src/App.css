@@ -1662,6 +1662,117 @@ html[data-scale="lg"] {
   overflow-x: auto;
 }
 
+.ac-markdown td[data-num-bar="true"] {
+  background-image: linear-gradient(90deg, rgba(56, 189, 248, 0.16) var(--cell-pct, 0%), transparent var(--cell-pct, 0%));
+  background-repeat: no-repeat;
+  background-size: 100% 3px;
+  background-position: left bottom;
+}
+
+.ac-table-chart-panel {
+  padding: 1rem 1.1rem 1.15rem;
+  background-color: var(--bg-diagram);
+  background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+.ac-table-chart-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.85rem;
+}
+
+.ac-chart-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.ac-chart-metric-title {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.ac-tchart-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.ac-tchart-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+}
+
+.ac-tchart-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+}
+
+.ac-tchart-lbl {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.ac-tchart-val {
+  font-family: var(--font-mono);
+  color: var(--accent-cyan);
+  font-weight: 700;
+}
+
+.ac-tchart-track {
+  width: 100%;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  overflow: hidden;
+}
+
+.ac-tchart-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent-cyan), var(--accent-indigo));
+}
+
+.ac-catalog-visuals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.45rem;
+  font-family: var(--font-mono);
+  font-size: 0.71rem;
+  color: var(--text-secondary);
+}
+
+.ac-catalog-visuals span {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  padding: 0.08rem 0.42rem;
+  border-radius: 6px;
+}
+
+.ac-search-item-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 2px;
+}
+
+.ac-search-badges {
+  display: inline-flex;
+  gap: 0.3rem;
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  color: var(--accent-cyan);
+}
+
 .ac-th-sort {
   width: 100%;
   display: inline-flex;

@@ -100,6 +100,35 @@ function titleFromPath(relPath) {
     .replace(/\b\w/g, (c) => c.toUpperCase())
 }
 
+export function extractVisualMetrics(content) {
+  const normalized = content.replace(/\r\n/g, '\n')
+  const diagrams = (normalized.match(/^`{3,}mermaid\b/gm) ?? []).length
+  const codeFenceMatches = [...normalized.matchAll(/^`{3,}([^\n]*)\n([\s\S]*?)^`{3,}/gm)]
+  let codeBlocks = 0
+  let asciiBlueprints = 0
+  for (const m of codeFenceMatches) {
+    const lang = (m[1] || '').trim().toLowerCase()
+    const body = m[2] || ''
+    if (lang === 'mermaid') continue
+    codeBlocks += 1
+    if ((!lang || lang === 'text' || lang === 'plaintext' || lang === 'ascii') &&
+        (/[┌┐└┘├┤┬┴┼╔╗╚╝═║▶◀▼▲]|\+[--=+]{3,}\+/.test(body))) {
+      asciiBlueprints += 1
+    }
+  }
+  const withoutCode = normalized.replace(/^`{3,}[\s\S]*?^`{3,}/gm, '').replace(/`[^`\n]+`/g, '')
+  const tables = (withoutCode.match(/^\|(?:\s*:?-+:?\s*\|)+\s*$/gm) ?? []).length
+  const blockEqs = (withoutCode.match(/\$\$[\s\S]+?\$\$/g) ?? []).length
+  const inlineEqs = (withoutCode.replace(/\$\$[\s\S]+?\$\$/g, '').match(/\$(?!\s)([^$\n]+?)(?<!\s)\$(?!\d)/g) ?? []).length
+  return {
+    diagrams,
+    tables,
+    equations: blockEqs + inlineEqs,
+    codeBlocks,
+    asciiBlueprints,
+  }
+}
+
 export function parseMarkdownMeta(relPath, content) {
   const lines = content.replace(/\r\n/g, '\n').split('\n')
   let inFence = false
@@ -146,6 +175,7 @@ export function parseMarkdownMeta(relPath, content) {
   const readingMinutes = Math.max(1, Math.ceil(wordCount / 220))
   const excerpt = plainBody.slice(0, 180) + (plainBody.length > 180 ? '...' : '')
   const section = classifyDoc(relPath)
+  const visuals = extractVisualMetrics(content)
 
   return {
     path: relPath,
@@ -157,6 +187,7 @@ export function parseMarkdownMeta(relPath, content) {
     excerpt,
     readingMinutes,
     wordCount,
+    visuals,
     searchText: `${title} ${headings.map((h) => h.text).join(' ')} ${plainBody.slice(0, 3200)}`.toLowerCase(),
   }
 }
@@ -192,6 +223,16 @@ export function collectDocsIndex(rootDir) {
   docs.sort((a, b) => docSortKey(a).localeCompare(docSortKey(b)))
 
   const sectionsMap = new Map()
+  const totals = {
+    words: 0,
+    minutes: 0,
+    diagrams: 0,
+    tables: 0,
+    equations: 0,
+    codeBlocks: 0,
+    asciiBlueprints: 0,
+  }
+
   for (const doc of docs) {
     if (!sectionsMap.has(doc.sectionId)) {
       sectionsMap.set(doc.sectionId, {
@@ -199,14 +240,34 @@ export function collectDocsIndex(rootDir) {
         label: doc.sectionLabel,
         order: doc.sectionOrder,
         count: 0,
+        words: 0,
+        minutes: 0,
+        diagrams: 0,
+        tables: 0,
+        equations: 0,
       })
     }
-    sectionsMap.get(doc.sectionId).count += 1
+    const sec = sectionsMap.get(doc.sectionId)
+    sec.count += 1
+    sec.words += doc.wordCount
+    sec.minutes += doc.readingMinutes
+    sec.diagrams += doc.visuals.diagrams
+    sec.tables += doc.visuals.tables
+    sec.equations += doc.visuals.equations
+
+    totals.words += doc.wordCount
+    totals.minutes += doc.readingMinutes
+    totals.diagrams += doc.visuals.diagrams
+    totals.tables += doc.visuals.tables
+    totals.equations += doc.visuals.equations
+    totals.codeBlocks += doc.visuals.codeBlocks
+    totals.asciiBlueprints += doc.visuals.asciiBlueprints
   }
 
   return {
     generatedAt: new Date().toISOString(),
     totalDocs: docs.length,
+    totals,
     sections: Array.from(sectionsMap.values()).sort((a, b) => a.order - b.order),
     docs,
   }

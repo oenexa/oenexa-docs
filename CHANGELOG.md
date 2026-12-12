@@ -5,6 +5,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Changed
+- Removed `Student Practice Exercises (With Answers)` sections across all 21 curriculum/developer-mastery chapters to keep OENEXA Academy strictly technical and reference-focused.
+- Upgraded the end-to-end data representation process: build-time extraction of per-doc and per-section visual telemetry (`diagrams`, `tables`, `equations`, `codeBlocks`, `asciiBlueprints`) in `docs-index.json`, automatic quantitative table **`📊 Chart`** bar-graph toggling (`detectChartableColumns` / `buildTableChartPanelHtml`), inline proportional numeric cell bars (`data-num-bar`), and one-click SVG diagram downloads (`⬇ SVG`).
+
 ### Added
 - OENEXA Academy visual representation & reading system (`academy.oenexa.com`):
   - **Interactive Node Architecture Atlas**: 6-stage visual pipeline (`Crypto`, `Mempool`, `BFT Finality`, `Execution & Turnstile`, `256-Bit SMT & LevelDB`, `RPC & Rosetta`) with inline spec inspector and deep links into docs & labs.

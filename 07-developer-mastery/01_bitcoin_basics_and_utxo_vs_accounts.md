@@ -71,17 +71,3 @@ Compare that to **OENEXA BFT**:
 | **Consensus**       | Proof-of-Work (`~10 min` blocks)      | BFT Proof-of-Stake (`2s` blocks)                                    |
 | **Finality**        | Probabilistic (`~6 confirmations`)    | Instant (`1 block`, zero reorgs)                                    |
 | **Programmability** | Limited non-Turing `Script` stack     | Turing-complete **`OenexaVM`** (`wazero` WebAssembly)               |
-
----
-
-## Student Practice Exercises (With Answers)
-
-1. **Exercise 1 (Change Output Mistake):** In a UTXO chain, Alice owns one `5`-coin UTXO, spends it to pay Bob `2` coins, and creates only ONE output (`2 -> Bob`). Where do the missing `3` coins go?  
-   <details><summary>Show Answer</summary>
-   All `3` unallocated coins become the **transaction fee** claimed by the block miner! UTXO transactions must explicitly include a Change Output back to the sender.
-   </details>
-
-2. **Exercise 2 (Why Accounts for Smart Contracts):** Why did OENEXA and Ethereum adopt an Account model instead of pure UTXO for general smart contracts?  
-   <details><summary>Show Answer</summary>
-   Smart contracts (like lending pools, AMMs, or multisig vaults) need persistent shared global storage slots (`onxc_get` / `onxc_set`) updated by many concurrent users cleanly without chasing fragmented UTXO bills.
-   </details>

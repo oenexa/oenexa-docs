@@ -111,7 +111,13 @@ export const Header: React.FC<HeaderProps> = ({
                     <span className="ac-search-item-title">{doc.title}</span>
                     <span className="ac-search-item-section">{doc.sectionLabel}</span>
                   </div>
-                  <div className="ac-search-item-path">{doc.path}</div>
+                  <div className="ac-search-item-meta">
+                    <span className="ac-search-item-path">{doc.path}</span>
+                    <span className="ac-search-badges">
+                      {doc.visuals?.diagrams > 0 && <span>{doc.visuals.diagrams} diag</span>}
+                      {doc.visuals?.tables > 0 && <span>{doc.visuals.tables} tbl</span>}
+                    </span>
+                  </div>
                 </button>
               ))
             ) : (

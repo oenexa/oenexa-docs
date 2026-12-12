@@ -23,10 +23,13 @@ import 'highlight.js/styles/github-dark.css'
 import 'katex/dist/katex.min.css'
 import { resolveDocLink, slugifyHeading, type DocMeta } from '../utils/docPaths'
 import {
+  applyNumericCellBars,
+  buildTableChartPanelHtml,
   classifyCalloutHtml,
   classifyMermaidDiagram,
   computeDocVisualStats,
   createKatexExtensions,
+  detectChartableColumns,
   exportTableToCsv,
   formatTableCellVisual,
   getMermaidConfig,
@@ -197,6 +200,7 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
               `<button type="button" class="ac-tool-btn" data-diagram-action="zoom-in" title="Zoom in">+</button>` +
               `<button type="button" class="ac-tool-btn" data-diagram-action="reset" title="Reset zoom">1:1</button>` +
               `<button type="button" class="ac-tool-btn" data-diagram-action="source" title="Toggle Mermaid source">{ }</button>` +
+              `<button type="button" class="ac-tool-btn" data-diagram-action="download" title="Download SVG">⬇ SVG</button>` +
               `<button type="button" class="ac-tool-btn ac-tool-primary" data-diagram-action="expand" title="Inspect fullscreen">⤢ Expand</button>` +
               `</div>` +
               `</figcaption>` +
@@ -248,8 +252,10 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
             `<div class="ac-table-meta"><span class="ac-table-badge">DATA TABLE</span>` +
             `<span class="ac-table-count">${token.rows.length} rows • ${token.header.length} cols</span></div>` +
             `<div class="ac-table-actions">${filterInput}` +
+            `<button type="button" class="ac-tool-btn ac-tool-primary" data-table-chart="true" title="Toggle visual bar chart view" hidden>📊 Chart</button>` +
             `<button type="button" class="ac-tool-btn" data-table-csv="true" title="Copy CSV to clipboard">Copy CSV</button></div>` +
             `</div>` +
+            `<div class="ac-table-chart-panel" data-table-chart-panel="true" hidden></div>` +
             `<div class="ac-table-wrap"><table><thead><tr>${headCells}</tr></thead><tbody>${bodyRows}</tbody></table></div>` +
             `</div>\n`
           )
@@ -270,6 +276,8 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
         'data-zoom',
         'data-table-filter',
         'data-table-csv',
+        'data-table-chart',
+        'data-table-chart-panel',
         'data-sort-col',
         'data-sort-dir',
         'placeholder',
@@ -377,6 +385,36 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
       return
     }
 
+    const chartBtn = target.closest('button[data-table-chart="true"]') as HTMLButtonElement | null
+    if (chartBtn) {
+      const card = chartBtn.closest('.ac-table-card') as HTMLElement | null
+      const table = card?.querySelector('table') as HTMLTableElement | null
+      const wrap = card?.querySelector('.ac-table-wrap') as HTMLElement | null
+      const panel = card?.querySelector('[data-table-chart-panel="true"]') as HTMLElement | null
+      if (!card || !table || !wrap || !panel) return
+      const showChart = panel.hidden
+      panel.hidden = !showChart
+      wrap.hidden = showChart
+      chartBtn.classList.toggle('active', showChart)
+      chartBtn.textContent = showChart ? '📋 Table' : '📊 Chart'
+      if (showChart) {
+        panel.innerHTML = buildTableChartPanelHtml(table)
+      }
+      return
+    }
+
+    const metricTab = target.closest('button[data-chart-col]') as HTMLButtonElement | null
+    if (metricTab) {
+      const card = metricTab.closest('.ac-table-card') as HTMLElement | null
+      const table = card?.querySelector('table') as HTMLTableElement | null
+      const panel = card?.querySelector('[data-table-chart-panel="true"]') as HTMLElement | null
+      const colIdx = Number(metricTab.getAttribute('data-chart-col') || '1')
+      if (table && panel) {
+        panel.innerHTML = buildTableChartPanelHtml(table, colIdx)
+      }
+      return
+    }
+
     const csvBtn = target.closest('button[data-table-csv="true"]') as HTMLButtonElement | null
     if (csvBtn) {
       const table = csvBtn.closest('.ac-table-card')?.querySelector('table')
@@ -408,6 +446,20 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
         if (srcPre) {
           srcPre.hidden = !srcPre.hidden
           diagramBtn.classList.toggle('active', !srcPre.hidden)
+        }
+      } else if (action === 'download') {
+        const svgEl = card.querySelector<SVGElement>('[data-diagram-canvas="true"] svg')
+        if (svgEl) {
+          const blob = new Blob([svgEl.outerHTML], { type: 'image/svg+xml;charset=utf-8' })
+          const url = URL.createObjectURL(blob)
+          const a = document.createElement('a')
+          const kind = (card.getAttribute('data-diagram-kind') || 'diagram').toLowerCase().replace(/\s+/g, '-')
+          a.href = url
+          a.download = `oenexa-${kind}.svg`
+          document.body.appendChild(a)
+          a.click()
+          a.remove()
+          URL.revokeObjectURL(url)
         }
       } else if (action === 'expand') {
         const canvas = card.querySelector<HTMLElement>('[data-diagram-canvas="true"]')
@@ -454,13 +506,23 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
     const el = containerRef.current
     if (!el || !sanitizedHtml || loading || error) return
 
+    el.querySelectorAll<HTMLElement>('.ac-table-card').forEach((card) => {
+      const table = card.querySelector('table') as HTMLTableElement | null
+      const chartBtn = card.querySelector<HTMLButtonElement>('button[data-table-chart="true"]')
+      if (!table) return
+      applyNumericCellBars(table)
+      if (chartBtn && detectChartableColumns(table).length > 0) {
+        chartBtn.hidden = false
+      }
+    })
+
     const onFilter = (evt: Event) => {
       const inputEl = evt.target as HTMLInputElement | null
       if (!inputEl || !inputEl.matches('input[data-table-filter="true"]')) return
       const card = inputEl.closest('.ac-table-card')
-      const table = card?.querySelector('table')
+      const table = card?.querySelector('table') as HTMLTableElement | null
       const tbody = table?.tBodies[0]
-      if (!card || !tbody) return
+      if (!card || !table || !tbody) return
 
       const q = inputEl.value.trim().toLowerCase()
       const rows = Array.from(tbody.rows)
@@ -476,6 +538,10 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
         countEl.textContent = q
           ? `${visible}/${rows.length} rows • ${cols} cols`
           : `${rows.length} rows • ${cols} cols`
+      }
+      const panel = card.querySelector('[data-table-chart-panel="true"]') as HTMLElement | null
+      if (panel && !panel.hidden) {
+        panel.innerHTML = buildTableChartPanelHtml(table)
       }
     }
 

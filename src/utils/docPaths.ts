@@ -4,6 +4,14 @@ export interface HeadingItem {
   id: string
 }
 
+export interface DocVisualMetrics {
+  diagrams: number
+  tables: number
+  equations: number
+  codeBlocks: number
+  asciiBlueprints: number
+}
+
 export interface DocMeta {
   path: string
   title: string
@@ -14,6 +22,7 @@ export interface DocMeta {
   excerpt: string
   readingMinutes: number
   wordCount: number
+  visuals: DocVisualMetrics
   searchText: string
 }
 
@@ -22,11 +31,27 @@ export interface SectionSummary {
   label: string
   order: number
   count: number
+  words: number
+  minutes: number
+  diagrams: number
+  tables: number
+  equations: number
+}
+
+export interface CorpusTotals {
+  words: number
+  minutes: number
+  diagrams: number
+  tables: number
+  equations: number
+  codeBlocks: number
+  asciiBlueprints: number
 }
 
 export interface DocsIndex {
   generatedAt: string
   totalDocs: number
+  totals: CorpusTotals
   sections: SectionSummary[]
   docs: DocMeta[]
 }

@@ -139,17 +139,3 @@ How is estimated staking APY computed (`internal/core/tokenomics.go`)?
   where `r` is the fraction of supply staked (e.g., `r = 0.67` for the `67%` target bonded ratio reported by `onxc_getStakingInfo`).
 
 Test any height and any staked percentage live in [**Visual Lab Tab 2**](../visual-lab/index.html#tokenomics)!
-
----
-
-## Student Practice Exercises (With Answers)
-
-1. **Exercise 1 (Unit Conversion):** You send `0.004 ONXC` to a classmate. How many `nano-ONXC` should you put in `--amount`?  
-   <details><summary>Show Answer</summary>
-   `0.004 * 1,000,000,000 = 4,000,000 nano-ONXC`.
-   </details>
-
-2. **Exercise 2 (Halving Check):** At block height `3,000,001`, what is the Era and what is the exact `BlockReward`?  
-   <details><summary>Show Answer</summary>
-   `era = (3,000,001 - 1) / 1,000,000 = 3`. `reward = 45 ONXC >> 3 = 5.625 ONXC` (`5,625,000,000 nano-ONXC`).
-   </details>

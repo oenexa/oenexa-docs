@@ -85,17 +85,3 @@ Look at the exact binary payloads parsed in `internal/contracts/multisig/multisi
    `[DaveAddr (32B)] || [Amount (8B)] || [num_sigs (4B): 2] || [AliceSig (3,309B)] || [CarolSig (3,309B)]`
    - Total bytes checked cleanly: $44 + (2 \times 3,309) = \mathbf{6,662\text{ bytes}}$.
    - Contract checks `num_sigs >= threshold` (`2 >= 2`), builds `msg = [DaveAddr || Amount]`, and verifies each distinct owner signature via `ML-DSA-65` before transferring!
-
----
-
-## Student Practice Exercises (With Answers)
-
-1. **Exercise 1 (Rollback Safety):** A smart contract executes `onxc_transfer(Bob, 50 ONXC)`, then hits an infinite loop and exceeds `GasLimit`. Does Bob keep the `50 ONXC`?  
-   <details><summary>Show Answer</summary>
-   **No!** An out-of-gas failure triggers atomic state rollback — both storage edits (`onxc_set`) and internal transfers (`onxc_transfer`) are completely reverted.
-   </details>
-
-2. **Exercise 2 (Multisig Byte Sizing):** Using `InitMultisig`'s payload rule `8 + (ownerCount * 1952)`, how many bytes is a `3-of-5` multisig initialization payload?  
-   <details><summary>Show Answer</summary>
-   `8 + (5 * 1,952) = 8 + 9,760 = 9,768 bytes`.
-   </details>

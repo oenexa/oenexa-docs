@@ -71,17 +71,3 @@ Unlike synthetic yields funded by risky leverage, OENEXA staking yield comes nat
 - Yield formula (`StakingYieldEstimate`):
   $$\text{APY (\%)} = \frac{\text{BlockReward}(h) \times 15,778,800}{\text{CirculatingSupply}(h) \times \text{stakedRatio}} \times 100$$
 - Delegators pick reliable validators (`5%` default commission) to share block subsidies while risking proportional `10%` slashing if their validator double-signs.
-
----
-
-## Student Practice Exercises (With Answers)
-
-1. **Exercise 1 (`x * y = k` Calculation):** An AMM pool holds `5,000 ONXC` and `5,000 USDC` ($k = 25,000,000$). Ignoring fees, if Bob adds `5,000 ONXC` into the pool (`x' = 10,000`), how many `USDC` does Bob receive?  
-   <details><summary>Show Answer</summary>
-   `y' = 25,000,000 / 10,000 = 2,500 USDC`. Bob receives `5,000 - 2,500 = 2,500 USDC`! Notice doubling pool `x` halves `y` (`50%` slippage!).
-   </details>
-
-2. **Exercise 2 (Oracle Safety):** Why must DeFi lending pools read `ONXC-USD` using OENEXA's multi-reporter **median oracle** rather than reading spot ratio `y / x` from a tiny single AMM pool?  
-   <details><summary>Show Answer</summary>
-   A single small AMM pool's spot price can be temporarily manipulated inside 1 transaction/flash-swap to trigger fake liquidations or inflated borrows, whereas multi-node median oracle aggregation resists single-source price spikes!
-   </details>

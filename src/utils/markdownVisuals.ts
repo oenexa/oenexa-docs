@@ -364,3 +364,124 @@ export function exportTableToCsv(table: HTMLTableElement): string {
     .join('\n')
 }
 
+function escapeHtmlAttr(raw: string): string {
+  return raw
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+}
+
+/** Parse leading or embedded quantitative numeric magnitude from a formatted table cell string. */
+export function parseNumericMetric(text: string): number | null {
+  const clean = text.replace(/,/g, '').trim()
+  if (!clean || /^0x[0-9a-f]+/i.test(clean) || /\.\.\./.test(clean)) {
+    return null
+  }
+  const m = clean.match(/^-?\d+(?:\.\d+)?/)
+  if (!m) return null
+  const val = Number(m[0])
+  return Number.isFinite(val) ? val : null
+}
+
+/** Identify chartable quantitative columns (>= 2 numeric non-negative values in col >= 1). */
+export function detectChartableColumns(table: HTMLTableElement): Array<{ colIdx: number; label: string }> {
+  const headerCells = Array.from(table.tHead?.rows[0]?.cells ?? [])
+  const tbody = table.tBodies[0]
+  if (!tbody || headerCells.length < 2) return []
+  const visibleRows = Array.from(tbody.rows).filter((r) => !r.hidden)
+  if (visibleRows.length < 2) return []
+
+  const results: Array<{ colIdx: number; label: string }> = []
+  for (let c = 1; c < headerCells.length; c += 1) {
+    let numericHits = 0
+    let maxVal = 0
+    for (const r of visibleRows) {
+      const v = parseNumericMetric(r.cells[c]?.textContent ?? '')
+      if (v !== null && v >= 0) {
+        numericHits += 1
+        if (v > maxVal) maxVal = v
+      }
+    }
+    if (numericHits >= 2 && numericHits / visibleRows.length >= 0.6 && maxVal > 0) {
+      const label = (headerCells[c].textContent ?? '')
+        .replace(/[\u21c5\u2191\u2193]/g, '')
+        .trim()
+      results.push({ colIdx: c, label: label || `Col ${c + 1}` })
+    }
+  }
+  return results
+}
+
+/** Annotate quantitative table columns with subtle inline proportional magnitude bars. */
+export function applyNumericCellBars(table: HTMLTableElement): void {
+  const cols = detectChartableColumns(table)
+  const tbody = table.tBodies[0]
+  if (!tbody || cols.length === 0) return
+  const rows = Array.from(tbody.rows)
+  if (rows.length < 3) return
+
+  for (const col of cols) {
+    let maxVal = 0
+    const vals: Array<number | null> = rows.map((r) => {
+      const v = parseNumericMetric(r.cells[col.colIdx]?.textContent ?? '')
+      if (v !== null && v > maxVal) maxVal = v
+      return v
+    })
+    if (maxVal <= 0) continue
+    rows.forEach((r, idx) => {
+      const cell = r.cells[col.colIdx]
+      const v = vals[idx]
+      if (cell && v !== null && v >= 0) {
+        const pct = Math.max(4, Math.min(100, Math.round((v / maxVal) * 100)))
+        cell.setAttribute('data-num-bar', 'true')
+        cell.style.setProperty('--cell-pct', `${pct}%`)
+      }
+    })
+  }
+}
+
+/** Render an interactive horizontal bar chart HTML view for a quantitative Markdown table. */
+export function buildTableChartPanelHtml(table: HTMLTableElement, selectedColIdx?: number): string {
+  const cols = detectChartableColumns(table)
+  if (cols.length === 0) {
+    return '<div class="ac-table-chart-empty">No numeric comparison columns detected in this view.</div>'
+  }
+  const activeCol = cols.find((c) => c.colIdx === selectedColIdx) ?? cols[0]
+  const tbody = table.tBodies[0]
+  const rows = Array.from(tbody?.rows ?? []).filter((r) => !r.hidden)
+
+  const items = rows.map((r) => {
+    const label = (r.cells[0]?.textContent ?? '').trim() || 'Row'
+    const rawValueText = (r.cells[activeCol.colIdx]?.textContent ?? '').trim()
+    const num = parseNumericMetric(rawValueText) ?? 0
+    return { label, rawValueText, num: Math.max(0, num) }
+  })
+  const maxVal = Math.max(1, ...items.map((it) => it.num))
+
+  const metricTabs =
+    cols.length > 1
+      ? `<div class="ac-chart-metrics">${cols
+          .map(
+            (c) =>
+              `<button type="button" class="ac-tool-btn ${c.colIdx === activeCol.colIdx ? 'active' : ''}" data-chart-col="${c.colIdx}">${escapeHtmlAttr(c.label)}</button>`
+          )
+          .join('')}</div>`
+      : `<span class="ac-chart-metric-title">Metric: <strong>${escapeHtmlAttr(activeCol.label)}</strong></span>`
+
+  const barsHtml = items
+    .map((it) => {
+      const pct = Math.max(4, Math.round((it.num / maxVal) * 100))
+      return (
+        `<div class="ac-tchart-row">` +
+        `<div class="ac-tchart-top"><span class="ac-tchart-lbl">${escapeHtmlAttr(it.label)}</span>` +
+        `<span class="ac-tchart-val">${escapeHtmlAttr(it.rawValueText)}</span></div>` +
+        `<div class="ac-tchart-track"><div class="ac-tchart-fill" style="width:${pct}%"></div></div>` +
+        `</div>`
+      )
+    })
+    .join('')
+
+  return `<div class="ac-table-chart-head">${metricTabs}</div><div class="ac-tchart-list">${barsHtml}</div>`
+}
+

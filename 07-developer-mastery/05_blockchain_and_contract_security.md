@@ -93,17 +93,3 @@ Imagine an old 8-bit car odometer at `000`: subtracting `1` wraps around backwar
 | **CLI Password Leak** | Steal `--password=...` from `ps aux` or shell history | Pass secrets via **`ONXC_PASSWORD`** env variable instead of CLI args (`Lab 1`). |
 | **Quantum Key Cracking** | Future Shor's algorithm deriving PrivKey from PubKey | NIST FIPS 204 **`ML-DSA-65`** signatures & FIPS 203 **`ML-KEM-768`** from Day 1! |
 | **Out-of-Gas Half-State** | Drain gas mid-contract after half-updating storage | `OenexaVM` executes **atomic rollback** whenever execution aborts/exceeds `GasLimit`. |
-
----
-
-## Student Practice Exercises (With Answers)
-
-1. **Exercise 1 (Security Order):** You are reviewing a classmate's smart contract. Line 10 checks `amount <= stake[user]`, Line 11 transfers `amount` ONXC to `user`, and Line 12 executes `stake[user] -= amount`. Which vulnerability is present and how do you fix it?  
-   <details><summary>Show Answer</summary>
-   **Reentrancy!** Move Line 12 (`stake[user] -= amount`) *before* Line 11 (transferring ONXC), following **Checks $\to$ Effects $\to$ Interactions**.
-   </details>
-
-2. **Exercise 2 (Underflow Check):** In Go, `var bal uint64 = 5`. If code blindly runs `bal -= 10` without checking `bal >= 10`, what happens?  
-   <details><summary>Show Answer</summary>
-   Unsigned integer underflow wraps `5 - 10` around `2^64` to **`18,446,744,073,709,551,611`**! Always validate `if bal < amount { return err }` beforehand.
-   </details>

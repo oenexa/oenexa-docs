@@ -116,8 +116,10 @@ export const HomeLanding: React.FC<HomeLandingProps> = ({ index, onSelectDoc }) 
             <span className="ac-stat-label">Curated Knowledge Tracks</span>
           </div>
           <div className="ac-stat-box">
-            <span className="ac-stat-val">7 Interactive Labs</span>
-            <span className="ac-stat-label">Live SHA-3-256 &amp; BFT Sandboxes</span>
+            <span className="ac-stat-val">
+              {index.totals?.diagrams ?? 0} Diagrams • {index.totals?.tables ?? 0} Tables
+            </span>
+            <span className="ac-stat-label">Structured Visuals &amp; Live 7-Tab Lab</span>
           </div>
           <div className="ac-stat-box">
             <span className="ac-stat-val">FIPS 202/203/204</span>
@@ -172,6 +174,12 @@ export const HomeLanding: React.FC<HomeLandingProps> = ({ index, onSelectDoc }) 
                 <div className="ac-catalog-card-top">
                   <span className="ac-catalog-card-title">{section.label}</span>
                   <span className="ac-catalog-pill">{section.count} docs</span>
+                </div>
+                <div className="ac-catalog-visuals">
+                  {section.diagrams > 0 && <span>{section.diagrams} diagrams</span>}
+                  {section.tables > 0 && <span>{section.tables} tables</span>}
+                  {section.equations > 0 && <span>{section.equations} eqs</span>}
+                  <span>{section.minutes} min</span>
                 </div>
                 {firstDoc && (
                   <p className="ac-catalog-preview">{firstDoc.excerpt || firstDoc.path}</p>

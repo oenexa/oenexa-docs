@@ -75,17 +75,3 @@ Now watch **Arithmetic Mean (bad)** vs. **Median `AggregateReports` (good)**:
 Upgrading a decentralized network without downtime requires two safety mechanisms:
 1. **`ComputeFileHash` Verification**: Before `Manager` swaps any node binary downloaded from a release manifest (`CheckInterval = 1h`), it verifies its **`SHA-3-256` checksum** so corrupted or compromised downloads are rejected cleanly.
 2. **Height-Scheduled Activation (`Scheduler`)**: New protocol rules activate at an exact agreed block height (e.g., `Height == 500,000`), ensuring all validators switch versions on the exact same block without splitting the network.
-
----
-
-## Student Practice Exercises (With Answers)
-
-1. **Exercise 1 (`Syncer` Batch Math):** Your node starts offline `320` blocks behind the network tip. How many `BatchSize = 64` sync batches will `Syncer` request to catch up?  
-   <details><summary>Show Answer</summary>
-   `320 / 64 = 5` full batches.
-   </details>
-
-2. **Exercise 2 (Oracle Resilience):** Out of `5` oracle reporters on `ONXC-EUR`, one buggy API reports `0.00` while the other four report `[0.92, 0.94, 0.93, 0.95]`. What does sorted median selection return?  
-   <details><summary>Show Answer</summary>
-   Sorted list is `[0.00, 0.92, 0.93, 0.94, 0.95]`. The median (3rd value) is **`0.93`** — safely unaffected by the `0.00` outage.
-   </details>

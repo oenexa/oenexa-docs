@@ -247,8 +247,10 @@ export const CurriculumTelemetryDeck: React.FC<CurriculumTelemetryDeckProps> = (
               <h2 className="ac-deck-title">Knowledge Depth Across {index.totalDocs} Docs</h2>
             </div>
             <div className="ac-kpi-pills">
-              <span className="ac-kpi-pill">{totalWords.toLocaleString()} words</span>
-              <span className="ac-kpi-pill">{(totalMinutes / 60).toFixed(1)} hrs study</span>
+              <span className="ac-kpi-pill">{(index.totals?.words ?? totalWords).toLocaleString()} words</span>
+              <span className="ac-kpi-pill">{index.totals?.diagrams ?? 0} diagrams</span>
+              <span className="ac-kpi-pill">{index.totals?.tables ?? 0} tables</span>
+              <span className="ac-kpi-pill">{((index.totals?.minutes ?? totalMinutes) / 60).toFixed(1)} hrs</span>
             </div>
           </div>
 
@@ -318,7 +320,7 @@ export const CurriculumTelemetryDeck: React.FC<CurriculumTelemetryDeckProps> = (
                   <div className="ac-bar-top">
                     <span className="ac-bar-label">{sec.label}</span>
                     <span className="ac-bar-stats">
-                      {sec.count} docs • {sec.words.toLocaleString()}w • {sec.minutes}m
+                      {sec.count} docs • {sec.diagrams} diag • {sec.tables} tbl • {sec.words.toLocaleString()}w
                     </span>
                   </div>
                   <div className="ac-bar-track">

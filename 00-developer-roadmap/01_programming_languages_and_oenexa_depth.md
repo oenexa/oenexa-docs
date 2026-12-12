@@ -118,17 +118,3 @@ To master the rest of this roadmap cleanly:
 1. Learn **Go basics** (`struct`, `slice`, `[32]byte`, `error` returns, `interface`, `go` goroutines, `sync.Mutex`) to read and extend **`oenexa-node`** and build your own Layer-1 chain in Stage 11!
 2. Learn **Solidity basics** (Stage 5) to write familiar EVM-style contracts & DeFi protocols.
 3. Learn **JavaScript / Python basics** (Stage 7) to talk to JSON-RPC APIs and inspect transactions.
-
----
-
-## Student Practice Exercises (With Answers)
-
-1. **Exercise 1 (Types):** Why does `oenexa-node` define addresses as `[32]byte` instead of `string` or `[]byte`?  
-   <details><summary>Show Answer</summary>
-   `[32]byte` has a fixed, exact size (`32` bytes), avoids heap allocation/slicing bugs, hashes canonically, and works directly as a Go map key (`map[[32]byte]*Account`).
-   </details>
-
-2. **Exercise 2 (Zero-CGO WASM):** Why did OENEXA choose `tetratelabs/wazero` for `OenexaVM` instead of embedding a C/C++ virtual machine via CGO?  
-   <details><summary>Show Answer</summary>
-   `wazero` is 100% pure Go with zero CGO dependencies, meaning `oenexa-node` compiles into single static binaries cleanly across Windows, Linux, and macOS while sandboxing contracts from the host OS.
-   </details>

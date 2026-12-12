@@ -62,17 +62,3 @@ Trace what happens inside the core engine during a single `2`-second block tick:
 4. **Root Computation:** Flush updated accounts into the `256`-bit **Sparse Merkle Trie** $\implies$ canonical 32-byte **`StateRoot`**. Shielded state contributes to the root when a verifier is wired; production currently fails shielded operations closed without one.
 5. **BFT Agreement:** Sign header (`ML-DSA-65`), collect more than two-thirds `Prevotes` and `Precommits`, with equivocation evidence and slashing when detected.
 6. **Persistence:** Write block + receipts as one fsynced batch, write state as a separate fsynced batch, then write the tip as another fsynced record; finally purge mined transactions from the mempool.
-
----
-
-## Student Practice Exercises (With Answers)
-
-1. **Exercise 1 (Crash Safety):** Suppose a validator node loses wall power 90% of the way through updating `100` accounts inside Block `42`. Why won't LevelDB wake up with 90 updated accounts and 10 un-updated ones?  
-   <details><summary>Show Answer</summary>
-   Dirty updates accumulate inside an in-memory batch (`NewBatch()`) during execution and flush to LevelDB in one atomic `Write()` operation only after BFT consensus commits the block.
-   </details>
-
-2. **Exercise 2 (Repository Boundaries):** Should an exchange order-matching UI or KYC form live inside `oenexa-node`?  
-   <details><summary>Show Answer</summary>
-   No! `oenexa-node` is strictly Layer-1 blockchain-only (consensus, state, cryptography, VM, storage, P2P, RPC/Rosetta). UIs, exchange engines, and identity platforms belong in separate specialized ecosystem repositories.
-   </details>
