@@ -284,3 +284,83 @@ export function getMermaidConfig(theme: 'dark' | 'light') {
         },
   }
 }
+
+/** Decorate short standalone status cells inside Markdown tables with semantic pills. */
+export function formatTableCellVisual(cellHtml: string): string {
+  const plain = cellHtml.replace(/<[^>]+>/g, '').trim()
+  if (!plain || plain.length > 26 || cellHtml.includes('<code')) {
+    return cellHtml
+  }
+  if (/^(valid|finalized|conserved|safe|quantum[- ]safe|passed?|active|enabled|healthy|ok|yes)$/i.test(plain)) {
+    return `<span class="ac-cell-pill ok">${cellHtml}</span>`
+  }
+  if (/^(broken|rejected|tampered|exploited|slashed|vulnerable|failed?|critical|disabled|no)$/i.test(plain)) {
+    return `<span class="ac-cell-pill bad">${cellHtml}</span>`
+  }
+  return cellHtml
+}
+
+export interface DocVisualStats {
+  diagrams: number
+  equations: number
+  tables: number
+  codeBlocks: number
+}
+
+/** Compute visual element counts from raw Markdown source for the document header strip. */
+export function computeDocVisualStats(markdown: string): DocVisualStats {
+  if (!markdown) return { diagrams: 0, equations: 0, tables: 0, codeBlocks: 0 }
+  const diagrams = (markdown.match(/```mermaid/gi) ?? []).length
+  const codeBlocks = Math.max(0, Math.floor((markdown.match(/```/g) ?? []).length / 2) - diagrams)
+  const blockEqs = (markdown.match(/\$\$[\s\S]+?\$\$/g) ?? []).length
+  const inlineEqs = (markdown.replace(/\$\$[\s\S]+?\$\$/g, '').match(/\$(?!\s)([^$\r\n]+?)(?<!\s)\$(?!\d)/g) ?? []).length
+  const tables = (markdown.match(/\n\|(?:\s*:?-+:?\s*\|)+/g) ?? []).length
+  return { diagrams, equations: blockEqs + inlineEqs, tables, codeBlocks }
+}
+
+/** Sort rows inside an HTML table element by column index, auto-detecting numeric prefixes. */
+export function sortTableElement(table: HTMLTableElement, colIdx: number, nextDir: 'asc' | 'desc'): void {
+  const tbody = table.tBodies[0]
+  if (!tbody) return
+  const rows = Array.from(tbody.rows)
+  const parseSortVal = (text: string): number | string => {
+    const clean = text.replace(/,/g, '').trim()
+    const numMatch = clean.match(/^-?\d+(?:\.\d+)?/)
+    if (numMatch && clean.length <= 32) {
+      return Number(numMatch[0])
+    }
+    return clean.toLowerCase()
+  }
+
+  rows.sort((a, b) => {
+    const av = parseSortVal(a.cells[colIdx]?.textContent ?? '')
+    const bv = parseSortVal(b.cells[colIdx]?.textContent ?? '')
+    let cmp = 0
+    if (typeof av === 'number' && typeof bv === 'number') {
+      cmp = av - bv
+    } else {
+      cmp = String(av).localeCompare(String(bv))
+    }
+    return nextDir === 'asc' ? cmp : -cmp
+  })
+
+  rows.forEach((row) => tbody.appendChild(row))
+}
+
+/** Serialize an HTML table's visible rows into CSV text. */
+export function exportTableToCsv(table: HTMLTableElement): string {
+  const rows = Array.from(table.querySelectorAll('tr')).filter(
+    (tr) => !tr.hidden && tr.style.display !== 'none'
+  )
+  return rows
+    .map((tr) =>
+      Array.from(tr.cells)
+        .map((cell) => {
+          const txt = (cell.textContent ?? '').replace(/[\u21c5\u2191\u2193]/g, '').trim()
+          return `"${txt.replace(/"/g, '""')}"`
+        })
+        .join(',')
+    )
+    .join('\n')
+}
+

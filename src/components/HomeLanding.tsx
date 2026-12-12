@@ -1,6 +1,7 @@
 import React from 'react'
 import type { DocsIndex } from '../utils/docPaths'
 import { VisualArchitectureAtlas } from './VisualArchitectureAtlas'
+import { CurriculumTelemetryDeck } from './CurriculumTelemetryDeck'
 
 export interface HomeLandingProps {
   index: DocsIndex
@@ -126,6 +127,8 @@ export const HomeLanding: React.FC<HomeLandingProps> = ({ index, onSelectDoc }) 
       </section>
 
       <VisualArchitectureAtlas onSelectDoc={onSelectDoc} />
+
+      <CurriculumTelemetryDeck index={index} onSelectDoc={onSelectDoc} />
 
       <section aria-label="Featured Learning Paths">
         <h2 className="ac-section-heading">Featured Learning Tracks</h2>

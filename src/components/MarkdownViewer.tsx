@@ -25,9 +25,13 @@ import { resolveDocLink, slugifyHeading, type DocMeta } from '../utils/docPaths'
 import {
   classifyCalloutHtml,
   classifyMermaidDiagram,
+  computeDocVisualStats,
   createKatexExtensions,
+  exportTableToCsv,
+  formatTableCellVisual,
   getMermaidConfig,
   isAsciiDiagramBlock,
+  sortTableElement,
 } from '../utils/markdownVisuals'
 
 const LANGUAGE_MAP: Array<[string, typeof go]> = [
@@ -223,22 +227,39 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
         },
         table(token) {
           const headCells = token.header
-            .map((cell) => `<th>${this.parser.parseInline(cell.tokens)}</th>`)
+            .map(
+              (cell, colIdx) =>
+                `<th><button type="button" class="ac-th-sort" data-sort-col="${colIdx}" data-sort-dir="none"><span>${this.parser.parseInline(cell.tokens)}</span><span class="ac-sort-ind" aria-hidden="true">⇅</span></button></th>`
+            )
             .join('')
           const bodyRows = token.rows
             .map(
               (row) =>
-                `<tr>${row.map((cell) => `<td>${this.parser.parseInline(cell.tokens)}</td>`).join('')}</tr>`
+                `<tr>${row.map((cell) => `<td>${formatTableCellVisual(this.parser.parseInline(cell.tokens))}</td>`).join('')}</tr>`
             )
             .join('')
-          return `<div class="ac-table-wrap"><table><thead><tr>${headCells}</tr></thead><tbody>${bodyRows}</tbody></table></div>\n`
+          const showFilter = token.rows.length >= 4
+          const filterInput = showFilter
+            ? `<input type="search" class="ac-table-filter" data-table-filter="true" placeholder="Filter ${token.rows.length} rows..." aria-label="Filter table rows" />`
+            : ''
+          return (
+            `<div class="ac-table-card">` +
+            `<div class="ac-table-bar">` +
+            `<div class="ac-table-meta"><span class="ac-table-badge">DATA TABLE</span>` +
+            `<span class="ac-table-count">${token.rows.length} rows • ${token.header.length} cols</span></div>` +
+            `<div class="ac-table-actions">${filterInput}` +
+            `<button type="button" class="ac-tool-btn" data-table-csv="true" title="Copy CSV to clipboard">Copy CSV</button></div>` +
+            `</div>` +
+            `<div class="ac-table-wrap"><table><thead><tr>${headCells}</tr></thead><tbody>${bodyRows}</tbody></table></div>` +
+            `</div>\n`
+          )
         },
       },
     })
 
     const rawHtml = renderer.parse(markdown) as string
     return DOMPurify.sanitize(rawHtml, {
-      ADD_TAGS: ['button', 'figure', 'figcaption'],
+      ADD_TAGS: ['button', 'figure', 'figcaption', 'input'],
       ADD_ATTR: [
         'data-mermaid',
         'data-copy',
@@ -247,6 +268,11 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
         'data-zoom-label',
         'data-diagram-kind',
         'data-zoom',
+        'data-table-filter',
+        'data-table-csv',
+        'data-sort-col',
+        'data-sort-dir',
+        'placeholder',
         'hidden',
         'target',
         'rel',
@@ -260,9 +286,11 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
     })
   }, [markdown])
 
+  const visualStats = useMemo(() => computeDocVisualStats(markdown), [markdown])
+
   useEffect(() => {
     const el = containerRef.current
-    if (!el || !sanitizedHtml) return
+    if (!el || !sanitizedHtml || loading || error) return
 
     let cancelled = false
     const diagramCards = Array.from(el.querySelectorAll<HTMLElement>('.ac-diagram-card[data-mermaid]'))
@@ -299,7 +327,7 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
     return () => {
       cancelled = true
     }
-  }, [sanitizedHtml, theme])
+  }, [sanitizedHtml, theme, loading, error])
 
   useEffect(() => {
     if (!expandedDiagram) return
@@ -324,6 +352,39 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
         copyBtn.textContent = 'Copied ✓'
         setTimeout(() => {
           copyBtn.textContent = 'Copy'
+        }, 1600)
+      }
+      return
+    }
+
+    const sortBtn = target.closest('button[data-sort-col]') as HTMLButtonElement | null
+    if (sortBtn) {
+      const colIdx = Number(sortBtn.getAttribute('data-sort-col') || '0')
+      const curDir = sortBtn.getAttribute('data-sort-dir') || 'none'
+      const nextDir = curDir === 'asc' ? 'desc' : 'asc'
+      const table = sortBtn.closest('table')
+      if (table) {
+        table.querySelectorAll<HTMLButtonElement>('button[data-sort-col]').forEach((btn) => {
+          btn.setAttribute('data-sort-dir', 'none')
+          const ind = btn.querySelector('.ac-sort-ind')
+          if (ind) ind.textContent = '⇅'
+        })
+        sortBtn.setAttribute('data-sort-dir', nextDir)
+        const activeInd = sortBtn.querySelector('.ac-sort-ind')
+        if (activeInd) activeInd.textContent = nextDir === 'asc' ? '↑' : '↓'
+        sortTableElement(table, colIdx, nextDir)
+      }
+      return
+    }
+
+    const csvBtn = target.closest('button[data-table-csv="true"]') as HTMLButtonElement | null
+    if (csvBtn) {
+      const table = csvBtn.closest('.ac-table-card')?.querySelector('table')
+      if (table && navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(exportTableToCsv(table))
+        csvBtn.textContent = 'Copied CSV ✓'
+        setTimeout(() => {
+          csvBtn.textContent = 'Copy CSV'
         }, 1600)
       }
       return
@@ -389,14 +450,83 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
     }
   }
 
+  useEffect(() => {
+    const el = containerRef.current
+    if (!el || !sanitizedHtml || loading || error) return
+
+    const onFilter = (evt: Event) => {
+      const inputEl = evt.target as HTMLInputElement | null
+      if (!inputEl || !inputEl.matches('input[data-table-filter="true"]')) return
+      const card = inputEl.closest('.ac-table-card')
+      const table = card?.querySelector('table')
+      const tbody = table?.tBodies[0]
+      if (!card || !tbody) return
+
+      const q = inputEl.value.trim().toLowerCase()
+      const rows = Array.from(tbody.rows)
+      let visible = 0
+      rows.forEach((tr) => {
+        const match = !q || (tr.textContent ?? '').toLowerCase().includes(q)
+        tr.hidden = !match
+        if (match) visible += 1
+      })
+      const countEl = card.querySelector('.ac-table-count')
+      if (countEl) {
+        const cols = table.tHead?.rows[0]?.cells.length ?? 0
+        countEl.textContent = q
+          ? `${visible}/${rows.length} rows • ${cols} cols`
+          : `${rows.length} rows • ${cols} cols`
+      }
+    }
+
+    el.addEventListener('input', onFilter)
+    el.addEventListener('change', onFilter)
+    return () => {
+      el.removeEventListener('input', onFilter)
+      el.removeEventListener('change', onFilter)
+    }
+  }, [sanitizedHtml, loading, error])
+
   return (
     <article className="ac-article">
       <div className="ac-breadcrumb">
         <span className="ac-crumb-section">{doc.sectionLabel}</span>
         <span aria-hidden="true">/</span>
         <code className="ac-crumb-path">{doc.path}</code>
-        <span className="ac-crumb-pill">⏱ {doc.readingMinutes} min read</span>
+        <span className="ac-crumb-pill">⏱ {doc.readingMinutes} min • {doc.wordCount.toLocaleString()} words</span>
       </div>
+
+      {!loading && !error && (
+        <div className="ac-doc-summary" aria-label="Document visual summary">
+          <div className="ac-doc-badges">
+            <span className="ac-doc-chip">{doc.headings.length} sections</span>
+            {visualStats.diagrams > 0 && (
+              <span className="ac-doc-chip cyan">{visualStats.diagrams} interactive diagrams</span>
+            )}
+            {visualStats.equations > 0 && (
+              <span className="ac-doc-chip indigo">{visualStats.equations} equations</span>
+            )}
+            {visualStats.tables > 0 && (
+              <span className="ac-doc-chip amber">{visualStats.tables} data tables</span>
+            )}
+            {visualStats.codeBlocks > 0 && (
+              <span className="ac-doc-chip">{visualStats.codeBlocks} code blocks</span>
+            )}
+          </div>
+          {visualStats.diagrams > 0 && (
+            <button
+              type="button"
+              className="ac-tool-btn ac-tool-primary"
+              onClick={() => {
+                const firstDiagram = containerRef.current?.querySelector('.ac-diagram-card')
+                firstDiagram?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+              }}
+            >
+              Jump to First Diagram ↓
+            </button>
+          )}
+        </div>
+      )}
 
       {loading && (
         <div className="ac-loading">

@@ -100,7 +100,9 @@
             <div class="stat"><div class="k">Rate Blocks (136B)</div><div class="v" id="sp-blocks">1 block</div></div>
             <div class="stat"><div class="k">Hidden Capacity</div><div class="v">64 B (512 bits)</div></div>
           </div>
-          <label>1. Padded Rate Bytes (Hex — showing start + domain pad <code>0x06 ... 0x80</code>)</label>
+          <label>5 &times; 5 Keccak State Matrix (17 Cyan Rate Lanes + 8 Indigo Hidden Capacity Lanes)</label>
+          <div class="keccak-grid" id="sp-matrix" aria-label="Keccak 5 by 5 state lanes"></div>
+          <label style="margin-top:8px;">1. Padded Rate Bytes (Hex — showing start + domain pad <code>0x06 ... 0x80</code>)</label>
           <div class="mono-box" id="sp-padded"></div>
           <label style="margin-top:8px;">2. Squeezed Output Lanes 0..3 (32 Bytes = Final Digest)</label>
           <div class="mono-box" id="sp-digest"></div>
@@ -341,6 +343,7 @@
           <div class="stat"><div class="k">Max Faulty Tolerated (<code>f</code>)</div><div class="v" id="bft-f">1</div></div>
         </div>
         <p class="muted">Click any validator card below to cycle status: <strong>Honest</strong> &rarr; <strong>Offline</strong> &rarr; <strong>Double-Sign (Byzantine)</strong>.</p>
+        <div class="bft-pipe" id="bft-pipe" aria-label="BFT consensus phase pipeline"></div>
         <div class="val-grid" id="bft-vals"></div>
 
         <div class="stat-grid">

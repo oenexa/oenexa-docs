@@ -198,30 +198,58 @@
     $("tok-days").textContent = h < 100 ? fmtInt(secs) + " sec" : days.toFixed(1) + " days";
     $("bar-emitted").style.width = ((emitted / MAX_SUPPLY) * 100).toFixed(2) + "%";
 
-    // Draw SVG supply curve
+    // Draw annotated SVG supply curve with gridlines, area fill & era markers
     const svg = $("tok-svg");
-    const W = 720, H = 180, pad = 34;
+    const W = 720, H = 200, padL = 46, padR = 26, padT = 22, padB = 30;
+    const innerW = W - padL - padR;
+    const innerH = H - padT - padB;
     let pts = [];
     for (let xh = 0; xh <= 8_000_000; xh += 250_000) {
       const s = Math.min(MAX_SUPPLY, GENESIS_PREMINE + totalEmissionONXC(xh));
-      const x = pad + (xh / 8_000_000) * (W - pad * 2);
-      const y = H - pad - (s / MAX_SUPPLY) * (H - pad * 2);
+      const x = padL + (xh / 8_000_000) * innerW;
+      const y = H - padB - (s / MAX_SUPPLY) * innerH;
       pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
     }
     const clampedH = Math.min(h, 8_000_000);
     const curS = Math.min(MAX_SUPPLY, GENESIS_PREMINE + totalEmissionONXC(clampedH));
-    const cx = pad + (clampedH / 8_000_000) * (W - pad * 2);
-    const cy = H - pad - (curS / MAX_SUPPLY) * (H - pad * 2);
-    const capY = H - pad - 1 * (H - pad * 2);
+    const cx = padL + (clampedH / 8_000_000) * innerW;
+    const cy = H - padB - (curS / MAX_SUPPLY) * innerH;
+    const areaPts = `${padL},${H - padB} ${pts.join(" ")} ${padL + innerW},${H - padB}`;
 
+    const yGridHtml = [25, 50, 75, 100].map((pct) => {
+      const gy = H - padB - (pct / 100) * innerH;
+      const stroke = pct === 100 ? "#ef4444" : "var(--svg-grid)";
+      const labelColor = pct === 100 ? "#ef4444" : "var(--svg-muted)";
+      return `<line x1="${padL}" y1="${gy}" x2="${W - padR}" y2="${gy}" stroke="${stroke}" stroke-dasharray="${pct === 100 ? "5,4" : "2,4"}" /><text x="6" y="${gy + 4}" fill="${labelColor}" font-size="10" font-family="monospace">${pct}M</text>`;
+    }).join("");
+
+    const eraLinesHtml = [1, 2, 3, 4, 5, 6].map((eIdx) => {
+      const ex = padL + ((eIdx * 1_000_000) / 8_000_000) * innerW;
+      return `<line x1="${ex}" y1="${padT}" x2="${ex}" y2="${H - padB}" stroke="var(--svg-grid)" stroke-opacity="0.55" stroke-dasharray="2,3" /><text x="${ex}" y="${H - 10}" text-anchor="middle" fill="var(--svg-muted)" font-size="10" font-family="monospace">${eIdx}M</text>`;
+    }).join("");
+
+    const tipX = Math.min(W - 145, Math.max(padL + 6, cx + 10));
+    const tipY = Math.max(padT + 14, cy - 12);
+
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     svg.innerHTML = `
-      <line x1="${pad}" y1="${capY}" x2="${W - pad}" y2="${capY}" stroke="#ef4444" stroke-dasharray="5,5" />
-      <text x="${pad + 4}" y="${capY - 6}" fill="#ef4444" font-size="11" font-family="monospace">100,000,000 ONXC Hard Cap (Asymptote)</text>
-      <line x1="${pad}" y1="${H - pad}" x2="${W - pad}" y2="${H - pad}" stroke="var(--svg-grid)" />
+      <defs>
+        <linearGradient id="vlTokArea" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#10b981" stop-opacity="0.34" />
+          <stop offset="100%" stop-color="#10b981" stop-opacity="0.02" />
+        </linearGradient>
+      </defs>
+      ${yGridHtml}
+      ${eraLinesHtml}
+      <polygon fill="url(#vlTokArea)" points="${areaPts}" />
       <polyline fill="none" stroke="var(--ok)" stroke-width="3" points="${pts.join(" ")}" />
-      <circle cx="${cx}" cy="${cy}" r="6" fill="var(--accent)" stroke="#fff" stroke-width="2" />
-      <text x="${pad}" y="${H - 10}" fill="var(--svg-muted)" font-size="11" font-family="monospace">Height 0 (10M Genesis)</text>
-      <text x="${W - 140}" y="${H - 10}" fill="var(--svg-muted)" font-size="11" font-family="monospace">Height 8,000,000</text>
+      <line x1="${cx}" y1="${cy}" x2="${cx}" y2="${H - padB}" stroke="var(--accent)" stroke-dasharray="3,3" />
+      <circle cx="${cx}" cy="${cy}" r="6.5" fill="var(--accent)" stroke="#fff" stroke-width="2" />
+      <rect x="${tipX}" y="${tipY - 14}" width="136" height="22" rx="5" fill="var(--svg-node)" stroke="var(--accent)" stroke-width="1" />
+      <text x="${tipX + 68}" y="${tipY}" text-anchor="middle" fill="var(--svg-text)" font-size="10.5" font-family="monospace">${(curS / 1_000_000).toFixed(2)}M (${((curS / MAX_SUPPLY) * 100).toFixed(1)}%)</text>
+      <text x="${padL}" y="${padT - 6}" fill="#ef4444" font-size="10.5" font-family="monospace">100,000,000 ONXC Hard Cap Asymptote</text>
+      <text x="${padL}" y="${H - 10}" fill="var(--svg-muted)" font-size="10" font-family="monospace">0</text>
+      <text x="${W - padR}" y="${H - 10}" text-anchor="end" fill="var(--svg-muted)" font-size="10" font-family="monospace">8M Blks</text>
     `;
 
     // Staking APY update
@@ -532,6 +560,28 @@
     $("bft-pv").textContent = `${pv} / ${q} needed`;
     $("bft-pc").textContent = `${pc} / ${q} needed`;
 
+    const pipe = $("bft-pipe");
+    if (pipe) {
+      const stages = ["Propose", "Prevote", "Precommit", "Commit"];
+      const failedRound = bftStepIdx >= 2 && pv < q;
+      pipe.innerHTML = stages.map((st, idx) => {
+        const sNum = idx + 1;
+        let cls = "bft-stage";
+        let stateTxt = "wait";
+        if (failedRound && sNum >= 2) {
+          cls += sNum === 2 ? " failed" : "";
+          stateTxt = sNum === 2 ? "timeout" : "halt";
+        } else if (bftStepIdx > sNum || (bftStepIdx === 4 && sNum === 4 && pc >= q)) {
+          cls += " done";
+          stateTxt = "ok";
+        } else if (bftStepIdx === sNum) {
+          cls += " active";
+          stateTxt = "active";
+        }
+        return `<div class="${cls}"><span>${sNum}. ${st}</span><span>${stateTxt}</span></div>`;
+      }).join("");
+    }
+
     let statusText = "In Progress";
     let logText = `Proposer for height ${bftHeight}: Val #${proposerId} (rule: ${bftHeight} % ${n} = ${proposerId}).`;
 
@@ -728,21 +778,38 @@
     $("amm-out").innerHTML = `Preview: Putting <strong>+${fmtInt(dx)} ONXC</strong> yields <strong>+${dy.toFixed(2)} USDC</strong> (exec $${execPrice.toFixed(3)}/ONXC, slippage <strong>${slipPct.toFixed(1)}%</strong>).`;
 
     const svg = $("amm-svg");
-    const W = 360, H = 170, pad = 22;
+    const W = 380, H = 185, padL = 30, padR = 16, padT = 22, padB = 24;
+    const innerW = W - padL - padR;
+    const innerH = H - padT - padB;
+    const toSx = (px) => padL + ((Math.min(26000, Math.max(3000, px)) - 3000) / 23000) * innerW;
+    const toSy = (py) => H - padB - Math.min(1, py / 55000) * innerH;
+
     let pts = [];
-    for (let px = 4000; px <= 26000; px += 1000) {
-      const py = k / px;
-      const sx = pad + ((px - 3000) / 24000) * (W - pad * 2);
-      const sy = H - pad - Math.min(1, py / 55000) * (H - pad * 2);
-      pts.push(`${sx.toFixed(1)},${sy.toFixed(1)}`);
+    for (let px = 3800; px <= 26000; px += 800) {
+      pts.push(`${toSx(px).toFixed(1)},${toSy(k / px).toFixed(1)}`);
     }
-    const cx = pad + ((Math.min(26000, Math.max(4000, ammX)) - 3000) / 24000) * (W - pad * 2);
-    const cy = H - pad - Math.min(1, ammY / 55000) * (H - pad * 2);
+    const cx = toSx(ammX);
+    const cy = toSy(ammY);
+    const nx = toSx(newX);
+    const ny = toSy(newY);
+    const areaPts = `${toSx(3800).toFixed(1)},${H - padB} ${pts.join(" ")} ${toSx(26000).toFixed(1)},${H - padB}`;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     svg.innerHTML = `
-      <polyline fill="none" stroke="var(--accent-2)" stroke-width="2.5" points="${pts.join(" ")}" />
-      <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="5" fill="var(--ok)" stroke="#fff" stroke-width="1.5" />
-      <text x="${pad}" y="${H - 6}" fill="var(--svg-muted)" font-size="10" font-family="monospace">x (ONXC) -></text>
-      <text x="${pad}" y="14" fill="var(--svg-muted)" font-size="10" font-family="monospace">y (USDC) | Pool point moves along x*y=k</text>
+      <defs>
+        <linearGradient id="vlAmmArea" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#818cf8" stop-opacity="0.28" />
+          <stop offset="100%" stop-color="#818cf8" stop-opacity="0.02" />
+        </linearGradient>
+      </defs>
+      <line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="var(--svg-grid)" />
+      <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H - padB}" stroke="var(--svg-grid)" />
+      <polygon fill="url(#vlAmmArea)" points="${areaPts}" />
+      <polyline fill="none" stroke="var(--accent-2)" stroke-width="2.6" points="${pts.join(" ")}" />
+      <polyline fill="none" stroke="var(--warn)" stroke-width="1.8" stroke-dasharray="4,3" points="${cx.toFixed(1)},${cy.toFixed(1)} ${nx.toFixed(1)},${cy.toFixed(1)} ${nx.toFixed(1)},${ny.toFixed(1)}" />
+      <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="5" fill="var(--accent)" stroke="#fff" stroke-width="1.5" />
+      <circle cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" r="5" fill="var(--ok)" stroke="#fff" stroke-width="1.5" />
+      <text x="${padL}" y="${H - 7}" fill="var(--svg-muted)" font-size="10" font-family="monospace">x (ONXC Reserve) | Blue=Now, Green=After +dx</text>
+      <text x="${padL + 4}" y="14" fill="var(--svg-muted)" font-size="10" font-family="monospace">y (USDC) | Dashed L = dx input / dy output</text>
     `;
   }
   $("amm-dx").addEventListener("input", renderAMM);
@@ -805,6 +872,19 @@
 
     $("sp-len").textContent = `${raw.length} B`;
     $("sp-blocks").textContent = `${blocksCnt} block${blocksCnt > 1 ? "s" : ""}`;
+
+    const matrix = $("sp-matrix");
+    if (matrix) {
+      const activeRateLanes = Math.min(17, Math.max(1, Math.ceil((raw.length + 1) / 8)));
+      let cellsHtml = "";
+      for (let lane = 0; lane < 25; lane++) {
+        const isRate = lane < 17;
+        const isAbsorbed = isRate && lane < activeRateLanes;
+        const cls = isRate ? (isAbsorbed ? "keccak-lane rate absorbed" : "keccak-lane rate") : "keccak-lane cap";
+        cellsHtml += `<div class="${cls}" title="Lane ${lane} (64 bits)">L${lane} ${isRate ? "R" : "CAP"}</div>`;
+      }
+      matrix.innerHTML = cellsHtml;
+    }
 
     const hex = (arr) => Array.from(arr).map((b) => b.toString(16).padStart(2, "0")).join(" ");
     const head = hex(padded.slice(0, Math.min(20, padded.length)));

@@ -171,4 +171,60 @@ describe('OENEXA Academy Portal Suite', () => {
     fireEvent.click(zoomInBtn)
     expect(screen.getByText('125%')).toBeInTheDocument()
   })
+
+  it('renders telemetry data deck tabs and interactive sortable filterable Markdown tables', async () => {
+    const realIndex = collectDocsIndex(path.resolve(process.cwd()))
+    const tableMarkdown = [
+      '# Tx & Gas Data Reference',
+      '',
+      '| TxType | GasCost | Status |',
+      '|:---|---:|:---|',
+      '| TxCall | 500 | Active |',
+      '| TxTransfer | 21 | Valid |',
+      '| TxDeploy | 5000 | Active |',
+      '| TxShield | 50 | Conserved |',
+      '| BadTx | 999 | Rejected |',
+    ].join('\n')
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input)
+      if (url === '/docs-index.json') {
+        return { ok: true, json: async () => realIndex } as Response
+      }
+      if (url.startsWith('/raw/')) {
+        return { ok: true, text: async () => tableMarkdown } as Response
+      }
+      return { ok: false, status: 404, text: async () => 'Not found' } as Response
+    })
+
+    window.history.pushState({}, '', '/')
+    render(<App />)
+
+    await waitFor(() => {
+      expect(screen.getByText(/Knowledge Depth Across 69 Docs/i)).toBeInTheDocument()
+    })
+
+    // Switch Telemetry Deck tabs (Gas Matrix & Crypto Size)
+    fireEvent.click(screen.getByRole('tab', { name: 'Gas Matrix' }))
+    expect(screen.getByText('TxShieldedTransfer (0x08)')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Crypto Size' }))
+    expect(screen.getByText(/3,309 bytes/i)).toBeInTheDocument()
+
+    // Open doc with sortable/filterable table
+    fireEvent.click(screen.getByText(/Open Glossary/i))
+    await waitFor(() => {
+      expect(screen.getByText('DATA TABLE')).toBeInTheDocument()
+    })
+
+    // Sort by GasCost ascending -> first data row becomes TxTransfer (21)
+    fireEvent.click(screen.getByRole('button', { name: /GasCost/i }))
+    const tbodyRows = Array.from(document.querySelectorAll('tbody tr'))
+    expect(tbodyRows[0].textContent).toContain('TxTransfer')
+
+    // Filter rows to "Deploy" -> 1/5 rows visible
+    const filterInput = screen.getByLabelText('Filter table rows')
+    fireEvent.change(filterInput, { target: { value: 'Deploy' } })
+    expect(screen.getByText('1/5 rows • 3 cols')).toBeInTheDocument()
+  })
 })

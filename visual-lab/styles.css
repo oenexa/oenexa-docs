@@ -515,6 +515,87 @@ button.action:disabled {
   border-color: var(--warn);
 }
 
+/* Keccak 5x5 Lane Grid & BFT Pipeline */
+.keccak-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.keccak-lane {
+  border-radius: 6px;
+  padding: 5px 4px;
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  border: 1px solid var(--border);
+  background: var(--input-bg);
+  color: var(--muted);
+}
+
+.keccak-lane.rate {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(56, 189, 248, 0.1);
+}
+
+.keccak-lane.rate.absorbed {
+  background: rgba(56, 189, 248, 0.25);
+  color: var(--text);
+}
+
+.keccak-lane.cap {
+  border-color: var(--accent-2);
+  color: var(--accent-2);
+  background: rgba(129, 140, 248, 0.12);
+}
+
+.bft-pipe {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+
+@media (max-width: 720px) {
+  .bft-pipe {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.bft-stage {
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 8px 10px;
+  background: var(--input-bg);
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  color: var(--muted);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.bft-stage.active {
+  border-color: var(--accent);
+  background: rgba(56, 189, 248, 0.14);
+  color: var(--text);
+}
+
+.bft-stage.done {
+  border-color: var(--ok);
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+.bft-stage.failed {
+  border-color: var(--bad);
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+
 footer {
   max-width: 1320px;
   margin: 0 auto 30px;
