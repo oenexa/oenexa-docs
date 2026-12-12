@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Marked } from 'marked'
 import DOMPurify from 'dompurify'
 import hljs from 'highlight.js/lib/core'
@@ -20,37 +20,51 @@ import typescript from 'highlight.js/lib/languages/typescript'
 import xml from 'highlight.js/lib/languages/xml'
 import yaml from 'highlight.js/lib/languages/yaml'
 import 'highlight.js/styles/github-dark.css'
+import 'katex/dist/katex.min.css'
 import { resolveDocLink, slugifyHeading, type DocMeta } from '../utils/docPaths'
+import {
+  classifyCalloutHtml,
+  classifyMermaidDiagram,
+  createKatexExtensions,
+  getMermaidConfig,
+  isAsciiDiagramBlock,
+} from '../utils/markdownVisuals'
 
-hljs.registerLanguage('bash', bash)
-hljs.registerLanguage('sh', bash)
-hljs.registerLanguage('shell', bash)
-hljs.registerLanguage('css', css)
-hljs.registerLanguage('diff', diff)
-hljs.registerLanguage('dockerfile', dockerfile)
-hljs.registerLanguage('go', go)
-hljs.registerLanguage('golang', go)
-hljs.registerLanguage('ini', ini)
-hljs.registerLanguage('toml', ini)
-hljs.registerLanguage('javascript', javascript)
-hljs.registerLanguage('js', javascript)
-hljs.registerLanguage('json', json)
-hljs.registerLanguage('markdown', markdownLang)
-hljs.registerLanguage('md', markdownLang)
-hljs.registerLanguage('plaintext', plaintext)
-hljs.registerLanguage('text', plaintext)
-hljs.registerLanguage('powershell', powershell)
-hljs.registerLanguage('pwsh', powershell)
-hljs.registerLanguage('python', python)
-hljs.registerLanguage('py', python)
-hljs.registerLanguage('rust', rust)
-hljs.registerLanguage('sql', sql)
-hljs.registerLanguage('typescript', typescript)
-hljs.registerLanguage('ts', typescript)
-hljs.registerLanguage('xml', xml)
-hljs.registerLanguage('html', xml)
-hljs.registerLanguage('yaml', yaml)
-hljs.registerLanguage('yml', yaml)
+const LANGUAGE_MAP: Array<[string, typeof go]> = [
+  ['bash', bash],
+  ['sh', bash],
+  ['shell', bash],
+  ['css', css],
+  ['diff', diff],
+  ['dockerfile', dockerfile],
+  ['go', go],
+  ['golang', go],
+  ['ini', ini],
+  ['toml', ini],
+  ['javascript', javascript],
+  ['js', javascript],
+  ['json', json],
+  ['markdown', markdownLang],
+  ['md', markdownLang],
+  ['plaintext', plaintext],
+  ['text', plaintext],
+  ['powershell', powershell],
+  ['pwsh', powershell],
+  ['python', python],
+  ['py', python],
+  ['rust', rust],
+  ['sql', sql],
+  ['typescript', typescript],
+  ['ts', typescript],
+  ['xml', xml],
+  ['html', xml],
+  ['yaml', yaml],
+  ['yml', yaml],
+]
+
+for (const [name, grammar] of LANGUAGE_MAP) {
+  hljs.registerLanguage(name, grammar)
+}
 
 export interface MarkdownViewerProps {
   doc: DocMeta
@@ -59,6 +73,7 @@ export interface MarkdownViewerProps {
   error: string | null
   prevDoc: DocMeta | null
   nextDoc: DocMeta | null
+  theme: 'dark' | 'light'
   onSelectDoc: (docPath: string, anchor?: string) => void
   onSelectAnchor: (id: string) => void
 }
@@ -86,6 +101,25 @@ function encodeBase64Utf8(text: string): string {
   return btoa(bin)
 }
 
+function applyDiagramZoom(card: HTMLElement, nextZoom: number) {
+  const clamped = Math.max(60, Math.min(220, nextZoom))
+  card.setAttribute('data-zoom', String(clamped))
+  const zoomLabel = card.querySelector<HTMLElement>('[data-zoom-label="true"]')
+  if (zoomLabel) {
+    zoomLabel.textContent = `${clamped}%`
+  }
+  const svg = card.querySelector<SVGElement>('[data-diagram-canvas="true"] svg')
+  if (svg) {
+    if (clamped === 100) {
+      svg.style.width = ''
+      svg.style.maxWidth = '100%'
+    } else {
+      svg.style.maxWidth = 'none'
+      svg.style.width = `${clamped}%`
+    }
+  }
+}
+
 export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
   doc,
   markdown,
@@ -93,10 +127,16 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
   error,
   prevDoc,
   nextDoc,
+  theme,
   onSelectDoc,
   onSelectAnchor,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null)
+  const [expandedDiagram, setExpandedDiagram] = useState<{
+    title: string
+    svgHtml: string
+  } | null>(null)
+  const [modalZoom, setModalZoom] = useState<number>(100)
 
   const sanitizedHtml = useMemo(() => {
     if (!markdown) return ''
@@ -105,6 +145,7 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
     const renderer = new Marked({
       gfm: true,
       breaks: false,
+      extensions: createKatexExtensions(),
       renderer: {
         heading({ tokens, depth }) {
           const renderedText = this.parser.parseInline(tokens)
@@ -112,22 +153,73 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
           const count = seenIds.get(base) ?? 0
           seenIds.set(base, count + 1)
           const id = count === 0 ? base : `${base}-${count}`
-          return `<h${depth} id="${escapeHtml(id)}">${renderedText}</h${depth}>\n`
+          const anchor =
+            depth >= 2
+              ? `<a class="ac-heading-anchor" href="#${escapeHtml(id)}" aria-label="Jump to section">#</a>`
+              : ''
+          return `<h${depth} id="${escapeHtml(id)}">${renderedText}${anchor}</h${depth}>\n`
+        },
+        blockquote({ tokens }) {
+          const body = this.parser.parse(tokens)
+          const spec = classifyCalloutHtml(body)
+          if (spec) {
+            return (
+              `<div class="ac-callout ac-callout-${spec.kind}">` +
+              `<div class="ac-callout-head"><span class="ac-callout-icon" aria-hidden="true">${spec.icon}</span>` +
+              `<span class="ac-callout-label">${escapeHtml(spec.label)}</span></div>` +
+              `<div class="ac-callout-body">${spec.bodyHtml}</div>` +
+              `</div>\n`
+            )
+          }
+          return `<blockquote class="ac-quote">${body}</blockquote>\n`
         },
         code({ text, lang }) {
           const cleanLang = (lang || '').trim().toLowerCase()
           if (cleanLang === 'mermaid') {
             const payload = encodeBase64Utf8(text)
-            return `<div class="ac-mermaid" data-mermaid="${escapeHtml(payload)}"><pre class="ac-mermaid-fallback"><code>${escapeHtml(text)}</code></pre></div>\n`
+            const info = classifyMermaidDiagram(text)
+            const escaped = escapeHtml(text)
+            return (
+              `<figure class="ac-diagram-card" data-mermaid="${escapeHtml(payload)}" data-diagram-kind="${escapeHtml(info.kindLabel)}" data-zoom="100">` +
+              `<figcaption class="ac-diagram-bar">` +
+              `<div class="ac-diagram-title-wrap">` +
+              `<span class="ac-diagram-dot" aria-hidden="true"></span>` +
+              `<span class="ac-diagram-badge">${escapeHtml(info.kindLabel)}</span>` +
+              `<span class="ac-diagram-subtitle">${escapeHtml(info.subtitle)}</span>` +
+              `</div>` +
+              `<div class="ac-diagram-tools">` +
+              `<button type="button" class="ac-tool-btn" data-diagram-action="zoom-out" title="Zoom out">−</button>` +
+              `<span class="ac-diagram-zoom" data-zoom-label="true">100%</span>` +
+              `<button type="button" class="ac-tool-btn" data-diagram-action="zoom-in" title="Zoom in">+</button>` +
+              `<button type="button" class="ac-tool-btn" data-diagram-action="reset" title="Reset zoom">1:1</button>` +
+              `<button type="button" class="ac-tool-btn" data-diagram-action="source" title="Toggle Mermaid source">{ }</button>` +
+              `<button type="button" class="ac-tool-btn ac-tool-primary" data-diagram-action="expand" title="Inspect fullscreen">⤢ Expand</button>` +
+              `</div>` +
+              `</figcaption>` +
+              `<div class="ac-diagram-stage"><div class="ac-diagram-canvas" data-diagram-canvas="true"><pre class="ac-mermaid-fallback"><code>${escaped}</code></pre></div></div>` +
+              `<pre class="ac-diagram-source" hidden><code>${escaped}</code></pre>` +
+              `</figure>\n`
+            )
           }
-          let highlighted = ''
-          if (cleanLang && hljs.getLanguage(cleanLang)) {
-            highlighted = hljs.highlight(text, { language: cleanLang }).value
-          } else {
-            highlighted = hljs.highlightAuto(text).value
-          }
-          const label = cleanLang || 'text'
-          return `<div class="ac-code-wrap"><div class="ac-code-head"><span class="ac-code-lang">${escapeHtml(label)}</span><button type="button" class="ac-copy-btn" data-copy="true">Copy</button></div><pre><code class="hljs language-${escapeHtml(label)}">${highlighted}</code></pre></div>\n`
+
+          const ascii = isAsciiDiagramBlock(cleanLang, text)
+          const highlighted = ascii
+            ? escapeHtml(text)
+            : cleanLang && hljs.getLanguage(cleanLang)
+              ? hljs.highlight(text, { language: cleanLang }).value
+              : hljs.highlightAuto(text).value
+          const label = ascii ? 'architecture blueprint' : cleanLang || 'text'
+          const wrapClass = ascii ? 'ac-code-wrap ac-code-ascii' : 'ac-code-wrap'
+          return (
+            `<div class="${wrapClass}">` +
+            `<div class="ac-code-head">` +
+            `<div class="ac-code-meta"><span class="ac-code-dots" aria-hidden="true"><span></span><span></span><span></span></span>` +
+            `<span class="ac-code-lang">${escapeHtml(label)}</span></div>` +
+            `<button type="button" class="ac-copy-btn" data-copy="true">Copy</button>` +
+            `</div>` +
+            `<pre><code class="hljs language-${escapeHtml(cleanLang || 'text')}">${highlighted}</code></pre>` +
+            `</div>\n`
+          )
         },
         table(token) {
           const headCells = token.header
@@ -146,8 +238,25 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
 
     const rawHtml = renderer.parse(markdown) as string
     return DOMPurify.sanitize(rawHtml, {
-      ADD_TAGS: ['button'],
-      ADD_ATTR: ['data-mermaid', 'data-copy', 'target', 'rel', 'class', 'id', 'type'],
+      ADD_TAGS: ['button', 'figure', 'figcaption'],
+      ADD_ATTR: [
+        'data-mermaid',
+        'data-copy',
+        'data-diagram-action',
+        'data-diagram-canvas',
+        'data-zoom-label',
+        'data-diagram-kind',
+        'data-zoom',
+        'hidden',
+        'target',
+        'rel',
+        'class',
+        'id',
+        'type',
+        'aria-hidden',
+        'aria-label',
+        'title',
+      ],
     })
   }, [markdown])
 
@@ -156,28 +265,27 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
     if (!el || !sanitizedHtml) return
 
     let cancelled = false
-    const mermaidNodes = Array.from(el.querySelectorAll<HTMLElement>('.ac-mermaid[data-mermaid]'))
-    if (mermaidNodes.length === 0) return
+    const diagramCards = Array.from(el.querySelectorAll<HTMLElement>('.ac-diagram-card[data-mermaid]'))
+    if (diagramCards.length === 0) return
 
     import('mermaid')
       .then(async (mod) => {
         if (cancelled) return
         const mermaid = mod.default
-        mermaid.initialize({
-          startOnLoad: false,
-          theme: 'dark',
-          securityLevel: 'strict',
-        })
-        for (let i = 0; i < mermaidNodes.length; i += 1) {
-          const node = mermaidNodes[i]
-          const encoded = node.getAttribute('data-mermaid')
-          if (!encoded) continue
+        mermaid.initialize(getMermaidConfig(theme))
+        for (let i = 0; i < diagramCards.length; i += 1) {
+          const card = diagramCards[i]
+          const encoded = card.getAttribute('data-mermaid')
+          const canvas = card.querySelector<HTMLElement>('[data-diagram-canvas="true"]')
+          if (!encoded || !canvas) continue
           try {
             const source = decodeBase64Utf8(encoded)
             const id = `ac-mmd-${Date.now()}-${i}`
             const { svg } = await mermaid.render(id, source)
             if (!cancelled) {
-              node.innerHTML = svg
+              canvas.innerHTML = svg
+              const currentZoom = Number(card.getAttribute('data-zoom') || '100')
+              applyDiagramZoom(card, currentZoom)
             }
           } catch {
             // Keep preformatted Mermaid source fallback cleanly on syntax edge cases
@@ -191,20 +299,62 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
     return () => {
       cancelled = true
     }
-  }, [sanitizedHtml])
+  }, [sanitizedHtml, theme])
+
+  useEffect(() => {
+    if (!expandedDiagram) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setExpandedDiagram(null)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [expandedDiagram])
 
   const handleContentClick = (e: React.MouseEvent<HTMLDivElement>) => {
     const target = e.target as HTMLElement
+
     const copyBtn = target.closest('button[data-copy="true"]') as HTMLButtonElement | null
     if (copyBtn) {
       const wrap = copyBtn.closest('.ac-code-wrap')
       const codeEl = wrap?.querySelector('pre code')
       if (codeEl?.textContent && navigator.clipboard?.writeText) {
         navigator.clipboard.writeText(codeEl.textContent)
-        copyBtn.textContent = 'Copied!'
+        copyBtn.textContent = 'Copied ✓'
         setTimeout(() => {
           copyBtn.textContent = 'Copy'
         }, 1600)
+      }
+      return
+    }
+
+    const diagramBtn = target.closest('button[data-diagram-action]') as HTMLButtonElement | null
+    if (diagramBtn) {
+      const action = diagramBtn.getAttribute('data-diagram-action')
+      const card = diagramBtn.closest('.ac-diagram-card') as HTMLElement | null
+      if (!card || !action) return
+      const curZoom = Number(card.getAttribute('data-zoom') || '100')
+
+      if (action === 'zoom-in') {
+        applyDiagramZoom(card, curZoom + 25)
+      } else if (action === 'zoom-out') {
+        applyDiagramZoom(card, curZoom - 25)
+      } else if (action === 'reset') {
+        applyDiagramZoom(card, 100)
+      } else if (action === 'source') {
+        const srcPre = card.querySelector<HTMLElement>('.ac-diagram-source')
+        if (srcPre) {
+          srcPre.hidden = !srcPre.hidden
+          diagramBtn.classList.toggle('active', !srcPre.hidden)
+        }
+      } else if (action === 'expand') {
+        const canvas = card.querySelector<HTMLElement>('[data-diagram-canvas="true"]')
+        const kind = card.getAttribute('data-diagram-kind') || 'DIAGRAM'
+        if (canvas) {
+          setModalZoom(100)
+          setExpandedDiagram({ title: `${doc.title} — ${kind}`, svgHtml: canvas.innerHTML })
+        }
       }
       return
     }
@@ -245,7 +395,7 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
         <span className="ac-crumb-section">{doc.sectionLabel}</span>
         <span aria-hidden="true">/</span>
         <code className="ac-crumb-path">{doc.path}</code>
-        <span className="ac-crumb-meta">{doc.readingMinutes} min read</span>
+        <span className="ac-crumb-pill">⏱ {doc.readingMinutes} min read</span>
       </div>
 
       {loading && (
@@ -268,6 +418,59 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
           onClick={handleContentClick}
           dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
         />
+      )}
+
+      {expandedDiagram && (
+        <div
+          className="ac-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={expandedDiagram.title}
+          onClick={() => setExpandedDiagram(null)}
+        >
+          <div className="ac-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="ac-modal-head">
+              <div>
+                <span className="ac-diagram-badge">FULLSCREEN INSPECTOR</span>
+                <h2 className="ac-modal-title">{expandedDiagram.title}</h2>
+              </div>
+              <div className="ac-diagram-tools">
+                <button
+                  type="button"
+                  className="ac-tool-btn"
+                  onClick={() => setModalZoom((z) => Math.max(60, z - 25))}
+                >
+                  −
+                </button>
+                <span className="ac-diagram-zoom">{modalZoom}%</span>
+                <button
+                  type="button"
+                  className="ac-tool-btn"
+                  onClick={() => setModalZoom((z) => Math.min(240, z + 25))}
+                >
+                  +
+                </button>
+                <button type="button" className="ac-tool-btn" onClick={() => setModalZoom(100)}>
+                  1:1
+                </button>
+                <button
+                  type="button"
+                  className="ac-tool-btn ac-tool-close"
+                  onClick={() => setExpandedDiagram(null)}
+                >
+                  ✕ Close
+                </button>
+              </div>
+            </div>
+            <div className="ac-modal-stage">
+              <div
+                className="ac-modal-canvas"
+                style={{ width: `${modalZoom}%` }}
+                dangerouslySetInnerHTML={{ __html: expandedDiagram.svgHtml }}
+              />
+            </div>
+          </div>
+        </div>
       )}
 
       <nav className="ac-pager" aria-label="Chapter Navigation">

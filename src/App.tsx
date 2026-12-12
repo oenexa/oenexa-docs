@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
-import { Header } from './components/Header'
+import { Header, type AcademyTheme, type ReaderScale } from './components/Header'
 import { Sidebar } from './components/Sidebar'
 import { HomeLanding } from './components/HomeLanding'
 import { MarkdownViewer } from './components/MarkdownViewer'
@@ -20,6 +20,28 @@ export function parseInitialDocParam(search: string, pathname: string): string |
   return null
 }
 
+function getStoredTheme(): AcademyTheme {
+  if (typeof window === 'undefined') return 'dark'
+  try {
+    const saved = window.localStorage.getItem('oenexa_academy_theme')
+    if (saved === 'light' || saved === 'dark') return saved
+  } catch {
+    // Ignore storage restriction errors in sandboxed frames
+  }
+  return 'dark'
+}
+
+function getStoredScale(): ReaderScale {
+  if (typeof window === 'undefined') return 'md'
+  try {
+    const saved = window.localStorage.getItem('oenexa_academy_scale')
+    if (saved === 'sm' || saved === 'md' || saved === 'lg') return saved
+  } catch {
+    // Ignore storage restriction errors in sandboxed frames
+  }
+  return 'md'
+}
+
 export const App: React.FC = () => {
   const [index, setIndex] = useState<DocsIndex | null>(null)
   const [indexError, setIndexError] = useState<string | null>(null)
@@ -33,8 +55,29 @@ export const App: React.FC = () => {
   const [docError, setDocError] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState<string>('')
   const [mobileNavOpen, setMobileNavOpen] = useState<boolean>(false)
+  const [theme, setTheme] = useState<AcademyTheme>(getStoredTheme)
+  const [scale, setScale] = useState<ReaderScale>(getStoredScale)
+  const [readProgress, setReadProgress] = useState<number>(0)
 
   const searchInputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme)
+    try {
+      window.localStorage.setItem('oenexa_academy_theme', theme)
+    } catch {
+      // Ignore storage restriction errors
+    }
+  }, [theme])
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-scale', scale)
+    try {
+      window.localStorage.setItem('oenexa_academy_scale', scale)
+    } catch {
+      // Ignore storage restriction errors
+    }
+  }, [scale])
 
   useEffect(() => {
     fetch('/docs-index.json')
@@ -73,6 +116,25 @@ export const App: React.FC = () => {
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
   }, [])
+
+  useEffect(() => {
+    const updateProgress = () => {
+      if (!activeDocPath) {
+        setReadProgress(0)
+        return
+      }
+      const scrollTop = window.scrollY || document.documentElement.scrollTop
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight
+      if (maxScroll <= 0) {
+        setReadProgress(100)
+        return
+      }
+      setReadProgress(Math.min(100, Math.max(0, Math.round((scrollTop / maxScroll) * 100))))
+    }
+    updateProgress()
+    window.addEventListener('scroll', updateProgress, { passive: true })
+    return () => window.removeEventListener('scroll', updateProgress)
+  }, [activeDocPath, markdown])
 
   const scrollToAnchor = useCallback((id: string) => {
     const cleanId = decodeURIComponent(id).replace(/^#/, '')
@@ -180,8 +242,20 @@ export const App: React.FC = () => {
       ? index.docs[activeDocIndex + 1]
       : null
 
+  const cycleScale = () => {
+    setScale((prev) => (prev === 'sm' ? 'md' : prev === 'md' ? 'lg' : 'sm'))
+  }
+
   return (
     <div className="ac-shell">
+      {activeDoc && (
+        <div
+          className="ac-read-progress"
+          style={{ width: `${readProgress}%` }}
+          aria-hidden="true"
+        />
+      )}
+
       <Header
         totalDocs={index?.totalDocs ?? 0}
         searchQuery={searchQuery}
@@ -192,6 +266,10 @@ export const App: React.FC = () => {
         onOpenHome={openHome}
         mobileNavOpen={mobileNavOpen}
         onToggleMobileNav={() => setMobileNavOpen((prev) => !prev)}
+        theme={theme}
+        onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+        scale={scale}
+        onCycleScale={cycleScale}
       />
 
       <div className="ac-layout">
@@ -225,6 +303,7 @@ export const App: React.FC = () => {
                 error={docError}
                 prevDoc={prevDoc}
                 nextDoc={nextDoc}
+                theme={theme}
                 onSelectDoc={selectDoc}
                 onSelectAnchor={scrollToAnchor}
               />
@@ -245,10 +324,9 @@ export const App: React.FC = () => {
 
       <footer className="ac-footer">
         <span>OENEXA Academy • academy.oenexa.com • ONXC Post-Quantum Layer-1 Knowledge Hub</span>
-        <span>All {index?.totalDocs ?? 0} Markdown Guides &amp; Interactive Visual Studio</span>
+        <span>All {index?.totalDocs ?? 0} Node, Coin &amp; Blockchain Docs • Visual Learning Studio</span>
       </footer>
     </div>
   )
 }
-
 export default App

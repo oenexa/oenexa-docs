@@ -99,4 +99,76 @@ describe('OENEXA Academy Portal Suite', () => {
     })
     expect(fetchSpy).toHaveBeenCalled()
   })
+
+  it('renders KaTeX equations, semantic callouts, Mermaid diagram studio frame, atlas, and theme controls', async () => {
+    const realIndex = collectDocsIndex(path.resolve(process.cwd()))
+    const richMarkdown = [
+      '# Chapter 8: BFT Consensus & Tokenomics',
+      '',
+      '> **Learning Objectives**',
+      '> - Verify quorum $Q = \\lfloor 2N/3 \\rfloor + 1$',
+      '',
+      '$$\\text{MaxSupply} = 100,000,000 \\times 10^9 = 10^{17}\\text{ nano-ONXC}$$',
+      '',
+      'Legacy chains often charge $5 or $20 per swap.',
+      '',
+      '```mermaid',
+      'flowchart LR',
+      '  Propose --> Commit',
+      '```',
+      '',
+      '```text',
+      '+-------------------+',
+      '| BLOCK HEADER      |',
+      '+-------------------+',
+      '```',
+    ].join('\n')
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input)
+      if (url === '/docs-index.json') {
+        return { ok: true, json: async () => realIndex } as Response
+      }
+      if (url.startsWith('/raw/')) {
+        return { ok: true, text: async () => richMarkdown } as Response
+      }
+      return { ok: false, status: 404, text: async () => 'Not found' } as Response
+    })
+
+    window.history.pushState({}, '', '/')
+    render(<App />)
+
+    await waitFor(() => {
+      expect(screen.getByText(/How ONX Chain & oenexa-node Work End-to-End/i)).toBeInTheDocument()
+    })
+
+    // Interact with Architecture Atlas stage 03
+    fireEvent.click(screen.getByRole('tab', { name: /03.*BFT Instant Finality/i }))
+    expect(screen.getByText(/Read Ch\. 8: BFT Finality/i)).toBeInTheDocument()
+
+    // Toggle theme dark -> light
+    const themeBtn = screen.getByRole('button', { name: /Switch to light theme/i })
+    fireEvent.click(themeBtn)
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light')
+
+    // Open doc from Architecture Atlas
+    fireEvent.click(screen.getByText(/Read Ch\. 8: BFT Finality/i))
+
+    await waitFor(() => {
+      expect(screen.getByText('Chapter 8: BFT Consensus & Tokenomics')).toBeInTheDocument()
+    })
+
+    // Verify KaTeX rendered without swallowing plain currency
+    expect(document.querySelectorAll('.katex').length).toBeGreaterThanOrEqual(2)
+    expect(screen.getByText(/Legacy chains often charge \$5 or \$20 per swap\./i)).toBeInTheDocument()
+
+    // Verify semantic callout, ASCII diagram wrap, and Mermaid studio toolbar
+    expect(document.querySelector('.ac-callout-objectives')).not.toBeNull()
+    expect(document.querySelector('.ac-code-ascii')).not.toBeNull()
+    expect(screen.getByText('FLOWCHART')).toBeInTheDocument()
+
+    const zoomInBtn = screen.getByTitle('Zoom in')
+    fireEvent.click(zoomInBtn)
+    expect(screen.getByText('125%')).toBeInTheDocument()
+  })
 })

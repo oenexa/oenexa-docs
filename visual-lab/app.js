@@ -3,10 +3,27 @@
 
   const { sha3_256Hex } = window.OenexaSHA3;
 
-  // Helpers
+  // Helpers & Theme Sync
   const $ = (id) => document.getElementById(id);
   const shortHex = (h, n = 10) => (h.length > n * 2 ? h.slice(0, n) + "..." + h.slice(-n) : h);
   const fmtInt = (n) => Number(n).toLocaleString("en-US");
+
+  const themeBtn = $("btn-vl-theme");
+  function syncThemeLabel(mode) {
+    if (themeBtn) themeBtn.textContent = mode === "light" ? "🌙 Dark Mode" : "☀️ Daylight";
+  }
+  syncThemeLabel(document.documentElement.getAttribute("data-theme") || "dark");
+  if (themeBtn) {
+    themeBtn.addEventListener("click", () => {
+      const cur = document.documentElement.getAttribute("data-theme") || "dark";
+      const next = cur === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      try {
+        localStorage.setItem("oenexa_academy_theme", next);
+      } catch {}
+      syncThemeLabel(next);
+    });
+  }
 
   // ── TAB NAVIGATION & DEEP LINKS ───────────────────────────────────────────
   const tabButtons = document.querySelectorAll("#nav-tabs .tab-btn");
@@ -199,12 +216,12 @@
 
     svg.innerHTML = `
       <line x1="${pad}" y1="${capY}" x2="${W - pad}" y2="${capY}" stroke="#ef4444" stroke-dasharray="5,5" />
-      <text x="${pad + 4}" y="${capY - 6}" fill="#fca5a5" font-size="11" font-family="monospace">100,000,000 ONXC Hard Cap (Asymptote)</text>
-      <line x1="${pad}" y1="${H - pad}" x2="${W - pad}" y2="${H - pad}" stroke="#334155" />
-      <polyline fill="none" stroke="#22c55e" stroke-width="3" points="${pts.join(" ")}" />
-      <circle cx="${cx}" cy="${cy}" r="6" fill="#38bdf8" stroke="#fff" stroke-width="2" />
-      <text x="${pad}" y="${H - 10}" fill="#9fb0d4" font-size="11" font-family="monospace">Height 0 (10M Genesis)</text>
-      <text x="${W - 140}" y="${H - 10}" fill="#9fb0d4" font-size="11" font-family="monospace">Height 8,000,000</text>
+      <text x="${pad + 4}" y="${capY - 6}" fill="#ef4444" font-size="11" font-family="monospace">100,000,000 ONXC Hard Cap (Asymptote)</text>
+      <line x1="${pad}" y1="${H - pad}" x2="${W - pad}" y2="${H - pad}" stroke="var(--svg-grid)" />
+      <polyline fill="none" stroke="var(--ok)" stroke-width="3" points="${pts.join(" ")}" />
+      <circle cx="${cx}" cy="${cy}" r="6" fill="var(--accent)" stroke="#fff" stroke-width="2" />
+      <text x="${pad}" y="${H - 10}" fill="var(--svg-muted)" font-size="11" font-family="monospace">Height 0 (10M Genesis)</text>
+      <text x="${W - 140}" y="${H - 10}" fill="var(--svg-muted)" font-size="11" font-family="monospace">Height 8,000,000</text>
     `;
 
     // Staking APY update
@@ -398,40 +415,40 @@
     };
 
     $("smt-svg").innerHTML = `
-      <line x1="320" y1="54" x2="170" y2="132" stroke="#475569" stroke-width="2" />
-      <line x1="320" y1="54" x2="470" y2="132" stroke="#475569" stroke-width="2" />
-      <line x1="170" y1="168" x2="90" y2="242" stroke="#475569" stroke-width="2" />
-      <line x1="170" y1="168" x2="250" y2="242" stroke="#475569" stroke-width="2" />
-      <line x1="470" y1="168" x2="390" y2="242" stroke="#475569" stroke-width="2" />
-      <line x1="470" y1="168" x2="550" y2="242" stroke="#475569" stroke-width="2" />
+      <line x1="320" y1="54" x2="170" y2="132" stroke="var(--svg-grid)" stroke-width="2" />
+      <line x1="320" y1="54" x2="470" y2="132" stroke="var(--svg-grid)" stroke-width="2" />
+      <line x1="170" y1="168" x2="90" y2="242" stroke="var(--svg-grid)" stroke-width="2" />
+      <line x1="170" y1="168" x2="250" y2="242" stroke="var(--svg-grid)" stroke-width="2" />
+      <line x1="470" y1="168" x2="390" y2="242" stroke="var(--svg-grid)" stroke-width="2" />
+      <line x1="470" y1="168" x2="550" y2="242" stroke="var(--svg-grid)" stroke-width="2" />
 
-      <rect x="230" y="14" width="180" height="44" rx="8" fill="#18233d" stroke="${colorOf("root")}" stroke-width="2.5"/>
-      <text x="320" y="33" text-anchor="middle" fill="#eef3ff" font-size="12" font-weight="bold">StateRoot</text>
-      <text x="320" y="49" text-anchor="middle" fill="#38bdf8" font-size="11" font-family="monospace">${root}</text>
+      <rect x="230" y="14" width="180" height="44" rx="8" fill="var(--svg-node)" stroke="${colorOf("root")}" stroke-width="2.5"/>
+      <text x="320" y="33" text-anchor="middle" fill="var(--svg-text)" font-size="12" font-weight="bold">StateRoot</text>
+      <text x="320" y="49" text-anchor="middle" fill="var(--accent)" font-size="11" font-family="monospace">${root}</text>
 
-      <rect x="90" y="128" width="160" height="42" rx="8" fill="#18233d" stroke="${colorOf("br0")}" stroke-width="2.5"/>
-      <text x="170" y="146" text-anchor="middle" fill="#eef3ff" font-size="11">Branch 0 (bit 0)</text>
-      <text x="170" y="161" text-anchor="middle" fill="#cbd5e1" font-size="11" font-family="monospace">${br0}</text>
+      <rect x="90" y="128" width="160" height="42" rx="8" fill="var(--svg-node)" stroke="${colorOf("br0")}" stroke-width="2.5"/>
+      <text x="170" y="146" text-anchor="middle" fill="var(--svg-text)" font-size="11">Branch 0 (bit 0)</text>
+      <text x="170" y="161" text-anchor="middle" fill="var(--svg-sub)" font-size="11" font-family="monospace">${br0}</text>
 
-      <rect x="390" y="128" width="160" height="42" rx="8" fill="#18233d" stroke="${colorOf("br1")}" stroke-width="2.5"/>
-      <text x="470" y="146" text-anchor="middle" fill="#eef3ff" font-size="11">Branch 1 (bit 1)</text>
-      <text x="470" y="161" text-anchor="middle" fill="#cbd5e1" font-size="11" font-family="monospace">${br1}</text>
+      <rect x="390" y="128" width="160" height="42" rx="8" fill="var(--svg-node)" stroke="${colorOf("br1")}" stroke-width="2.5"/>
+      <text x="470" y="146" text-anchor="middle" fill="var(--svg-text)" font-size="11">Branch 1 (bit 1)</text>
+      <text x="470" y="161" text-anchor="middle" fill="var(--svg-sub)" font-size="11" font-family="monospace">${br1}</text>
 
-      <rect x="22" y="242" width="136" height="50" rx="8" fill="#18233d" stroke="${colorOf("A")}" stroke-width="2.5"/>
-      <text x="90" y="261" text-anchor="middle" fill="#eef3ff" font-size="11">Alice (${a})</text>
-      <text x="90" y="279" text-anchor="middle" fill="#9fb0d4" font-size="10" font-family="monospace">${lA}</text>
+      <rect x="22" y="242" width="136" height="50" rx="8" fill="var(--svg-node)" stroke="${colorOf("A")}" stroke-width="2.5"/>
+      <text x="90" y="261" text-anchor="middle" fill="var(--svg-text)" font-size="11">Alice (${a})</text>
+      <text x="90" y="279" text-anchor="middle" fill="var(--svg-muted)" font-size="10" font-family="monospace">${lA}</text>
 
-      <rect x="182" y="242" width="136" height="50" rx="8" fill="#18233d" stroke="${colorOf("B")}" stroke-width="2.5"/>
-      <text x="250" y="261" text-anchor="middle" fill="#eef3ff" font-size="11">Bob (${b})</text>
-      <text x="250" y="279" text-anchor="middle" fill="#9fb0d4" font-size="10" font-family="monospace">${lB}</text>
+      <rect x="182" y="242" width="136" height="50" rx="8" fill="var(--svg-node)" stroke="${colorOf("B")}" stroke-width="2.5"/>
+      <text x="250" y="261" text-anchor="middle" fill="var(--svg-text)" font-size="11">Bob (${b})</text>
+      <text x="250" y="279" text-anchor="middle" fill="var(--svg-muted)" font-size="10" font-family="monospace">${lB}</text>
 
-      <rect x="322" y="242" width="136" height="50" rx="8" fill="#18233d" stroke="${colorOf("C")}" stroke-width="2.5"/>
-      <text x="390" y="261" text-anchor="middle" fill="#eef3ff" font-size="11">Carol (${c})</text>
-      <text x="390" y="279" text-anchor="middle" fill="#9fb0d4" font-size="10" font-family="monospace">${lC}</text>
+      <rect x="322" y="242" width="136" height="50" rx="8" fill="var(--svg-node)" stroke="${colorOf("C")}" stroke-width="2.5"/>
+      <text x="390" y="261" text-anchor="middle" fill="var(--svg-text)" font-size="11">Carol (${c})</text>
+      <text x="390" y="279" text-anchor="middle" fill="var(--svg-muted)" font-size="10" font-family="monospace">${lC}</text>
 
-      <rect x="482" y="242" width="136" height="50" rx="8" fill="#18233d" stroke="${colorOf("D")}" stroke-width="2.5"/>
-      <text x="550" y="261" text-anchor="middle" fill="#eef3ff" font-size="11">${d === 0 ? "Dave (Empty)" : "Dave (" + d + ")"}</text>
-      <text x="550" y="279" text-anchor="middle" fill="#9fb0d4" font-size="10" font-family="monospace">${lD.slice(0, 14)}</text>
+      <rect x="482" y="242" width="136" height="50" rx="8" fill="var(--svg-node)" stroke="${colorOf("D")}" stroke-width="2.5"/>
+      <text x="550" y="261" text-anchor="middle" fill="var(--svg-text)" font-size="11">${d === 0 ? "Dave (Empty)" : "Dave (" + d + ")"}</text>
+      <text x="550" y="279" text-anchor="middle" fill="var(--svg-muted)" font-size="10" font-family="monospace">${lD.slice(0, 14)}</text>
     `;
 
     if (t === "alice") {
@@ -722,10 +739,10 @@
     const cx = pad + ((Math.min(26000, Math.max(4000, ammX)) - 3000) / 24000) * (W - pad * 2);
     const cy = H - pad - Math.min(1, ammY / 55000) * (H - pad * 2);
     svg.innerHTML = `
-      <polyline fill="none" stroke="#818cf8" stroke-width="2.5" points="${pts.join(" ")}" />
-      <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="5" fill="#22c55e" stroke="#fff" stroke-width="1.5" />
-      <text x="${pad}" y="${H - 6}" fill="#9fb0d4" font-size="10" font-family="monospace">x (ONXC) -></text>
-      <text x="${pad}" y="14" fill="#9fb0d4" font-size="10" font-family="monospace">y (USDC) | Pool point moves along x*y=k</text>
+      <polyline fill="none" stroke="var(--accent-2)" stroke-width="2.5" points="${pts.join(" ")}" />
+      <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="5" fill="var(--ok)" stroke="#fff" stroke-width="1.5" />
+      <text x="${pad}" y="${H - 6}" fill="var(--svg-muted)" font-size="10" font-family="monospace">x (ONXC) -></text>
+      <text x="${pad}" y="14" fill="var(--svg-muted)" font-size="10" font-family="monospace">y (USDC) | Pool point moves along x*y=k</text>
     `;
   }
   $("amm-dx").addEventListener("input", renderAMM);

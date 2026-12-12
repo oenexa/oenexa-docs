@@ -15,6 +15,7 @@ export default defineConfig({
         manualChunks: {
           react: ['react', 'react-dom'],
           markdown: ['marked', 'dompurify', 'highlight.js/lib/core'],
+          katex: ['katex'],
         },
       },
     },

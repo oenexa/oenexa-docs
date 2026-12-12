@@ -1,6 +1,9 @@
 import React from 'react'
 import type { DocMeta } from '../utils/docPaths'
 
+export type AcademyTheme = 'dark' | 'light'
+export type ReaderScale = 'sm' | 'md' | 'lg'
+
 export interface HeaderProps {
   totalDocs: number
   searchQuery: string
@@ -11,6 +14,16 @@ export interface HeaderProps {
   onOpenHome: () => void
   mobileNavOpen: boolean
   onToggleMobileNav: () => void
+  theme: AcademyTheme
+  onToggleTheme: () => void
+  scale: ReaderScale
+  onCycleScale: () => void
+}
+
+const SCALE_LABELS: Record<ReaderScale, string> = {
+  sm: 'A−',
+  md: 'A',
+  lg: 'A+',
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -23,6 +36,10 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenHome,
   mobileNavOpen,
   onToggleMobileNav,
+  theme,
+  onToggleTheme,
+  scale,
+  onCycleScale,
 }) => {
   const showDropdown = searchQuery.trim().length > 0
 
@@ -40,7 +57,9 @@ export const Header: React.FC<HeaderProps> = ({
         </button>
 
         <button type="button" className="ac-brand" onClick={onOpenHome}>
-          <span className="ac-brand-mark" aria-hidden="true">📘</span>
+          <span className="ac-brand-mark" aria-hidden="true">
+            📘
+          </span>
           <span className="ac-brand-copy">
             <span className="ac-brand-title">OENEXA ACADEMY</span>
             <span className="ac-brand-sub">{totalDocs} Docs • Visual Learning Studio</span>
@@ -50,7 +69,9 @@ export const Header: React.FC<HeaderProps> = ({
 
       <div className="ac-search-wrap">
         <div className="ac-search-box">
-          <span className="ac-search-icon" aria-hidden="true">🔍</span>
+          <span className="ac-search-icon" aria-hidden="true">
+            🔍
+          </span>
           <input
             ref={searchInputRef}
             type="search"
@@ -100,7 +121,28 @@ export const Header: React.FC<HeaderProps> = ({
         )}
       </div>
 
-      <nav className="ac-header-actions" aria-label="External links">
+      <nav className="ac-header-actions" aria-label="Display and external links">
+        <div className="ac-pref-group">
+          <button
+            type="button"
+            className="ac-icon-btn"
+            onClick={onCycleScale}
+            title={`Reading text size (${scale.toUpperCase()}). Click to cycle.`}
+            aria-label={`Change reading font size (current ${scale})`}
+          >
+            {SCALE_LABELS[scale]}
+          </button>
+          <button
+            type="button"
+            className="ac-icon-btn"
+            onClick={onToggleTheme}
+            title={theme === 'dark' ? 'Switch to Daylight Reading Mode' : 'Switch to Midnight Glass Mode'}
+            aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+          >
+            {theme === 'dark' ? '☀️' : '🌙'}
+          </button>
+        </div>
+
         <a href="/visual-lab/index.html" className="ac-action-btn primary">
           🧪 Visual Lab
         </a>

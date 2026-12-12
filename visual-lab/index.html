@@ -1,10 +1,22 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OENEXA &amp; ONXC Visual Learning Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap"
+    rel="stylesheet"
+  />
   <link rel="stylesheet" href="styles.css" />
+  <script>
+    try {
+      var t = localStorage.getItem('oenexa_academy_theme');
+      if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+    } catch (e) {}
+  </script>
   <script defer src="sha3.js"></script>
   <script defer src="app.js"></script>
 </head>
@@ -12,8 +24,12 @@
   <header>
     <div class="header-inner">
       <div class="brand">
+        <div class="brand-top">
+          <a href="/" class="back-link">&larr; Academy Docs</a>
+          <button type="button" class="theme-pill" id="btn-vl-theme" title="Toggle Dark/Light Mode">☀️ Daylight</button>
+        </div>
         <h1>OENEXA &amp; ONXC — Visual Learning Studio</h1>
-        <p>Interactive beginner sandbox running genuine FIPS 202 <code>SHA-3-256</code> &amp; exact <code>oenexa-node</code> rules</p>
+        <p>Interactive sandbox running genuine FIPS 202 <code>SHA-3-256</code> &amp; exact <code>oenexa-node</code> rules</p>
       </div>
       <nav class="pill-bar" id="nav-tabs" aria-label="Learning Modules">
         <button class="tab-btn active" data-tab="blockchain">1. Blockchain &amp; Hash</button>
@@ -110,7 +126,7 @@
     <!-- 2. ONXC TOKENOMICS -->
     <section class="panel" id="tab-tokenomics">
       <div class="callout">
-        <strong>Beginner Rule:</strong> All balances in OENEXA are stored as exact <code>uint64</code> integers in <code>nano-ONXC</code> ($1\text{ ONXC} = 10^9\text{ nano-ONXC}$). Block rewards start at <code>45 ONXC</code> and halve every <code>1,000,000</code> blocks, mathematically capping total supply at <code>100,000,000 ONXC</code> forever.
+        <strong>Beginner Rule:</strong> All balances in OENEXA are stored as exact <code>uint64</code> integers in <code>nano-ONXC</code> (<code>1 ONXC = 10<sup>9</sup> nano-ONXC</code>). Block rewards start at <code>45 ONXC</code> and halve every <code>1,000,000</code> blocks, mathematically capping total supply at <code>100,000,000 ONXC</code> forever.
       </div>
 
       <div class="card">
@@ -311,7 +327,7 @@
     <!-- 5. BFT CONSENSUS & STAKING -->
     <section class="panel" id="tab-bft">
       <div class="callout">
-        <strong>Beginner Rule:</strong> OENEXA BFT finalizes a block in ~2 seconds when strictly more than two-thirds ($Q = \lfloor 2N/3 \rfloor + 1$) of validator voting power signs <code>Prevote</code> and <code>Precommit</code>. Double-signing automatically triggers <strong>10% Equivocation Slashing</strong>!
+        <strong>Beginner Rule:</strong> OENEXA BFT finalizes a block in ~2 seconds when strictly more than two-thirds (<code>Q = &lfloor;2N / 3&rfloor; + 1</code>) of validator voting power signs <code>Prevote</code> and <code>Precommit</code>. Double-signing automatically triggers <strong>10% Equivocation Slashing</strong>!
       </div>
 
       <div class="card">
