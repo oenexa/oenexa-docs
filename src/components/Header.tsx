@@ -153,7 +153,7 @@ export const Header: React.FC<HeaderProps> = ({
           🧪 Visual Lab
         </a>
         <a
-          href="https://explorer.oenexa.com/"
+          href="https://oenexa.com/"
           target="_blank"
           rel="noopener noreferrer"
           className="ac-action-btn secondary"

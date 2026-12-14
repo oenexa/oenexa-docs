@@ -65,9 +65,9 @@ describe('OENEXA Academy Portal Suite', () => {
       url: '/visual-lab/index.html#blockchain',
     })
 
-    expect(resolveDocLink('README.md', 'https://explorer.oenexa.com/')).toEqual({
+    expect(resolveDocLink('README.md', 'https://oenexa.com/')).toEqual({
       kind: 'external',
-      href: 'https://explorer.oenexa.com/',
+      href: 'https://oenexa.com/',
     })
 
     expect(parseInitialDocParam('?doc=api/JSON_RPC_REFERENCE.md', '/')).toBe(

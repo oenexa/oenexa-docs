@@ -5,6 +5,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Changed
+- Updated the `Live Explorer` header link (`src/components/Header.tsx`) and navigation test suite (`src/test/academy.test.tsx`) from `https://explorer.oenexa.com/` to canonical `https://oenexa.com/`.
+
 ### Added
 - **Mathematical Foundations Deep-Dive Guide (`02-cryptography/00_mathematical_foundations_deep_dive.md`, 70 total docs)** + **`MathDeepDiveLab` Interactive Workbench**: Explains step-by-step mathematical & algorithmic internals with worked concrete numbers instead of surface jargon—Modular Polynomial Rings ($R_q$), `ML-DSA-65` (`M-LWE`/`M-SIS` + Rejection Sampling aborts + Verifier Cancellation Proof), `NTT` `~77 µs` Butterfly acceleration (`65,536 -> 2,048`), `ML-KEM-768` noise cancellation, Shor's QFT vs Grover's $\sqrt{N}$, Keccak `χ` non-linear `(¬b) ∧ c` one-way gate, $\text{GF}(2^{128})$ GHASH, geometric supply cap, EIP-1559 exponential fee stability, Pigeonhole BFT $S_1 \cap S_2$ overlap, AMM hyperbolic slippage, and Sparse Merkle `2^256` proofs.
 - **Numbered Equation Plates & Proof Callouts**: Upgraded KaTeX display math into `.ac-math-block` numbered engineering equation plates (`EQUATION #N` + one-click `Copy LaTeX`) and added `.ac-callout-proof` styling for inline proofs and algebraic intuitions.
