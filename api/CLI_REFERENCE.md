@@ -65,8 +65,9 @@ oenexa-node --config configs/mainnet.toml start --rpc-listen 0.0.0.0:8545 --metr
 |:--|:--|:--|
 | `new` | root `--datadir`, `--password` | Create a new ML-DSA-65 wallet and encrypted keystore; refuses to overwrite an existing keystore |
 | `show` | root `--datadir` | Print address stored in the configured keystore |
-| `shield` | `--amount` (nano-ONXC), `--zaddr`, `--nonce` | Deposit transparent ONXC into the shielded pool; `--zaddr` is the recipient ML-KEM-768 public key |
-| `unshield` | `--amount`, `--to`, `--nullifier`, `--nonce` | Withdraw shielded ONXC to a transparent address; nullifier is derived if omitted |
+| `shield` | `--amount` (nano-ONXC), `--zaddr`, `--nonce`, `--zk-dir`, `--zk-sha3`, `--rho`, `--rcm` | Deposit transparent ONXC into the shielded pool; attaches Groth16 `ONXZK1` proof when `--zk-dir` is supplied |
+| `unshield` | `--amount`, `--to`, `--nullifier`, `--nonce`, `--zk-dir`, `--zk-sha3`, `--rho`, `--rcm`, `--leaf-index` | Withdraw shielded ONXC to a transparent address; auto-fetches Merkle witness via `onxc_getShieldedWitness` if omitted |
+| `shielded-transfer` | `--amount`, `--recipient-owner`, `--nonce`, `--zk-dir`, `--zk-sha3`, `--rho`, `--rcm`, `--leaf-index` | Privately transfer a shielded note (`TxShieldedTransfer`) using a Groth16 ZK proof |
 | `export-viewing-key` | root `--datadir`, `--password` | Print the deterministic viewing key for selective disclosure |
 | `kem-pubkey` | root `--password` | Print the deterministic ML-KEM-768 receiving public key |
 
@@ -95,6 +96,7 @@ Offline database maintenance. Run these while the node is stopped.
 | `restore` | `--from <dir>` | Verify checksums and restore |
 | `verify` | — | Verify block hashes, linkage, and tip state root |
 | `reindex` | — | Migrate schema and rebuild height/tx/receipt indexes |
+| `prune` | `--retain` (default `10000`) | Prune historical blocks older than `--retain` blocks behind tip (preserves genesis) |
 
 ### `oenexa-node tx send`
 
@@ -116,6 +118,36 @@ oenexa-node tx send --to 0x...address... --amount 1000000000 [--nonce N]
 | `block` | `--height` (required) | `onxc_blockByHeight` |
 | `fee` | — | `onxc_feeEstimate` |
 | `turnstile` | — | `onxc_getTurnstileStatus` |
+
+### `oenexa-node zk`
+
+Zero-knowledge Groth16 BN254 key management, R1CS audit diagnostics, and multi-party trusted setup (`internal/zk`):
+
+| Command | Flags | Purpose |
+|:--|:--|:--|
+| `verify-keys` | `--dir`, `[--sha3]` | Load `shield.vk`, `unshield.vk`, `transfer.vk` with subgroup checks and print/verify bundle SHA-3-256 |
+| `setup-dev` | `--out`, `[--include-rollup]` | Generate non-production development `.pk`/`.vk` keys |
+| `audit` | `[--json]`, `[--out]` | Compile all 4 R1CS circuits (`shield`, `unshield`, `transfer`, `rollup_tx`), run soundness probes, and print dossier |
+| `mpc init-phase1` | `--domain-n`, `--out` | Initialize empty Phase 1 Powers-of-Tau transcript (`N >= maxConstraints`) |
+| `mpc contribute-phase1` | `--in`, `--out` | Mix CSPRNG entropy into a Phase 1 transcript |
+| `mpc finalize-phase1` | `--domain-n`, `--beacon-hex`, `--contrib`, `--out`, `[--summary]` | Verify Phase 1 pairing chain, apply public beacon, and write `SrsCommons` |
+| `mpc init-phase2` | `--circuit`, `--commons`, `--out` | Specialize Phase 2 transcript for `shield`, `unshield`, `transfer`, or `rollup_tx` |
+| `mpc contribute-phase2` | `--in`, `--out` | Contribute delta/sigma entropy to a Phase 2 transcript |
+| `mpc finalize-phase2` | `--circuit`, `--commons`, `--beacon-hex`, `--contrib`, `--out-dir`, `[--summary]` | Verify Phase 2 chain and emit `<circuit>.pk` + `<circuit>.vk` |
+| `build-manifest` | `--chain-id`, `--network`, `--phase1`, `--phase2`, `--key-dir`, `--out` | Assemble `ceremony_manifest.json` (`ONX-ZK-CEREMONY-V1`) |
+| `attest-audit` | `--manifest`, `--auditor`, `--report-sha3`, `--pubkey-hex`, `--privkey-file` | Attach ML-DSA-65 external audit signature (`OENEXA-ZK-AUDIT-V1:`) |
+| `verify-ceremony` | `--dir`, `[--manifest]`, `[--sha3]`, `[--audit-pubkeys]`, `[--require-audit]`, `[--verify-rollup]` | Validate R1CS digests, MPC summaries, `.vk` hashes, and external audit attestations |
+
+### `oenexa-node release`
+
+Reproducible artifact checksum and detached ML-DSA-65 release signature tooling (`internal/upgrade`):
+
+| Command | Flags | Purpose |
+|:--|:--|:--|
+| `checksum` | `--file`, `[--out]`, `[--write]` | Compute SHA-3-256 digest and optionally write `<file>.sha3sum` |
+| `sign` | `--file`, `[--out]`, `[--write-sha3]` | Sign release binary using encrypted ML-DSA-65 maintainer keystore (`<file>.sig`) |
+| `verify` | `--file`, `[--sha3]`, `[--sig]`, `[--pubkey]` | Verify SHA-3-256 digest and ML-DSA-65 signature (or `upgrade.trusted_release_pubkeys`) |
+| `pubkey` | root `--datadir`, `--keystore` | Print the ML-DSA-65 maintainer public key hex |
 
 ### `oenexa-node version`
 
@@ -142,6 +174,8 @@ A small wallet utility for key management, balance checks, and transfers.
 | `recover --phrase K [--passphrase P] [--keystore P --password PW]` | Recover a wallet from a backup phrase and optionally save it to a keystore. |
 | `balance <address> [--rpc URL] [--rpc-token TOK]` | Query `onxc_getBalance`. |
 | `info [--rpc URL] [--rpc-token TOK]` | Query `onxc_chainInfo`. |
+| `security [--rpc URL] [--rpc-token TOK]` | Query `onxc_getQuantumSecurityReport` for PQC & shielded-pool posture. |
+| `witness <idx\|cmHex> [--rpc URL] [--rpc-token TOK]` | Query `onxc_getShieldedWitness` for note Merkle path (`0`..`31`). |
 | `transfer --keystore P --to ADDR --amount ONXC [--rpc URL] [--rpc-token TOK]` | Fetch nonce and gas price, sign locally, and broadcast. |
 | `transfer <privKeyHex> <to> <amount> [--rpc URL]` | Legacy raw-key form. Prints a warning because the key is visible in process listings. |
 

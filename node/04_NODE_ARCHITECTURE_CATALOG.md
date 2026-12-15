@@ -22,7 +22,7 @@ Source anchors are repository-relative paths and line numbers from the inspected
 | Question | Answer | Status | Evidence |
 |---|---|---|---|
 | Go module | `github.com/oenexa/oenexa` | Implemented | `go.mod:1` |
-| Go toolchain directive | `go 1.26.2` | Implemented | `go.mod:3` |
+| Go toolchain directive | `go 1.27.5` | Implemented | `go.mod:3` |
 | Primary daemon | `cmd/node/main.go` | Implemented | `cmd/node/main.go:1-32` |
 | Node default network name | `OENEXA Mainnet (ONXC)` | Implemented | `internal/config/config.go:62-66` |
 | Native unit | 1 ONXC = 1,000,000,000 nano-ONXC | Implemented | `internal/core/types.go:22-28` |
@@ -490,9 +490,7 @@ sequenceDiagram
 
 **Purpose:** Provide account/block/transaction/construction primitives for exchange and indexer integration. **Design:** Rosetta 1.4.14 request/response types and route handlers backed by storage and state. **Inputs:** Rosetta JSON requests. **Outputs:** Rosetta JSON responses. **Security:** same HTTP auth/rate layer as JSON-RPC. **Scaling:** route handlers read directly from LevelDB; no cache layer is proven. **Operational:** the construction flow is incomplete. **Status:** `Partial`. **Evidence:** `internal/rosetta/service.go:104-140`; `internal/rosetta/types.go:9-38`.
 
-**Registered routes:** `/network/list`, `/network/status`, `/network/options`, `/account/balance`, `/block`, `/block/transaction`, `/mempool`, `/mempool/transaction`, `/construction/derive`, `/construction/preprocess`, `/construction/metadata`, `/construction/payloads`, `/construction/combine`, `/construction/hash`, `/construction/submit`. **Status:** `Implemented`. **Evidence:** `internal/rosetta/service.go:104-140`.
-
-**Gap:** `/construction/parse` is described as stage 5 in documentation/comments but is not registered and has no handler. **Status:** `Not implemented / no code evidence`. **Evidence:** `internal/rosetta/service.go:104-140`.
+**Registered routes:** All 16 Rosetta endpoints: `/network/list`, `/network/status`, `/network/options`, `/account/balance`, `/block`, `/block/transaction`, `/mempool`, `/mempool/transaction`, `/construction/derive`, `/construction/preprocess`, `/construction/metadata`, `/construction/payloads`, `/construction/parse`, `/construction/combine`, `/construction/hash`, `/construction/submit`. **Status:** `Implemented`. **Evidence:** `internal/rosetta/handler.go:134-151`, `internal/rosetta/construction_parse.go`.
 
 ### 13.3 Metrics
 
@@ -508,11 +506,11 @@ sequenceDiagram
 
 ### 15.1 Shielded pool
 
-**Purpose:** Support private ONXC transfers with commitments, nullifiers, viewing keys, and payment proofs. **Design:** ML-KEM-768 note encryption plus AES-GCM, SHA-3 commitments, depth-32 commitment tree, nullifier set, viewing keys/payment proofs, and turnstile invariant `TransparentSupply + ShieldedSupply == TotalSupply`. **Inputs:** shield/unshield/shielded-transfer operations, viewing keys. **Outputs:** commitments, nullifiers, encrypted notes, shielded balances. **Security:** commitments hide amounts, nullifiers prevent double spends, viewing keys enable selective disclosure. **Scaling:** depth-32 tree and nullifier set grow with usage. **Operational:** pool is disabled because no audited ZK proof verifier is registered: `shielded pool disabled: no audited ZK proof verifier registered`. **Status:** `Partial`. **Evidence:** `internal/shielded/pool.go:1-120`; `internal/shielded/note.go:1-180`; `internal/state/statedb.go:1-120`.
+**Purpose:** Support private ONXC transfers with commitments, nullifiers, viewing keys, and BN254 Groth16 SNARK proofs. **Design:** ML-KEM-768 note encryption plus AES-GCM, SHA-3 commitments, depth-32 commitment tree, nullifier set, `internal/zk` Groth16 circuits (`ShieldCircuit`, `UnshieldCircuit`, `ShieldedTransferCircuit`), multi-party `mpcsetup` tooling (`oenexa-node zk audit` / `zk mpc`), and ML-DSA-65 signed `ceremony_manifest.json`. **Operational:** Fails closed by default (`[zk] enabled = false`) until independent third-party audit & public MPC ceremony sign-off (`initZK()` verifies `[zk]` keys and optional `require_audit_manifest`). **Status:** `Implemented (Fail-Closed Default)`. **Evidence:** `internal/zk/*.go`, `internal/node/init_zk.go`, `internal/shielded/*.go`.
 
 ### 15.2 Rollup / sequencer
 
-**Purpose:** Batch transactions and anchor commitments to L1. **Design:** `Sequencer` uses `ComputeDevBatchProof` explicitly not ZK; `MaxBatchTxs = 4096`; `L1Bridge` dev mode verifies commitment; production mode requires ML-DSA-65 sequencer signature plus audited `STARKVerifier` and fails closed if absent. **Inputs:** batched transactions, dev/prod mode, proofs/signatures. **Outputs:** batch commitments, bridge validation results. **Security:** production path fails closed; no production wiring observed. **Scaling:** batch size bounded at 4096. **Operational:** development proof helper must not be treated as production ZK. **Status:** `Partial` / `Test-only` for production proof path. **Evidence:** `internal/rollup/sequencer.go:1-180`; `internal/rollup/bridge.go:1-200`.
+**Purpose:** Batch transactions and anchor commitments to L1 with fraud-proof or ZK-validity verification. **Design:** `Sequencer` (`MaxBatchTxs = 4096`), `L1Bridge` deterministic SMT fraud proofs (`ChallengeBatchWithProof`), and `internal/zk/RollupTxStepCircuit` (`110,970` constraints, domain `N=131072`) for Groth16 batch verification. Legacy unproven challenges fail closed. **Status:** `Implemented (Optional Activation)`. **Evidence:** `internal/rollup/*.go`, `internal/zk/rollup_*.go`.
 
 ### 15.3 Oracle
 
@@ -537,18 +535,20 @@ sequenceDiagram
 
 | Dependency | Version | Use | Status | Evidence |
 |---|---|---|---|---|
-| `github.com/BurntSushi/toml` | v1.6.0 | TOML config decoding | Implemented | `go.mod:5`; `internal/config/config.go:1-40` |
-| `github.com/cloudflare/circl` | v1.6.5 | ML-DSA-65, ML-KEM-768 | Implemented | `go.mod:6`; `internal/crypto/signing.go:1-32` |
-| `github.com/libp2p/go-libp2p` | v0.52.0 | libp2p host, pubsub, streams | Implemented | `go.mod:7`; `internal/p2p/host.go:1-120` |
-| `github.com/libp2p/go-libp2p-pubsub` | v0.18.0 | GossipSub topics | Implemented | `go.mod:8`; `internal/p2p/gossip.go:1-120` |
-| `github.com/multiformats/go-multiaddr` | v0.16.1 | Peer multiaddrs | Implemented | `go.mod:9`; `internal/p2p/host.go:1-120` |
-| `github.com/onsi/ginkgo/v2` | v2.34.0 | Test framework | Implemented | `go.mod:10` |
-| `github.com/onsi/gomega` | v1.44.0 | Test assertions | Implemented | `go.mod:11` |
-| `github.com/prometheus/client_golang` | v1.25.0 | Prometheus metrics | Implemented | `go.mod:12`; `internal/metrics/metrics.go:1-140` |
-| `github.com/spf13/cobra` | v1.10.2 | CLI command tree | Implemented | `go.mod:13`; `cmd/node/main.go:32-64` |
-| `github.com/syndtr/goleveldb` | v1.0.0 | LevelDB storage | Implemented | `go.mod:14`; `internal/storage/db.go:24-37` |
-| `github.com/tetratelabs/wazero` | v1.12.0 | WASM runtime | Implemented | `go.mod:15`; `internal/vm/vm.go:1-180` |
-| `golang.org/x/crypto` | v0.59.0 | SHA-3, Argon2id, HKDF | Implemented | `go.mod:16`; `internal/crypto/hash.go:1-16`; `internal/keystore/keystore.go:21-36` |
+| `github.com/BurntSushi/toml` | v1.6.0 | TOML config decoding | Implemented | `go.mod:6`; `internal/config/config.go` |
+| `github.com/cloudflare/circl` | v1.6.5 | ML-DSA-65, ML-KEM-768 | Implemented | `go.mod:7`; `internal/crypto/signing.go` |
+| `github.com/consensys/gnark` | v0.16.5 | BN254 Groth16 ZK proofs & MPC ceremony (`mpcsetup`) | Implemented | `go.mod:8`; `internal/zk/*.go` |
+| `github.com/gorilla/websocket` | v1.5.4-pre | RFC 6455 `/ws` real-time block streaming | Implemented | `go.mod:10`; `internal/rpc/stream.go` |
+| `github.com/libp2p/go-libp2p` | v0.52.0 | libp2p host, pubsub, DHT, streams | Implemented | `go.mod:11`; `internal/p2p/*.go` |
+| `github.com/libp2p/go-libp2p-pubsub` | v0.18.0 | GossipSub topics | Implemented | `go.mod:12`; `internal/p2p/gossip.go` |
+| `github.com/multiformats/go-multiaddr` | v0.16.1 | Peer multiaddrs | Implemented | `go.mod:13`; `internal/p2p/*.go` |
+| `github.com/onsi/ginkgo/v2` | v2.34.0 | Test framework | Implemented | `go.mod:14` |
+| `github.com/onsi/gomega` | v1.44.0 | Test assertions | Implemented | `go.mod:15` |
+| `github.com/prometheus/client_golang` | v1.25.0 | Prometheus metrics | Implemented | `go.mod:16`; `internal/metrics/metrics.go` |
+| `github.com/spf13/cobra` | v1.10.2 | CLI command tree | Implemented | `go.mod:17`; `cmd/node/main.go` |
+| `github.com/syndtr/goleveldb` | v1.0.0 | LevelDB storage | Implemented | `go.mod:18`; `internal/storage/db.go` |
+| `github.com/tetratelabs/wazero` | v1.12.0 | WASM runtime | Implemented | `go.mod:19`; `internal/vm/vm.go` |
+| `golang.org/x/crypto` | v0.61.0 | SHA-3, Argon2id, HKDF | Implemented | `go.mod:20`; `internal/crypto/*.go` |
 
 ### 16.2 Indirect dependency posture
 
@@ -558,12 +558,11 @@ The remaining `go.mod` requirements are indirect transitive libraries of the dir
 
 | Gap / nuance | Current behavior | Status | Evidence |
 |---|---|---|---|
-| `p2p.external_addr` / `max_peers` not passed through | Host uses hardcoded connection-manager values | Partial | `internal/config/config.go:68-73`; `internal/p2p/host.go:1-120` |
-| Shipped bootstrap peers use host:port strings | Defaults/loader expect libp2p multiaddrs | Partial | `configs/mainnet.toml:1-140`; `configs/testnet.toml:1-120`; `internal/config/config.go:68-73` |
-| Upgrade proposal ingress missing | Manager can fetch/download/apply, but no chain proposal path was found | Partial | `internal/upgrade/manager.go:1-260`; `internal/rpc/dispatch.go:1-120` |
-| Shielded verifier not wired | Pool explicitly disabled pending audited ZK verifier | Partial | `internal/shielded/pool.go:1-120` |
-| Delegation endpoints not backed | `onxc_getDelegations` returns `[]`; `onxc_getTotalDelegated` returns zero | Partial | `internal/rpc/dispatch.go:1-120` |
-| Rosetta `/construction/parse` missing | Documented stage but not registered | Not implemented / no code evidence | `internal/rosetta/service.go:104-140` |
+| `p2p` WAN options & DHT implemented | `ExternalAddr`, `MaxPeers`, `EnableNAT`, `StaticRelays`, optional Kademlia `EnableDHT` wired | Implemented | `internal/node/init_network.go:120-150`; `internal/p2p/dht.go` |
+| Upgrade proposal ingress missing | Manager can fetch/download/apply and CLI signs/verifies `.sig`, but no chain proposal ingress wired | Partial | `internal/upgrade/manager.go`; `cmd/node/release_cmd.go` |
+| Shielded ZK circuits & fail-closed gate | BN254 Groth16 + MPC ceremony + ML-DSA-65 `ceremony_manifest.json` gate implemented; defaults `enabled = false` until external audit & ceremony | Implemented (External Audit Open) | `internal/zk/*.go`; `internal/node/init_zk.go` |
+| Delegation manager wired | `NewDelegationManager` attached in consensus startup (`init_consensus.go:46`); full staking transitions active | Implemented | `internal/node/init_consensus.go:46`; `internal/rpc/api.go` |
+| Rosetta `/construction/parse` active | All 16 Rosetta endpoints including `/construction/parse` implemented & tested | Implemented | `internal/rosetta/handler.go:147`; `internal/rosetta/construction_parse.go` |
 | Oracle submission method missing | `oenexa_submitOracleReport` emitted but not dispatched | Not implemented / no code evidence | `internal/oracle/submit.go:1-120`; `internal/rpc/dispatch.go:1-120` |
 | Rollup STARK production path missing | Requires audited verifier, fails closed; dev proof is explicitly non-ZK | Partial / Test-only | `internal/rollup/sequencer.go:1-180`; `internal/rollup/bridge.go:1-200` |
 | Multisig host hooks not wired | Contract logic fails closed without host exports | Test-only | `internal/contracts/multisig/multisig.go:1-160` |
@@ -596,7 +595,7 @@ The remaining `go.mod` requirements are indirect transitive libraries of the dir
 - [x] WASM runtime limits, host exports, and gas instrumentation documented.
 - [x] Mempool construction, validation role, and restart behavior documented.
 - [x] JSON-RPC routes and every registered method documented.
-- [x] Rosetta version, routes, and `/construction/parse` gap documented.
+- [x] Rosetta 1.4.14 version and all 16 routes (including `/construction/parse`) documented.
 - [x] Metrics server routes and every exposed metric documented.
 - [x] Upgrade check/download/verify/apply/rollback flow and activation gap documented.
 - [x] Shielded, rollup, oracle, contracts, and identity extraction packages documented with wiring status.

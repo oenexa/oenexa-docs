@@ -197,14 +197,8 @@ Shielded transactions are `Partial` in production: `state.DB` has verifier plumb
 
 #### Rosetta construction — `Implemented`
 
-`internal/rosetta/handler.go` implements the registered construction flow:
-derive, preprocess, metadata, payloads, combine, hash, submit. Older design
-notes and request/response types mention `/construction/parse`, but no route is
-registered; integrations must not call it. Metadata returns sender nonce,
-`baseFee + 5`, `GasTransfer`, and suggested fee. Payloads return gob-encoded
-unsigned tx plus the hex signing payload. Combine installs the signature/public
-key, calls `BasicValidate`, and recomputes the hash. Submit gob-decodes, calls
-`pool.Add`, and broadcasts.
+`internal/rosetta/handler.go` implements the complete 8-endpoint Construction flow across `16` total Data & Construction routes:
+derive, preprocess, metadata, payloads, parse (`/construction/parse`), combine, hash, and submit (`internal/rosetta/construction_parse.go`). Metadata returns sender nonce, `baseFee + 5`, `GasTransfer`, and suggested fee. Payloads return gob-encoded unsigned tx plus the hex signing payload. Parse decodes unsigned or signed transactions cleanly using exact `uint64` integer checks. Combine installs the signature/public key, calls `BasicValidate`, and recomputes the hash. Submit gob-decodes, calls `pool.Add`, and broadcasts.
 
 Gap: Rosetta `/construction/submit` does **not** call `mempool.ValidateTxState`; it relies on `pool.Add` (which performs stateless validation) and any later block execution checks. RPC `sendRawTransaction` does perform state-aware validation.
 

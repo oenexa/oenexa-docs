@@ -38,9 +38,8 @@ Document date: 2026-11-30.
       `/ip4/<host>/tcp/8765/p2p/<PeerID>`. Shipped mainnet entries are
       `host:port` strings and are a known gap. `configs/mainnet.toml`,
       `internal/config/config.go` (`P2PConfig`).
-- [ ] `external_addr` and `max_peers` are understood as unpassed config fields;
-      runtime P2P uses connmgr 50/200 and PEX stop at 20.
-      `internal/p2p/node.go` (`NewNode`, `pexLoop`).
+- [ ] `external_addr`, `max_peers`, `enable_nat`, and optional `enable_dht` (`/oenexa/dht/1.0.0`) settings are reviewed for the target node role.
+      `internal/node/init_network.go`, `internal/config/config.go` (`P2PConfig`).
 - [ ] Release URL, `auto_apply`, and `min_activation_delay` are reviewed. Keep
       the intentional `oenexa-explore` rename references untouched.
       `configs/mainnet.toml`.
@@ -52,7 +51,7 @@ Document date: 2026-11-30.
 - [ ] Version string from `oenexa-node version` matches the intended release.
       `cmd/node/main.go`, `internal/upgrade.Current`.
 - [ ] Container image, if used, is the intended pinned builder output. The
-      `Dockerfile` uses Go 1.26.2 Alpine builder and a `scratch` runtime with
+      `Dockerfile` uses Go 1.27.5 Alpine builder and a `scratch` runtime with
       UID/GID 65532. `Dockerfile`.
 - [ ] No testnet/dev keys or test passwords are reused. Kubernetes testnet and
       Compose testnet assets contain deterministic test keys/passwords.

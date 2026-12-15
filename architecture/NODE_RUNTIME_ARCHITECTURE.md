@@ -97,14 +97,14 @@ Shutdown is idempotent:
 | `internal/mempool` | Pending transaction queue | 100k cap, 64 MiB payload cap, 10k/sender, strict higher-fee eviction, state-aware `PendingForBlock` |
 | `internal/mpt` | Authenticated state tree | 256 levels, `"t:"` prefix, batch backend |
 | `internal/state` | StateDB and transitions | Dirty write-ahead layer over MPT; snapshot rollback; sequential/parallel processors |
-| `internal/shielded` | Notes, nullifiers, Turnstile | Production shielded execution requires a verifier hook; otherwise fails closed |
-| `internal/vm` | WASM contracts | wazero, 16 MiB memory, 512 KiB bytecode, 5s watchdog, deterministic gas metering |
-| `internal/consensus` | BFT engine | 2s blocks, 4s round timeout, >2/3 quorum, equivocation evidence, 10% slash |
-| `internal/storage` | LevelDB persistence | Schema v2; block, height, tx index, receipts, and state keys |
-| `internal/p2p` | libp2p host and gossip | Five topics, mDNS, PEX, peer reputation, banned-peer/subnet gater |
-| `internal/sync` | Catch-up | Polls every 5s in 64-block batches |
-| `internal/rpc` | JSON-RPC 2.0 | 4 MiB body cap, 100-entry batches, optional Bearer auth, rate limiting |
-| `internal/rosetta` | Rosetta 1.4.14 | Data and Construction APIs; `/construction/parse` is not implemented |
+| `internal/shielded` + `internal/zk` | Notes, nullifiers, Turnstile & BN254 Groth16 + MPC gate | Production shielded execution requires `[zk] enabled = true` + valid keys + optional `require_audit_manifest` ML-DSA-65 attestation; disabled (fail-closed) by default |
+| `internal/vm` | WASM contracts | wazero v1.12.0, 16 MiB memory, 512 KiB bytecode, 5s watchdog, deterministic gas metering |
+| `internal/consensus` | BFT engine | 2s blocks, 4s round timeout, `>2/3` quorum, `>1/3` partition catch-up (`HasOneThirdPlusPower`), equivocation evidence, 10% slash |
+| `internal/storage` | LevelDB persistence | Schema v2; block, height, tx index, receipts, state keys, `archive`/`pruned` modes & `SetPrunedBelow` snapshot integrity |
+| `internal/p2p` | libp2p host, DHT & gossip | Five topics, mDNS, optional Kademlia DHT (`/oenexa/dht/1.0.0`), PEX, peer firewall (`BlockPeer`), banned-peer/subnet gater |
+| `internal/sync` | Catch-up | Polls every 5s in 64-block batches plus verified state snapshot fast-sync (`/oenexa/snapshot/1.0.0`) |
+| `internal/rpc` | JSON-RPC 2.0, SSE & WebSocket | 4 MiB body cap, 100-entry batches, 39 method names / 26 handlers, `/ws` (`newHeads`) + `/api/events`, optional Bearer auth, rate limiting |
+| `internal/rosetta` | Rosetta 1.4.14 | Data and Construction APIs across all 16 endpoints including `/construction/parse` |
 | `internal/metrics` | Prometheus | Separate HTTP server; `onxc_*` metrics |
 | `internal/upgrade` | Release polling and scheduler | SHA3-256 checksum, optional ML-DSA-65 signature, on-chain timelock |
 
@@ -298,10 +298,7 @@ flowchart TD
     Handler --> Status["/api/status"]
 ```
 
-JSON-RPC dispatch covers native `onxc_*` methods and Web3 aliases for chain,
-block, account, transaction, fee, shielded, supply, tokenomics, staking, and
-telemetry data. Rosetta registration covers 15 Data/Construction endpoints;
-`/construction/parse` is intentionally absent despite older design notes.
+JSON-RPC dispatch covers 39 native `onxc_*` methods and Web3 aliases across 26 handlers (including `onxc_getShieldedWitness`), alongside RFC 6455 `/ws` and SSE `/api/events` streams. Rosetta registration covers all 16 Data/Construction endpoints including `/construction/parse`.
 
 Complete API details are in [`../api/README.md`](../api/README.md).
 
@@ -322,23 +319,11 @@ See [`../operations/OBSERVABILITY.md`](../operations/OBSERVABILITY.md).
 
 The following are current implementation facts, not historical intentions:
 
-1. **Production shielded verifier not wired.** Shielded state transitions fail
-   closed because no production call site attaches a verifier.
-2. **Upgrade proposal ingress missing.** The scheduler/manager can process
-   proposals, but P2P/RPC submission is not wired into the node.
-3. **P2P config fields not fully honored.** `external_addr` and `max_peers`
-   are not passed through to the libp2p host.
-4. **Bootstrap format mismatch.** Shipped mainnet config uses `host:port`,
-   while libp2p requires multiaddrs with peer IDs.
-5. **Delegation compatibility stubs.** Normal node wiring attaches no
-   `DelegationManager`; delegation RPCs return empty/zero values.
-6. **Chain identity invariant not enforced at startup.** Config comments state
-   chain identity cannot change after genesis, but validator sets are rebuilt
-   from config each run without a persisted-genesis comparison.
-7. **Rosetta Construction parse unavailable.** Integrations must skip
-   `/construction/parse`.
-8. **Metrics exposure.** The metrics server has no authentication; bind it to
-   loopback or a private network.
+1. **Production `[zk]` default remains fail-closed pending external human gate.** Automated `internal/zk` R1CS audit probes, 2-party Groth16 `mpcsetup` tooling (`oenexa-node zk mpc`), and ML-DSA-65 `ceremony_manifest.json` verification (`require_audit_manifest = true`) are wired in `internal/node/init_zk.go`, while production defaults keep `[zk] enabled = false` until independent third-party cryptographers sign off on the circuit audit and execute the public MPC ceremony.
+2. **Upgrade proposal ingress missing.** The scheduler/manager can process proposals and verify signed `.sig` release binaries (`oenexa-node release sign/verify`), but P2P/RPC governance proposal submission is not wired into the node.
+3. **Bootstrap peer defaults.** Shipped `mainnet.toml` placeholders should be replaced with full libp2p multiaddrs (`/ip4/.../tcp/8765/p2p/<PeerID>`) or Kademlia DHT bootnodes before mainnet launch.
+4. **Chain identity validation & `ValidateForChain`.** Transaction replay checks validate `ChainID`, while persistent multi-network startup checks remain configuration-driven.
+5. **Metrics exposure.** The metrics server has no authentication; bind it to loopback or a private network (`--metrics-addr 127.0.0.1:9090`).
 
 These items should be resolved in code or explicitly accepted by product and
 security owners before being presented as production guarantees.

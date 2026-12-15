@@ -12,7 +12,7 @@ Node deployment procedures and manifests for the blockchain daemon itself live i
 
 | Asset | Purpose |
 |:--|:--|
-| `Dockerfile` | Pinned Go 1.26.2 builder; scratch runtime; non-root UID 65532 |
+| `Dockerfile` | Pinned Go 1.27.5 Alpine builder; scratch runtime; non-root UID 65532 |
 | `docker-compose.yml` | Simple single-node container |
 | `docker-compose.prod.yml` | Production Compose with Caddy and loopback-bound RPC/metrics |
 | `docker-compose.testnet.yml` | Local multi-node testnet |

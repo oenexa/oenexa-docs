@@ -96,7 +96,7 @@ flowchart TD
 | `make test-submodules` | **Implemented** | `cd deploy/extractions/oenexa-identity && go test $(GOFLAGS) -count=1 -timeout=60s ./...` |
 | `make verify` | **Implemented** | `vet test test-submodules` then `go mod verify`. |
 | `GOWORK=off` | **Required locally** | Monorepo `../go.work` omits `oenexa-node`; CI clean checkout does not need it. |
-| Go version | **Implemented constraint** | `go.mod` requires Go `1.26.2`; CI uses `go-version-file: go.mod`. |
+| Go version | **Implemented constraint** | `go.mod` requires Go `1.27.5`; CI uses `go-version-file: go.mod`. |
 | CGO for race | **Required for race** | Production builds `CGO_ENABLED=0`; race needs `CGO_ENABLED=1`. |
 | golangci-lint gate | **Partial / not hard gate** | CI installs with `|| true` and runs conditionally. |
 
@@ -412,7 +412,7 @@ flowchart TD
 | **PART 14 TESTING** |  |  |
 | 14.1 Test strategy (unit/integration/e2e/race/fuzz/security/chaos/load) | **Covered** | §14.1 |
 | 14.2 Exact CI commands | **Covered** | §14.2 |
-| 14.3 Local commands and environment caveats (`GOWORK=off`, CGO/race, Go 1.26.2) | **Covered** | §14.3 |
+| 14.3 Local commands and environment caveats (`GOWORK=off`, CGO/race, Go 1.27.5) | **Covered** | §14.3 |
 | 14.4 Test inventory (141 files, 627/18/20 by scan) and location split | **Covered** | §14.4, Evidence snapshot |
 | 14.4 Naming conventions | **Covered** | §14.4 |
 | 14.4 Skip/flake/environment-sensitive tests | **Covered** | §14.4 |

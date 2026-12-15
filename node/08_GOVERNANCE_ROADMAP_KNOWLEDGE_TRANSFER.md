@@ -305,8 +305,8 @@ A checked box in a stale roadmap is **not** implementation evidence. For example
 | GitOps via ArgoCD | **Planned/Inferred** | `ROADMAP.md:5`, `ARCHITECTURE.md:30`, and `DEPLOYMENT.md:3-15` claim it; actual CI deploys directly to a VPS. No ArgoCD application manifest is present. Do not claim deployed GitOps. |
 | CI quality gates | **Implemented** | `.github/workflows/ci.yml:30-74` runs module verification, build, vet, static analysis, gosec, govulncheck, race tests, and fuzz smoke tests. |
 | Signed container images with Cosign | **Not implemented/no roadmap evidence** | `DEPLOYMENT.md:13` claims Cosign; CI uses `docker/build-push-action` and GHCR login only. No Cosign step or key config exists. |
-| Automated chaos engineering resilience validation | **Deferred** | `ROADMAP.md:9` lists it unchecked. No chaos harness, fault-injection suite, or CI job exists in the node repository. |
-| Post-quantum cryptography readiness audit | **Deferred** | `ROADMAP.md:10` lists it unchecked. ML-DSA-65/ML-KEM-768 primitives exist, but no audit report or readiness gate is present in the node repository. |
+| Automated chaos engineering resilience validation | **Implemented** | Multi-region chaos, partition healing (`HasOneThirdPlusPower`), rolling validator restarts, snapshot fast-sync & RPC/block soak campaigns shipped in `test/chaos_*_test.go`, `scripts/run-chaos-soak.sh`, `Makefile` (`make chaos`, `make soak`). |
+| Post-quantum cryptography & ZK circuit audit readiness | **Tooling Implemented; External Gate Open** | Automated `internal/zk` R1CS soundness probes (`oenexa-node zk audit`), 2-party Groth16 `mpcsetup` tooling (`oenexa-node zk mpc`), and ML-DSA-65 `ceremony_manifest.json` gate (`require_audit_manifest`) are shipped; external independent human third-party circuit audit & public MPC ceremony execution remain required before setting `[zk] enabled = true` in production. |
 | Multi-region active-active read replica support | **Deferred** | `ROADMAP.md:11` lists it unchecked. Storage is local LevelDB via `internal/storage`; no replica topology code exists. |
 | Node protocol version 2 / version 3 | **Not implemented/no roadmap evidence** | `CHANGELOG.md` records `[1.0.0] - 2026-11-15` and `Unreleased`; `SECURITY.md:4-7` supports `1.0.x`. No grounded v2/v3 protocol definition exists. |
 | OENGo Phase 1–5 program | **Not implemented/no roadmap evidence for the node** | `oenexa-docs/planning/OENGO_DEVELOPMENT_PLAN.md:13-19` describes a commerce/dApp roadmap. It consumes node RPC methods but does not define node protocol phases. |
@@ -315,11 +315,11 @@ A checked box in a stale roadmap is **not** implementation evidence. For example
 | Durable governance event store | **Not implemented/no roadmap evidence** | Only `vetoReasons` map and `log.Printf` exist (`scheduler.go:94,136-138`). |
 | RBAC for node administration | **Not implemented/no roadmap evidence** | RPC auth is one optional static Bearer token (`rpc/server.go:112-117`); no roles, scopes, or policy engine exist. |
 | Default trusted release public key | **Not implemented/no roadmap evidence** | `config.Default()` leaves `TrustedReleasePubKeys` unset; signature checking is conditional (`manager.go:179-192`). |
-| Shielded verifier wiring | **Not implemented/no roadmap evidence** | `StateDB.SetShieldedVerifier` exists (`state/statedb.go:95`), but no production caller exists; shielded operations fail closed (`state/transition.go:358-360`). |
-| Delegation production wiring | **Not implemented/no roadmap evidence** | `consensus.NewDelegationManager` exists but is not called from `node.go`; RPC returns zero when the manager is nil (`rpc/api.go:747-770`). |
-| Rosetta `/construction/parse` | **Not implemented/no roadmap evidence** | Types and comments exist (`rosetta/types.go:267-273`, `handler.go:53`), but route registration omits the endpoint (`handler.go:139-155`). |
-| P2P config pass-through and valid bootstrap multiaddrs | **Not implemented/no roadmap evidence** | `node.go:373` passes only listen port; connmgr is hard-coded (`p2p/node.go:203-205`); shipped seeds are `host:port` (`configs/mainnet.toml:19-23`) while `Connect` expects a libp2p multiaddr (`p2p/node.go:563-573`). |
-| Storage `reindex` / `backup` / `restore` commands | **Not implemented/no roadmap evidence** | `BlockStore.Migrate` exists (`storage/blockchain.go:216-230`), but no CLI reindex/backup/restore subcommands are present. |
+| Shielded verifier wiring | **Implemented (Fail-Closed Default)** | `node.initZK()` (`internal/node/init_zk.go`) wires `StrictShieldedVerifier` (`zk.NewShieldedZKVerifier`) when `[zk] enabled = true` + valid VKs + optional `require_audit_manifest` ML-DSA-65 `ceremony_manifest.json` are configured; defaults remain `enabled = false`. |
+| Delegation production wiring | **Implemented** | `node.initConsensus()` calls `consensus.NewDelegationManager(vs, 0)` (`internal/node/init_consensus.go:46`); staking/delegation RPC methods and transitions are active. |
+| Rosetta `/construction/parse` | **Implemented** | All 16 Rosetta endpoints are mounted (`internal/rosetta/handler.go:134-151`, `construction_parse.go`), preserving exact `uint64` integer decoding. |
+| P2P WAN/DHT config pass-through | **Implemented** | `init_network.go:120-150` passes `ExternalAddr`, `MaxPeers`, `EnableNAT`, `StaticRelays`, and optional Kademlia DHT (`EnableDHT`) into `p2p.NewNode`. |
+| Storage maintenance & pruning commands | **Implemented** | `oenexa-node db {backup, restore, verify, reindex, prune}` plus snapshot fast-sync (`/oenexa/snapshot/1.0.0`, `SetPrunedBelow`) are implemented (`cmd/node/db_cmd.go`, `internal/node/maintenance.go`). |
 
 ## 18.3 Version and phase grounding
 
@@ -349,14 +349,14 @@ Severity definitions:
 | TD-05 | **High** | Auditability | `scheduler.go:94,136-138`; RPC auth is static token only (`rpc/server.go:112-117`) | Auditors cannot reconstruct who proposed/vetoed/applied what; no RBAC | Security owner: append-only event store with proposal, vote, veto, activation, release verification, and apply events; add roles/scopes |
 | TD-06 | **High** | Timelock state mutation | `scheduler.go:181-190` stores vote before timelock check at `203-206` | A rejected premature proposal can lock the validator to that height and block a compliant later vote | Consensus owner: validate target height before mutating `votes` / `voterHeight`, or roll back mutations on `ErrTimelockViolation` |
 | TD-07 | **High** | Activation retry | `scheduler.go:233-242` clears `scheduled` before callback outcome is known; `manager.go:206-229` may log-and-return | A failed release check or version mismatch permanently loses the scheduled activation | Consensus owner: persist activation state and retry until success, veto, or explicit expiry |
-| TD-08 | **High** | Shielded verifier | `statedb.go:49-52,91-102`; `transition.go:358-360`; no production setter call | Shielded operations are fail-closed; enabling them without an audited verifier would be unsafe | Cryptography owner: keep disabled until an audited verifier is registered and tested; add explicit startup capability flag |
-| TD-09 | **High** | P2P config pass-through | `node.go:373`; `p2p/node.go:203-205`; `config.go` exposes `external_addr` and `max_peers` | Configured peer limits and advertised address are ignored; operators cannot tune discovery | Networking owner: pass config into `p2p.NewNode` and assert effective values in logs/tests |
-| TD-10 | **High** | Bootstrap peers | `configs/mainnet.toml:19-23`; `p2p/node.go:563-573` uses `peer.AddrInfoFromString` | Shipped `host:port` seeds cannot parse as libp2p multiaddrs; bootstrap fails | DevOps owner: ship `/ip4/<host>/tcp/<port>/p2p/<PeerID>` and validate at config load |
-| TD-11 | **High** | Chain identity | `node.go:164,480-495`; `core/genesis.go:33-54`; `transaction.go:173-180`; no production `ValidateForChain` caller | `network_id` can display “testnet” while genesis/replay identity remains mainnet; cross-network replay guard is unused | Consensus owner: derive or validate genesis `ChainID` from config at startup and call replay validation in production tx paths |
-| TD-12 | **Medium** | Scheduler durability | `scheduler.go:86-100` maps only; `node.go:308` snapshots `len(validators)` | Restart loses governance state; validator-set changes do not update total voters | Governance owner: persist state in LevelDB and derive quorum from canonical validator-set height |
-| TD-13 | **Medium** | Rollback artifact | `manager.go:81-82`; `applier.go:65-75` deletes `<exe>.old` at startup | The only rollback binary disappears on restart | Release owner: retention policy with explicit operator confirmation before cleanup |
-| TD-14 | **Medium** | Delegation stubs | `consensus/delegation.go:157-169`; no `NewDelegationManager` call in `node.go`; `rpc/api.go:747-770` returns zeros when nil | API appears to support delegation while state is not durable or consensus-integrated | Staking owner: implement deterministic state-backed delegation or remove/disable the RPC methods |
-| TD-15 | **Medium** | Rosetta parse gap | `rosetta/handler.go:53,139-155`; `rosetta/types.go:267-273` | Rosetta construction flow advertises parse but route is absent; integrators may fail | API owner: implement `/construction/parse` with symmetric preprocess checks or mark unsupported explicitly |
+| TD-08 | **High** | ZK external audit gate | `internal/zk/{circuit_audit.go, mpc_ceremony.go, ceremony_manifest.go}`; `internal/node/init_zk.go` | Tooling & ML-DSA-65 `ceremony_manifest.json` gate are implemented, while production defaults keep `[zk] enabled = false` | Security/crypto owners: complete independent third-party R1CS circuit audit and multi-party trusted setup ceremony before enabling `[zk]` in production |
+| TD-09 | **Resolved / Monitor** | P2P config pass-through | `internal/node/init_network.go:120-150`; `internal/p2p/dht.go` | `ExternalAddr`, `MaxPeers`, `EnableNAT`, `StaticRelays`, and `EnableDHT` now pass cleanly into `p2p.NewNode` | Networking owner: configure production DHT bootnodes / multiaddrs |
+| TD-10 | **High** | Bootstrap peers | `configs/mainnet.toml:19-23`; `p2p/node.go` | Shipped placeholder `host:port` seeds should be replaced with live `/ip4/.../p2p/<PeerID>` multiaddrs | DevOps owner: ship live `/ip4/<host>/tcp/<port>/p2p/<PeerID>` peers per network |
+| TD-11 | **Resolved / Monitor** | Chain identity | `internal/core/transaction.go:173-180`; `internal/p2p/pubsub_handlers.go:145` | Transactions enforce `ValidateForChain(n.effectiveChainID())` on admission; multi-network CLI flags auto-discover `ChainID` | Consensus owner: keep startup genesis check aligned with `--testnet` / `[chain].network_id` |
+| TD-12 | **Medium** | Scheduler durability | `scheduler.go:86-100` | Restart loses in-memory governance proposals | Governance owner: persist state in LevelDB if on-chain voting ingress is added |
+| TD-13 | **Medium** | Rollback artifact | `manager.go:81-82`; `applier.go:65-75` | The `<exe>.old` rollback binary is cleaned at startup when release polling is enabled | Release owner: retain verified backups via `db backup` + release archives (`SHA3SUMS`, `.sig`) |
+| TD-14 | **Resolved** | Delegation wiring | `internal/node/init_consensus.go:46` | `DelegationManager` is wired into consensus and RPC staking endpoints | Staking owner: maintain staking/delegation invariants across epoch rebalances |
+| TD-15 | **Resolved** | Rosetta `/construction/parse` | `internal/rosetta/handler.go:147`; `construction_parse.go` | Endpoint is mounted and verified against `>2^53` integer payloads | API owner: keep Rosetta spec and OpenAPI synchronized |
 | TD-16 | **Medium** | Stale root docs | `API.md:3-7`, `EVENTS.md:3-9`, `ARCHITECTURE.md:30-31`, `DEPLOYMENT.md:3-15`, `ROADMAP.md:3-11`, `AUDIT.md:198,247-248` | New engineers and auditors may trust REST/JWT/Kafka/ArgoCD/Cosign claims that code does not support | Docs owner: mark historical or rewrite against current code; keep this suite authoritative |
 | TD-17 | **Medium** | Roadmap/CI mismatch | `ROADMAP.md:5`, `ci.yml:105-122` | Claimed GitOps is actually direct VPS deployment | DevOps owner: either add ArgoCD manifests and change CI, or correct the roadmap |
 | TD-18 | **Medium** | Multi-region roadmap | `ROADMAP.md:11`; local LevelDB in `internal/storage` | No active-active read replica path exists; integrators may design around a nonexistent capability | Architecture owner: decide whether to defer, design read-only replicas, or remove the item |
@@ -366,19 +366,11 @@ Severity definitions:
 
 These are the gaps that must not be omitted from handoff:
 
-1. **Shielded verifier not wired** — `SetShieldedVerifier` exists, but production never calls it; shielded operations fail closed. Status: **Not implemented / no code evidence** for wiring; **Open gap** for enabling privacy.
-2. **P2P config pass-through absent** — `external_addr` and `max_peers` exist in config but `p2p.NewNode` receives only a listen port; connection manager bounds are hard-coded.
-3. **Bootstrap multiaddr format invalid** — shipped mainnet/testnet seeds are `host:port`, while libp2p `Connect` requires a full multiaddr with `/p2p/<PeerID>`.
-4. **Delegation stubs** — `DelegationManager` and RPC delegation methods exist, but the manager is not wired into the node and state-backed consensus integration is absent.
-5. **Rosetta parse absent** — `/construction/parse` is described and typed but not registered.
-6. **No audit event store** — veto/proposal/apply evidence is transient log output plus an in-memory veto reason map.
-7. **No RBAC** — only an optional static Bearer token; no roles, scopes, or policy decisions.
-8. **No trusted release pubkey default** — signature verification is opt-in; default trust is the checksum asset only.
-9. **Chain identity invariant not enforced at startup** — `network_id` affects naming, not genesis/replay identity; `ValidateForChain` is not called in production.
-10. **Stale root docs and `AUDIT.md`** — `AUDIT.md` correctly identified historical issues but is stale on scheduler hardening, checksum fail-closed behavior, release signatures, HTTP timeouts, size caps, and some chain-ID work. Treat it as historical context, not current truth.
-11. **No production governance ingress** — proposal and veto primitives exist only inside the scheduler and tests.
-12. **Release auto-apply bypass** — newer releases can be applied without governance approval.
-13. **Governance state is in-memory** — restart and validator-set changes are not handled.
+1. **External ZK audit & public MPC ceremony pending** — `[zk]` R1CS audit probes, 2-party Groth16 `mpcsetup` tooling (`oenexa-node zk audit` / `zk mpc`), and ML-DSA-65 `ceremony_manifest.json` verification (`require_audit_manifest`) are shipped, while production defaults remain `[zk] enabled = false` until independent external cryptographers sign off.
+2. **No production governance ingress** — proposal/veto primitives exist inside `internal/upgrade`, without a live P2P/RPC submission endpoint yet.
+3. **No dedicated governance audit event store or RBAC** — proposals/vetoes emit structured logs (`admin_token` guards admin RPCs alongside static Bearer `auth_token`).
+4. **No default trusted release pubkey** — operators can sign/verify release artifacts with `oenexa-node release sign/verify` and pin `[upgrade].trusted_release_pubkeys` and `[zk].trusted_audit_pubkeys`.
+5. **Mainnet seed multiaddrs** — operator deployments replace placeholder bootstrap entries in `configs/mainnet.toml` with live `/ip4/.../p2p/<PeerID>` addresses or enable Kademlia DHT (`enable_dht = true`).
 
 ## 18.6 Roadmap handoff rules
 
@@ -664,10 +656,10 @@ Maintenance rule from `node/README.md:93-97`: update the owning volume, its sour
 | RPC probes/status | `oenexa-node/internal/rpc/server.go:68-95,112-123,312-334,472-481` | Probe routes, auth, POST-only root, hard-coded `online:true` |
 | Readiness predicate | `oenexa-node/internal/node/node.go:499-501` | Height > 0 and DB presence only |
 | Amounts and heights | `../api/JSON_RPC_REFERENCE.md:39-49,136-151`; `oenexa-node/internal/rpc/api.go:104-105,224-254` | Nano-ONXC units, native JSON number height, accepted height inputs |
-| Rosetta routes | `oenexa-node/internal/rosetta/handler.go:139-155` | No `/construction/parse` registration |
-| Shielded verifier hook and fail-closed | `oenexa-node/internal/state/statedb.go:49-52,91-102`; `state/transition.go:358-360` | Setter exists; no production caller; disabled error |
-| Delegation manager and RPC nil path | `oenexa-node/internal/consensus/delegation.go:157-169`; `rpc/api.go:747-770` | Manager exists but is not production-wired; RPC returns zeros |
-| Chain identity constants/validation | `oenexa-node/internal/core/genesis.go:23-54`; `core/transaction.go:173-180`; `node.go:164,480-495` | Genesis ChainID, replay helper, network-name-only config usage |
+| Rosetta routes | `oenexa-node/internal/rosetta/handler.go:134-151`, `construction_parse.go` | All 16 Data + Construction routes including `/construction/parse` |
+| Shielded ZK & MPC ceremony gate | `oenexa-node/internal/zk/{circuit_audit.go, mpc_ceremony.go, ceremony_manifest.go}`, `internal/node/init_zk.go` | R1CS probes, `mpcsetup` Phase 1/2, ML-DSA-65 `ceremony_manifest.json`, fail-closed default |
+| Delegation manager wiring | `oenexa-node/internal/node/init_consensus.go:46`, `internal/consensus/delegation.go` | Consensus-attached `DelegationManager` |
+| Chain identity validation | `oenexa-node/internal/core/transaction.go:173-180`, `internal/p2p/pubsub_handlers.go:145` | `ValidateForChain(n.effectiveChainID())` replay protection |
 | CI quality gates and deploy | `oenexa-node/.github/workflows/ci.yml:30-74,105-122` | Module/build/vet/security/race/fuzz checks; direct VPS deploy |
 | Makefile | `oenexa-node/Makefile:5-19,21-26` | `GOWORK=off`, version ldflags, build/test targets |
 | Historical roadmap | `oenexa-node/ROADMAP.md:1-11` | Checked/unchecked quarterly claims |

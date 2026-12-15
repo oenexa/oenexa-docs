@@ -128,7 +128,7 @@ reports a non-zero peer count after bootstrap. CI runs the full race suite and
   `AllowMessage`, `AllowSync`, `AllowPex`, `Penalize`)
 - `internal/node/node.go` (P2P construction, bootstrap wiring, `syncResponder`)
 - `internal/sync/syncer.go` (peer-height driven sync)
-- `configs/mainnet.toml` (bootstrap peers and unused `external_addr`/`max_peers`)
+- `configs/mainnet.toml` (bootstrap peers, `external_addr`, `max_peers`, `enable_nat`, `enable_dht`)
 - `.github/workflows/ci.yml` (race tests and P2P fuzz target)
 
 ## Supersedes/Related

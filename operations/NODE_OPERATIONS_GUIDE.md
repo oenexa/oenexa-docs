@@ -33,7 +33,7 @@ GOWORK=off GOTOOLCHAIN=local go test -count=1 ./...
 ```
 
 `../go.work` omits `oenexa-node`, so `GOWORK=off` is required in the local
-monorepo. The Docker builder is pinned to `golang:1.26.2-alpine3.21`, and the
+monorepo. The Docker builder is pinned to `golang:1.27.5-alpine3.24`, and the
 runtime image is `scratch` running as UID/GID `65532` with `/data` as a volume.
 
 ## 2. CLI precedence and startup

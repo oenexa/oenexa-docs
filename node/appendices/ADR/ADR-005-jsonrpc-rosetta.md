@@ -78,9 +78,8 @@ Negative / accepted constraints:
   clients evade per-IP limits.
 - Some staking/delegation compatibility methods are stubs returning empty/zero
   values in normal wiring.
-- Shielded state-changing RPC paths fail closed because no production verifier
-  is registered.
-- `/construction/parse` is intentionally not registered in the Rosetta handler.
+- Shielded state-changing paths require explicit `[zk] enabled = true` and valid pinned `VerifyingKeys` (plus ML-DSA-65 `ceremony_manifest.json` verification when `require_audit_manifest = true`); defaults remain fail-closed (`enabled = false`) until external audit & MPC ceremony completion.
+- All 16 Rosetta endpoints including `/construction/parse` are mounted in `internal/rosetta/handler.go`.
 - `/api/status` `online:true` only means the endpoint answered; it does not
   prove sync.
 
@@ -109,8 +108,7 @@ Negative / accepted constraints:
 - Monitor HTTP 401/429 rates and `onxc_call` latency.
 - Use `healthcheck` for RPC-level smoke checks and `/readyz` for readiness;
   never rely on `online:true` alone.
-- Exchanges using Rosetta must pin the supported network identifier and confirm
-  that `/construction/parse` is absent by design.
+- Exchanges using Rosetta pin the supported network identifier and can use all 16 endpoints including `/construction/parse` to validate unsigned and signed transactions.
 
 ## Verification
 

@@ -35,7 +35,7 @@ flowchart LR
 
 ## 3. Step 1 — Compile `oenexa-node` and `oenexa-cli`
 
-Before starting a node, compile both Go binaries inside the sibling `oenexa-node` repository (`Go 1.22+` and `Git` required):
+Before starting a node, compile both Go binaries inside the sibling `oenexa-node` repository (`Go 1.27.5` and `Git` required):
 
 1. **Build deterministic static executables:** Disable local build paths (`-trimpath`) so binaries are clean across Windows, Linux, and macOS.
 2. **Verify compiled versions and cryptographic suites:** Check that `version` prints `Chain ID: 1`, `Ticker: ONXC`, and `ML-DSA-65 / ML-KEM-768 / SHA-3-256`.
@@ -149,5 +149,8 @@ Execute the automated multi-component test suite (`test/real_scenario_test.go` +
 
 ```bash
 go test -v ./test -run TestRealScenario
-go test -count=1 ./cmd/... ./internal/... ./test/...
+go test -mod=readonly -count=1 ./...
+# Or run multi-region partition chaos, soak, and benchmark suites:
+make chaos
+make bench-suite
 ```

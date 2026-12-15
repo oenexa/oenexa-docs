@@ -11,7 +11,7 @@ You wouldn't build an engine block out of cardboard, and you wouldn't build the 
 
 ```mermaid
 flowchart TB
-    L1["1. Core Node Engine (oenexa-node)\nGo 1.26.2 (or Rust / C++)\nConcurrency, P2P, Consensus, LevelDB"] --> L2["2. Smart Contract Bytecode (OenexaVM / EVM)\nWebAssembly (wazero) | Rust | TinyGo | Solidity\nSandboxed, Deterministic, Gas-Metered"]
+    L1["1. Core Node Engine (oenexa-node)\nGo 1.27.5 (or Rust / C++)\nConcurrency, P2P, Consensus, LevelDB"] --> L2["2. Smart Contract Bytecode (OenexaVM / EVM)\nWebAssembly (wazero) | Rust | TinyGo | Solidity\nSandboxed, Deterministic, Gas-Metered"]
     L2 --> L3["3. Web3 Frontends, Wallets & Scripts\nTypeScript / JavaScript | Python\nJSON-RPC (onxc_* / eth_*), Browser UI, Bots"]
 ```
 
@@ -19,8 +19,8 @@ flowchart TB
 
 | Language                    | Primary Role in Web3                     | Why Engineers Choose It                                                                                                    | Role in OENEXA                                                                                                        |
 |:----------------------------|:-----------------------------------------|:---------------------------------------------------------------------------------------------------------------------------|:----------------------------------------------------------------------------------------------------------------------|
-| **Go (`Golang`)**           | Full Nodes, P2P, Consensus, RPC, CLIs    | Fast compilation, simple syntax, built-in `goroutines` + `channels`, static binaries, massive networking/crypto ecosystem. | **Primary core language** of `oenexa-node`, `oenexa-cli`, consensus, mempool, SMT, RPC, and Rosetta (`go 1.26.2`).    |
-| **WebAssembly (`WASM`)**    | Portable Smart Contract Runtime          | Hardware-neutral binary target, strict memory sandbox, multi-language compilation.                                         | **`OenexaVM`** runs `.wasm` contracts inside pure-Go **`wazero v1.11.0`** (`internal/vm`).                            |
+| **Go (`Golang`)**           | Full Nodes, P2P, Consensus, RPC, CLIs    | Fast compilation, simple syntax, built-in `goroutines` + `channels`, static binaries, massive networking/crypto ecosystem. | **Primary core language** of `oenexa-node`, `oenexa-cli`, consensus, mempool, SMT, RPC, and Rosetta (`go 1.27.5`).    |
+| **WebAssembly (`WASM`)**    | Portable Smart Contract Runtime          | Hardware-neutral binary target, strict memory sandbox, multi-language compilation.                                         | **`OenexaVM`** runs `.wasm` contracts inside pure-Go **`wazero v1.12.0`** (`internal/vm`).                            |
 | **Solidity**                | EVM Smart Contracts                      | Dominant contract language for DeFi, tokens, DAOs, and governance across EVM-style apps.                                   | Teaches EVM contract patterns; bridges conceptually to OENEXA's storage/caller/value ABI + `eth_*` RPC compatibility. |
 | **Rust / TinyGo**           | High-speed WASM contracts & crypto nodes | Zero garbage collection, compile-time memory safety, compiles cleanly to compact `.wasm`.                                  | Ideal for writing production smart contracts targeting `OenexaVM` `env.onxc_*` host functions.                        |
 | **JavaScript / TypeScript** | Web3 dApps, Browser Wallets, Explorers   | Runs in every browser, talks directly over HTTP/WebSocket JSON-RPC.                                                        | Powers our offline [`Visual Learning Studio`](../visual-lab/index.html) + Web3 wallet/frontend integrations.          |
@@ -28,7 +28,7 @@ flowchart TB
 
 ---
 
-## 2. Deep Dive: Why `oenexa-node` Is Built in Go (`go 1.26.2`)
+## 2. Deep Dive: Why `oenexa-node` Is Built in Go (`go 1.27.5`)
 
 Let's open up the real engineering reasons behind `oenexa-node`'s architecture (`go.mod`):
 
@@ -81,13 +81,14 @@ Every major dependency inside `oenexa-node/go.mod` solves one specific layer cle
 
 | Real Package in `go.mod`                         | Layer                     | What It Powers in OENEXA                                                                |
 |:-------------------------------------------------|:--------------------------|:----------------------------------------------------------------------------------------|
-| `github.com/cloudflare/circl v1.6.3`             | Post-Quantum Cryptography | NIST FIPS 204 **`ML-DSA-65`** signatures & FIPS 203 **`ML-KEM-768`** note encryption.   |
-| `golang.org/x/crypto v0.54.0`                    | Hashing & Key Hardening   | FIPS 202 **`SHA-3-256`**, **`Argon2id`** keystore KDF, ChaCha/AEAD primitives.          |
-| `github.com/tetratelabs/wazero v1.11.0`          | Smart Contract Runtime    | Pure-Go **WebAssembly VM (`OenexaVM`)** executing `.wasm` safely with zero CGO.         |
-| `github.com/libp2p/go-libp2p v0.50.0` + `pubsub` | P2P Networking            | Decentralized peer mesh, mDNS discovery, Noise/QUIC transport, gossip topics.           |
+| `github.com/cloudflare/circl v1.6.5`             | Post-Quantum Cryptography | NIST FIPS 204 **`ML-DSA-65`** signatures & FIPS 203 **`ML-KEM-768`** note encryption.   |
+| `github.com/consensys/gnark v0.16.5`             | Zero-Knowledge SNARKs     | BN254 **Groth16** shielded & rollup circuits plus multi-party trusted setup (`mpcsetup`). |
+| `golang.org/x/crypto v0.61.0`                    | Hashing & Key Hardening   | FIPS 202 **`SHA-3-256`**, **`Argon2id`** keystore KDF, ChaCha/AEAD primitives.          |
+| `github.com/tetratelabs/wazero v1.12.0`          | Smart Contract Runtime    | Pure-Go **WebAssembly VM (`OenexaVM`)** executing `.wasm` safely with zero CGO.         |
+| `github.com/libp2p/go-libp2p v0.52.0` + `pubsub` | P2P Networking            | Decentralized peer mesh, mDNS, optional Kademlia DHT, Noise/QUIC transport, gossip.     |
 | `github.com/syndtr/goleveldb v1.0.0`             | Persistence               | Fast LSM-tree key-value database for blocks (`BlockStore`) & trie state (`StateStore`). |
-| `github.com/spf13/cobra v1.10.2`                 | CLI Framework             | Ergonomic subcommands (`wallet new`, `query chain`, `tx send`).                         |
-| `github.com/prometheus/client_golang v1.24.1`    | Observability             | Exposes live chain height, mempool depth, burned fees on `:9090/metrics`.               |
+| `github.com/spf13/cobra v1.10.2`                 | CLI Framework             | Subcommands (`wallet`, `zk`, `release`, `db prune`, `query`, `tx send`).                |
+| `github.com/prometheus/client_golang v1.25.0`    | Observability             | Exposes live chain height, mempool depth, burned fees on `:9090/metrics`.               |
 
 ---
 

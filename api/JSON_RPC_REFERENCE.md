@@ -50,7 +50,7 @@ Error response:
 
 ## Method index
 
-The implementation accepts **38 method names mapping to 25 handlers**.
+The implementation accepts **39 method names mapping to 26 handlers**.
 
 | Native method | Accepted aliases |
 |:--|:--|
@@ -66,6 +66,7 @@ The implementation accepts **38 method names mapping to 25 handlers**.
 | `onxc_getTransactionReceipt` | `eth_getTransactionReceipt` |
 | `onxc_getTransactionByHash` | `eth_getTransactionByHash` |
 | `onxc_getShieldedBalance` | — |
+| `onxc_getShieldedWitness` | — |
 | `onxc_getTurnstileStatus` | — |
 | `onxc_getCirculatingSupply` | `eth_circulatingSupply` |
 | `onxc_getTotalSupply` | `eth_totalSupply` |
@@ -298,6 +299,25 @@ Params: none. Returns:
 - `shielded_balance_nano_onxc`
 - `tree_leaf_count`
 - `tree_root`
+
+### `onxc_getShieldedWitness`
+
+Params: `[leafIndexOrCommitmentHex]`. Accepts an integer leaf index or 32-byte
+note commitment hex (`0x...`) and returns the depth-32 Merkle inclusion proof for
+Groth16 `TxUnshield` / `TxShieldedTransfer` proving:
+
+- `leaf_index`, `commitment`
+- `proof` (`[32]string` sibling hashes)
+- `root`, `tree_size`
+
+## Real-time block streaming (`/ws` & `/api/events`)
+
+In addition to `POST /`, the main RPC HTTP listener exposes real-time block
+subscription endpoints (subject to Bearer auth when `auth_token` is configured;
+capped at `128` concurrent subscribers):
+
+- **`GET /ws` (RFC 6455 WebSocket):** Send `{"jsonrpc":"2.0","id":1,"method":"eth_subscribe","params":["newHeads"]}` to receive `eth_subscription` notifications carrying newly committed `BlockInfo` headers.
+- **`GET /api/events` (Server-Sent Events):** Streams `event: block` payloads serialized as `BlockInfo` JSON with `Content-Type: text/event-stream`.
 
 ### `onxc_getTurnstileStatus`
 

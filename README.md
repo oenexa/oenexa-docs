@@ -99,11 +99,11 @@ flowchart LR
 
 ### Module 5: Privacy, Smart Contracts, P2P & Scaling
 10. [**Chapter 10: The Dual-Pool Privacy Engine (Shielded Pool & Turnstile)**](./05-privacy-contracts-and-scaling/01_shielded_privacy_pool.md)  
-    *Public vs. private balances, `ML-KEM-768` encrypted notes, note commitments, `NullifierSet` double-spend blocking example, read-only Viewing Keys, and Turnstile `Transparent + Shielded == TotalSupply` trace.*
+    *Public vs. private balances, `ML-KEM-768` encrypted notes, `NullifierSet` double-spend blocking, Viewing Keys, Turnstile `Transparent + Shielded == TotalSupply`, and `internal/zk` BN254 Groth16 circuits (`zk audit` / `zk mpc` fail-closed ceremony gate).*
 11. [**Chapter 11: Smart Contracts & The OenexaVM WebAssembly Runtime**](./05-privacy-contracts-and-scaling/02_smart_contracts_wasm_vm.md)  
     *Vending machine model, `wazero` sandboxing, all 8 `env.onxc_*` host functions with a worked counter contract, out-of-gas atomic rollback, read-only `onxc_call`, and M-of-N `ML-DSA-65` multisig walkthrough.*
 12. [**Chapter 12: P2P Networking, Block Sync, L2 Rollups, Oracles & Self-Upgrades**](./05-privacy-contracts-and-scaling/03_p2p_sync_rollups_oracles_and_upgrades.md)  
-    *5 `libp2p` gossip topics & peer reputation, `64`-block catch-up sync, L2 rollup batching (`PreRoot -> PostRoot`), median oracle outlier filtering (`ONXC-USD`), and `SHA-3-256` height-scheduled upgrades.*
+    *5 `libp2p` gossip topics, optional Kademlia DHT, `64`-block catch-up & snapshot fast-sync (`/oenexa/snapshot/1.0.0`), L2 rollup fraud proofs (`ChallengeBatchWithProof`) & `RollupTxStepCircuit`, median oracle outlier filtering (`ONXC-USD`), and `SHA-3-256` + `ML-DSA-65` `.sig` upgrades.*
 
 ### Module 6: Hands-On Student Labs & Reference
 13. [**Lab 1: Running Your First OENEXA Node & Using the CLI**](./06-hands-on-guides/01_run_a_node_and_cli_tutorial.md)

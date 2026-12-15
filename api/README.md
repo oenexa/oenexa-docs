@@ -16,7 +16,7 @@ current code.
 
 | Surface | Default bind | Routes | Notes |
 |:--|:--|:--|:--|
-| Main RPC server | `127.0.0.1:8545` (`[rpc] listen_addr`; shipped mainnet config uses `0.0.0.0:8545`) | `POST /`, Rosetta routes, `GET /healthz`, `GET /livez`, `GET /readyz`, `GET|HEAD|OPTIONS /api/status` | Bearer auth and rate limiting apply to non-probe routes |
+| Main RPC server | `127.0.0.1:8545` (`[rpc] listen_addr`; shipped mainnet config uses `0.0.0.0:8545`) | `POST /`, Rosetta routes (16 endpoints), `GET /ws`, `GET /api/events`, `GET /healthz`, `GET /livez`, `GET /readyz`, `GET\|HEAD\|OPTIONS /api/status` | Bearer auth and rate limiting apply to non-probe routes (`max 128` stream subscribers on `/ws` and `/api/events`) |
 | Metrics server | `0.0.0.0:9090` when `[metrics] enabled=true` or `--metrics` | `GET /metrics`, `GET /healthz`, `GET /livez` | Separate server; no auth/rate-limit wrapper |
 
 Public gateways (`rpc.oenexa.com`, `node.oenexa.com`, `chain.oenexa.com`)

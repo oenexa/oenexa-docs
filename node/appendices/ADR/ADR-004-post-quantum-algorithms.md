@@ -124,7 +124,7 @@ security scanners.
 
 ## Source anchors
 
-- `go.mod` (`cloudflare/circl v1.6.5`, `golang.org/x/crypto v0.59.0`)
+- `go.mod` (`go 1.27.5`, `cloudflare/circl v1.6.5`, `golang.org/x/crypto v0.61.0`, `consensys/gnark v0.16.5`)
 - `internal/crypto/signing.go` (`Sign`, `Verify`, `mldsa65.Scheme`)
 - `internal/crypto/hash.go` (`Hash256`, `HashMany`, `HexToHash`)
 - `internal/keystore/keystore.go` (Argon2id params, AES-256-GCM, file format)

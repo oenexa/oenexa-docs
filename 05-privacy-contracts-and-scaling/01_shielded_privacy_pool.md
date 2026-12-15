@@ -77,3 +77,19 @@ Notice Step 3: the node immediately rejects `"double spend detected, nullifier a
 
 - **Selective Compliance (`internal/shielded/viewingkey.go`)**: Using `oenexa-node wallet export-viewing-key`, you derive `SHA-3-256("OENEXA_VIEWING_KEY" || privKey)`. You can hand this key to an accountant so they can decrypt and audit incoming shielded payments **without any authority to spend funds**.
 - **Public Supply Audit (`onxc_getTurnstileStatus`)**: Inside `internal/shielded/turnstile.go`, `Unshield(amount)` verifies `shieldedSupply >= amount` before moving a single `nano-ONXC` back out, guaranteeing `TransparentSupply + ShieldedSupply == TotalSupply` on every block.
+
+---
+
+## 5. Zero-Knowledge Groth16 Circuits, R1CS Auditing & MPC Ceremony Gate (`internal/zk`)
+
+Beyond note commitments and `NullifierSet` tracking, `oenexa-node` implements an optional **BN254 Groth16 SNARK proof engine (`internal/zk` backed by `gnark v0.16.5`)** with structured `ONXZK1` proof payloads and depth-32 Merkle inclusion queries via `onxc_getShieldedWitness`:
+
+| Circuit (`internal/zk`) | Proven Invariants | Domain Tags | R1CS Constraints | Min Phase 1 `N` |
+|:---|:---|:---|---:|---:|
+| **`ShieldCircuit`** | Well-formed note commitment (`OwnerHash, Rho, Rcm`) bound to public `Amount`, `Sender`, `ChainID` | `102, 104` | `3,041` | `4,096` |
+| **`UnshieldCircuit`** | Spending-key ownership, note preimage opening, nullifier derivation, public withdrawal binding | `101, 102, 103, 105` | `5,353` | `8,192` |
+| **`ShieldedTransferCircuit`** | Hidden-value conservation (`InValue == OutValue`), nullifier correctness, fresh output commitment | `101, 102, 103, 106` | `6,019` | `8,192` |
+
+* **Canonical Field & Domain Safety (`internal/zk/codec.go`)**: All field inputs are strictly bounded below BN254 scalar modulus `Fr.Modulus()` (`Bytes32ToCanonicalFr`) so an attacker can never submit modular aliases (`nf + r`) to double-spend a note.
+* **Verifiable Multi-Party Trusted Setup (`oenexa-node zk mpc`)**: Ships streaming Phase 1 (`Powers of Tau` `InitPhase1` $\to$ `ContributePhase1` $\to$ `FinalizePhase1`) and circuit-specific Phase 2 (`InitPhase2` $\to$ `ContributePhase2` $\to$ `FinalizePhase2`) pipelines plus `oenexa-node zk audit` R1CS soundness verification.
+* **Fail-Closed External Gate (`[zk].enabled = false` default)**: Production validators keep the shielded pool disabled until independent human third-party cryptographers audit all circuits, a public multi-party setup ceremony completes, and `node.initZK()` validates `ceremony_manifest.json` (`ONX-ZK-CEREMONY-V1`, `require_audit_manifest = true`) plus `ML-DSA-65` auditor signatures against `trusted_audit_pubkeys`.

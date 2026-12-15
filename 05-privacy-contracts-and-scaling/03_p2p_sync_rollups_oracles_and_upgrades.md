@@ -24,8 +24,8 @@ flowchart LR
     Mesh --> T4["/oenexa/syncreq/1.0.0 & /syncres/1.0.0\nHistorical Block Catch-Up"]
 ```
 
-- **Anti-Echo Deduplication (`seenTxs`, `seenBlocks`)**: If Peer A gossips `Tx #77` to Peer B, and Peer B gossips it to Peer C, when Peer C echoes `Tx #77` back to Peer A, Peer A sees `Tx #77` inside `seenTxs` and drops the duplicate instead of looping forever!
-- **Peer Reputation (`internal/p2p/reputation.go`)**: If a peer repeatedly sends invalid signatures or oversized spam, its reputation score drops and honest nodes disconnect/ban it automatically.
+- **Optional Kademlia DHT Routing (`internal/p2p/dht.go`)**: When `[p2p].enable_dht = true`, nodes participate in native XOR k-bucket iterative `FIND_NODE` discovery over `/oenexa/dht/1.0.0`, isolated per chain/rendezvous, alongside LAN mDNS and WAN NAT/relay/hole-punching (`external_addr`, `enable_nat`, `static_relays`).
+- **Anti-Echo & Peer Firewall (`seenTxs`, `seenBlocks`, `banGater`)**: Duplicate gossip drops cleanly, sync cooldowns throttle without self-banning honest catching-up peers, and `BlockPeer`/`UnblockPeer` + reputation scoring isolate invalid-signature or spam peers.
 
 ---
 
@@ -34,7 +34,7 @@ flowchart LR
 Suppose a student shuts down their laptop at Block `1,000`. One hour later (`3,600 seconds / 2s per block = 1,800` new blocks), the network is at Block `2,800` and they turn `oenexa-node` back on!
 
 1. Every **`SyncInterval = 5 seconds`**, `Syncer` checks peer tips (`ObservePeerHeight` sees `2,800 > 1,000`).
-2. `Syncer` sends `SyncReq{FromHeight: 1001, MaxCount: 64}` (`BatchSize = 64` blocks per request).
+2. `Syncer` sends `SyncReq{FromHeight: 1001, MaxCount: 64}` (`BatchSize = 64` blocks per request). When configured gaps exceed `fast_sync_min_gap`, nodes can also apply verified state snapshots over `/oenexa/snapshot/1.0.0` (`SetPrunedBelow` integrity marker + `[storage].pruning_mode = "archive" | "pruned"`).
 3. **Worked Catch-Up Count**: To download `1,800` blocks at `64` blocks per request takes $\lceil 1,800 / 64 \rceil = \mathbf{29\text{ batches}}$, validating every header's `ML-DSA-65` signature, `PrevHash`, and `StateRoot` before saving to LevelDB!
 
 ---
@@ -45,7 +45,7 @@ Even with fast `2`-second blocks and `500,000,000` block gas limits, gaming or h
 
 1. **Off-Chain Batching**: Users sign normal `ML-DSA-65` transactions and submit them to the L2 Sequencer.
 2. **State Compression**: Every `2 seconds` (`batchInterval`), the Sequencer executes hundreds of L2 transactions against an L2 `StateDB` (`PreRoot -> PostRoot`).
-3. **L1 Final Settlement**: Only the compressed `Batch{PreRoot, PostRoot, Txs, Proof}` posts back to OENEXA Layer-1 via `l1_bridge.go`, giving users Layer-1 finality security at a tiny fraction of on-chain space.
+3. **L1 Final Settlement, Fraud Proofs & Optional ZK Rollup**: The compressed `Batch{PreRoot, PostRoot, Txs, Proof}` posts back to OENEXA Layer-1 via `l1_bridge.go`. Invalid batches can be deterministically disputed with SMT witnesses via `ChallengeBatchWithProof` (legacy unproven challenges fail closed), alongside an optional Groth16 BN254 `RollupTxStepCircuit` (`110,970` constraints, domain `N=131072`) for ZK-validity settlement.
 
 ---
 
@@ -73,5 +73,5 @@ Now watch **Arithmetic Mean (bad)** vs. **Median `AggregateReports` (good)**:
 ## 5. Logic 5: Verified Self-Upgrades & Height Scheduling (`internal/upgrade`)
 
 Upgrading a decentralized network without downtime requires two safety mechanisms:
-1. **`ComputeFileHash` Verification**: Before `Manager` swaps any node binary downloaded from a release manifest (`CheckInterval = 1h`), it verifies its **`SHA-3-256` checksum** so corrupted or compromised downloads are rejected cleanly.
+1. **`ComputeFileHash` + `ML-DSA-65` Signature Verification**: Before `Manager` swaps any node binary downloaded from a release manifest (`CheckInterval = 1h`), it verifies its **`SHA-3-256` checksum** (`.sha3sum`) and—whenever `trusted_release_pubkeys` are configured—its detached post-quantum **`ML-DSA-65` `.sig`** (`OENEXA-RELEASE-V1:`, signed via `oenexa-node release sign`).
 2. **Height-Scheduled Activation (`Scheduler`)**: New protocol rules activate at an exact agreed block height (e.g., `Height == 500,000`), ensuring all validators switch versions on the exact same block without splitting the network.

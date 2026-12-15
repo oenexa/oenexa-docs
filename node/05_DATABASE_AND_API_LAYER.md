@@ -321,11 +321,12 @@ These answer the nine questions once; the per-endpoint tables below repeat them 
 - Batch: top-level `[...]`; `0` entries → `-32600 "empty batch"`; `>100` → `-32600 "batch exceeds maximum allowed size"`. Each element is validated and dispatched independently; malformed elements yield `-32700` inside the response array.
 - Pre-dispatch failures (`-32700` parse, `-32600` invalid `jsonrpc`) do **not** increment RPC counters. Valid `jsonrpc` with an unknown method **does** increment `onxc_rpc_requests_total{method="<sent value>"}` and `onxc_rpc_errors_total` with the same label.
 - Error codes (`internal/rpc/types.go`): `-32700` parse error, `-32600` invalid request, `-32601` method not found, `-32602` invalid params, `-32603` internal error (including VM reverts).
-- 38 accepted method names map to 25 handlers.
+- 39 accepted method names map to 26 handlers (`internal/rpc/api.go`). Real-time block feeds are also exposed via `GET /ws` (RFC 6455 WebSocket `eth_subscribe` / `newHeads`) and `GET /api/events` (SSE).
 
 | Handler family (canonical name) | Accepted aliases | Result shape pointer |
 |:--|:--|:--|
 | `onxc_getShieldedBalance` | — | inline map: shielded balance, leaf count, tree root |
+| `onxc_getShieldedWitness` | — | depth-32 commitment Merkle path `{leaf_index, commitment, proof, root, tree_size}` |
 | `onxc_getTurnstileStatus` | — | inline map with `invariant_preserved`, `status` |
 | `onxc_getCirculatingSupply` | `eth_circulatingSupply` | inline supply map |
 | `onxc_getTotalSupply` | `eth_totalSupply` | inline supply map |
@@ -370,6 +371,7 @@ Shared values are spelled out in each row. "Metrics" labels use the method strin
 | `onxc_getTransactionReceipt`, `eth_getTransactionReceipt` | Inclusion/execution status and fee data | Any reachable HTTP client | Optional Bearer; no scopes | Hash parse with optional `0x`; reads `rx:` index; derives effective price from fee/gas; returns `null` when absent | `-32602 "invalid hash"`; no error for missing receipt | Shared bucket | No per-call log | Requests/errors by sent method | None; the stored receipt itself is durable forensic evidence |
 | `onxc_getTransactionByHash`, `eth_getTransactionByHash` | Transaction body lookup | Any reachable HTTP client | Optional Bearer; no scopes | Hash parse; O(1) `tx:` index then block load; linear fallback if no block store; returns `null` when absent | `-32602 "invalid hash"`; no error for missing tx | Shared bucket | No per-call log | Requests/errors by sent method | None |
 | `onxc_getShieldedBalance` | Shielded pool size and commitment-tree root | Any reachable HTTP client | Optional Bearer; no scopes | Params ignored | Envelope errors only | Shared bucket | No per-call log | Requests/errors by sent method | None |
+| `onxc_getShieldedWitness` | Depth-32 Merkle inclusion path for ZK `TxUnshield`/`TxShieldedTransfer` | Any reachable HTTP client | Optional Bearer; no scopes | `params[0]` int leaf index or 32-byte commitment hex | `-32602` bad param / `-32603` out-of-range | Shared bucket | No per-call log | Requests/errors by sent method | None |
 | `onxc_getTurnstileStatus` | Transparent↔shielded conservation check | Any reachable HTTP client | Optional Bearer; no scopes | Params ignored; computes `transparent + shielded == total` | Envelope errors only | Shared bucket | No per-call log | Requests/errors by sent method | None |
 | `onxc_getCirculatingSupply`, `eth_circulatingSupply` | Supply dashboards/exchange integrations | Any reachable HTTP client | Optional Bearer; no scopes | Params ignored; derives from height and tokenomics constants | Envelope errors only | Shared bucket | No per-call log | Requests/errors by sent method | None |
 | `onxc_getTotalSupply`, `eth_totalSupply` | Total and shielded supply reporting | Any reachable HTTP client | Optional Bearer; no scopes | Params ignored | Envelope errors only | Shared bucket | No per-call log | Requests/errors by sent method | None |
@@ -383,11 +385,9 @@ Shared values are spelled out in each row. "Metrics" labels use the method strin
 | `net_version` | Web3 network identity | Any reachable HTTP client | Optional Bearer; no scopes | Params ignored; decimal `core.ChainID` string | Envelope errors only | Shared bucket | No per-call log | Requests/errors by sent method | None |
 | `web3_clientVersion` | Web3 client identification | Any reachable HTTP client | Optional Bearer; no scopes | Params ignored; returns `Oenexa/<version>` | Envelope errors only | Shared bucket | No per-call log | Requests/errors by sent method | None |
 
-## 11.5 Rosetta 1.4.14 — all 15 registered endpoints
+## 11.5 Rosetta 1.4.14 — all 16 registered endpoints
 
-`internal/rosetta/handler.go:RegisterRoutes` registers exactly 15 routes on the same mux as JSON-RPC. Constant `RosettaAPIVersion = "1.4.14"`; blockchain `oenexa`, network `mainnet` (or `testnet` when `chain.network_id == 2`); currency `{ONXC, 9 decimals}`.
-
-> **`/construction/parse` is NOT registered.** `ConstructionParseRequest`/`Response` types exist in `internal/rosetta/types.go` and older design comments mention an 8-stage flow, but no route is mounted. A call to `/construction/parse` falls through to the `/` catch-all and receives **404**. Do not design an integration around it.
+`internal/rosetta/handler.go:RegisterRoutes` registers all 16 routes on the same mux as JSON-RPC, including `/construction/parse` (`internal/rosetta/construction_parse.go`). Constant `RosettaAPIVersion = "1.4.14"`; blockchain `oenexa`, network `mainnet` (or `testnet` when `chain.network_id == 2`); currency `{ONXC, 9 decimals}`.
 
 Rosetta error model (`internal/rosetta/types.go`): HTTP `400` when `code < 100`, otherwise `500`. Codes: `1` invalid network, `2` block not found, `3` transaction not found, `4` invalid account, `5` invalid payload, `6` broadcast/mempool failed (retriable), `500` internal (retriable).
 
@@ -489,9 +489,9 @@ These are the invariants an auditor should re-check after any change; they are p
 | CLI db commands | `cmd/node/main.go` — `dbCmd`, `dbBackupCmd`, `dbRestoreCmd`, `dbVerifyCmd`, `dbReindexCmd`, `runDB*` | Operator entry points and stdout messages |
 | Config | `internal/config/config.go` — `RPCConfig`, `StorageConfig`, `DefaultConfig`; `configs/mainnet.toml`; `configs/local-dev.toml` | Auth token, CORS, timeouts, `blocks`/`state` dirs, metrics bind, shipped defaults |
 | Script verifier | `scripts/verify_storage/main.go` | Legacy `meta:chain_identity` check and `a:` structural validation |
-| JSON-RPC routing | `internal/rpc/api.go` — `API.Dispatch` and all handlers; `internal/rpc/quantum_telemetry.go` — `getQuantumSecurityReport`; `internal/rpc/types.go` — `Request`, `Response`, `RPCError`, error codes, result structs | 38 names / 25 handlers, params, result shapes, error codes |
+| JSON-RPC routing | `internal/rpc/api.go` — `API.Dispatch` and all handlers; `internal/rpc/quantum_telemetry.go` — `getQuantumSecurityReport`; `internal/rpc/types.go` — `Request`, `Response`, `RPCError`, error codes, result structs; `internal/rpc/stream.go` — `/ws`, `/api/events` | 39 names / 26 handlers plus WebSocket & SSE streaming, params, result shapes, error codes |
 | HTTP middleware | `internal/rpc/server.go` — `NewServer`, `withSecurityAndRateLimit`, `authorized`, `allowIP`, `clientIP`, `handleRPC`, `handleSingle`, `handleBatch`, `handleStatus` | Routes, CORS, OPTIONS, auth exemption, 4 MiB/100 limits, rate keying, headers, status shape |
-| Rosetta | `internal/rosetta/handler.go` — `RegisterRoutes`, `writeError`, `readBody`, `checkNetwork`, all `handle*` functions, `convertCoreTxToRosetta`; `internal/rosetta/types.go` — request/response types and `Err*` catalog | 15 routes, no parse route, validation/error behavior, operation model |
+| Rosetta | `internal/rosetta/handler.go`, `internal/rosetta/construction_parse.go` — `RegisterRoutes`, `writeError`, `readBody`, `checkNetwork`, all `handle*` functions, `convertCoreTxToRosetta`; `internal/rosetta/types.go` — request/response types and `Err*` catalog | 16 routes including `/construction/parse`, validation/error behavior, operation model |
 | Metrics | `internal/metrics/metrics.go` — `RPCRequests`, `RPCErrors`, all gauges/counters, `newMetricsServer`, `Serve` | Metric names, separate /metrics server, no auth wrapper |
 | Logging | `internal/node/node.go` — `ConfigureLoggingWithWriter`, `Start`, `blockLoop`, `shutdown`; `internal/rpc/server.go:Start`; `internal/metrics/metrics.go:Serve` | JSON slog setup, process-level log lines, absence of per-request logging |
 | Sync replication | `internal/sync/syncer.go` — `ApplyBlocks`, state-root check, persist/save/tip sequence | P2P replay and persistence order |
@@ -527,9 +527,8 @@ These are the invariants an auditor should re-check after any change; they are p
 | PART 11 — every endpoint: logs generated | §11.2 and "Logs" columns; detail §11.8 |
 | PART 11 — every endpoint: metrics generated | §11.2 and "Metrics" columns; detail §11.8 |
 | PART 11 — every endpoint: audit trail entries | §11.2 and "Audit trail" columns; explicit gap statement §11.8 |
-| JSON-RPC `POST /`: all 38 accepted names / 25 handlers, aliases, params, result shapes, error codes, batch/body limits | §11.3 (index + limits + codes) and §11.4 (all 25 handler rows naming every alias) |
-| Rosetta 1.4.14: all 15 registered endpoints | §11.5 |
-| `/construction/parse` explicitly not registered | §11.5 callout |
+| JSON-RPC `POST /`: all 39 accepted names / 26 handlers, aliases, params, result shapes, error codes, batch/body limits, plus `/ws` & `/api/events` | §11.3 (index + limits + codes) and §11.4 (all 26 handler rows naming every alias) |
+| Rosetta 1.4.14: all 16 registered endpoints including `/construction/parse` | §11.5 |
 | Probes `/healthz`, `/livez`, `/readyz` | §11.6 |
 | `/api/status` | §11.6 |
 | `/metrics` on separate metrics server | §11.1, §11.6, §11.8 |

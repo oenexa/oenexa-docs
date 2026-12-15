@@ -154,6 +154,32 @@
         }
       }
     },
+    "/api/events": {
+      "get": {
+        "tags": ["Operations"],
+        "operationId": "apiEventsSSE",
+        "summary": "Real-time committed block stream (Server-Sent Events)",
+        "responses": {
+          "200": {
+            "description": "text/event-stream emitting block events",
+            "content": { "text/event-stream": { "schema": { "type": "string" } } }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "429": { "$ref": "#/components/responses/TooManyRequests" }
+        }
+      }
+    },
+    "/ws": {
+      "get": {
+        "tags": ["Operations"],
+        "operationId": "wsNewHeads",
+        "summary": "RFC 6455 WebSocket block subscription (eth_subscribe newHeads)",
+        "responses": {
+          "101": { "description": "WebSocket protocol upgrade" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
     "/metrics": {
       "get": {
         "tags": ["Operations"],
@@ -182,6 +208,7 @@
     "/construction/preprocess": { "post": { "$ref": "#/components/x-rosetta-operations/constructionPreprocess" } },
     "/construction/metadata": { "post": { "$ref": "#/components/x-rosetta-operations/constructionMetadata" } },
     "/construction/payloads": { "post": { "$ref": "#/components/x-rosetta-operations/constructionPayloads" } },
+    "/construction/parse": { "post": { "$ref": "#/components/x-rosetta-operations/constructionParse" } },
     "/construction/combine": { "post": { "$ref": "#/components/x-rosetta-operations/constructionCombine" } },
     "/construction/hash": { "post": { "$ref": "#/components/x-rosetta-operations/constructionHash" } },
     "/construction/submit": { "post": { "$ref": "#/components/x-rosetta-operations/constructionSubmit" } }
@@ -243,6 +270,7 @@
               "onxc_getTransactionByHash",
               "eth_getTransactionByHash",
               "onxc_getShieldedBalance",
+              "onxc_getShieldedWitness",
               "onxc_getTurnstileStatus",
               "onxc_getCirculatingSupply",
               "eth_circulatingSupply",
@@ -485,6 +513,18 @@
         "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RosettaRequest" } } } },
         "responses": {
           "200": { "description": "Unsigned transaction and payloads", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RosettaResponse" } } } },
+          "400": { "$ref": "#/components/responses/RosettaError" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "429": { "$ref": "#/components/responses/TooManyRequests" }
+        }
+      },
+      "constructionParse": {
+        "tags": ["Rosetta Construction"],
+        "operationId": "rosettaConstructionParse",
+        "summary": "Parse unsigned or signed transaction hex and verify exact integer amounts",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RosettaRequest" } } } },
+        "responses": {
+          "200": { "description": "Parsed operations and account identifiers", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RosettaResponse" } } } },
           "400": { "$ref": "#/components/responses/RosettaError" },
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "429": { "$ref": "#/components/responses/TooManyRequests" }

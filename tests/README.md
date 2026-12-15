@@ -10,7 +10,7 @@ documentation-only companion to the node code; the executable suites live in
 | [`integration/`](./integration/README.md) | Tests that wire two or more real subsystems together |
 | [`e2e/`](./e2e/README.md) | In-process full-lifecycle scenarios and Ginkgo BDD specs |
 
-## Test inventory (as of the Go 1.26.2 dependency refresh)
+## Test inventory (`go 1.27.5`, Phases 7.1–7.10)
 
 | Area | Tests |
 |:--|--:|
@@ -56,7 +56,7 @@ The nested identity module has its own `go.mod` and is not included by
 
 ### Environment caveats
 
-- `go.mod` requires Go `1.26.2`; CI uses `go-version-file: go.mod`.
+- `go.mod` requires Go `1.27.5`; CI uses `go-version-file: go.mod`.
 - `GOWORK=off` is needed locally because `../go.work` omits `oenexa-node`.
   Docker builds and `scripts/run-local.*` already set this.
 - Production builds set `CGO_ENABLED=0`. Race testing is the exception: it
@@ -133,6 +133,4 @@ There is no repository-wide quarantine marker for flaky tests.
 - The node `AUDIT.md` still describes pre-hardening CI (vet/test only). The
   current workflow includes race, six fuzz smoke jobs, gosec, govulncheck,
   secret checks, and Docker build/push. Treat `ci.yml` as authoritative.
-- The docs repository CI currently has a no-op test job: it only runs
-  `npm test || true` if a `package.json` exists, and none exists here.
-  `oenexa-docs` has no executable test suite.
+- This Academy portal (`oenexa-docs`) executes `npm test` (`vitest run` across [src/test/academy.test.tsx](../src/test/academy.test.tsx), validating docs indexing, UI rendering, KaTeX, and Mermaid parsing across every doc) plus `npm run build` (`tsc && vite build`).

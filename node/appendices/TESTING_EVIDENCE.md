@@ -124,7 +124,7 @@ GitOps. Do not claim otherwise.
 
 From the node repository root. `GOWORK=off` is required in the monorepo because
 the parent `go.work` omits `oenexa-node`; `GOTOOLCHAIN=local` prevents surprise
-toolchain downloads. `go.mod` declares Go 1.26.2.
+toolchain downloads. `go.mod` declares `go 1.27.5`.
 
 ```bash
 GOWORK=off GOTOOLCHAIN=local go mod verify

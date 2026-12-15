@@ -72,12 +72,12 @@ HTTP status is `400` for codes below `100`, otherwise `500`.
 | `/construction/preprocess` | Find the sender operation and required public key |
 | `/construction/metadata` | Fetch nonce, gas price, gas limit, and suggested fee |
 | `/construction/payloads` | Build unsigned transaction and signing payload |
+| `/construction/parse` | Parse unsigned or signed transaction hex and verify exact integer amounts without mutating state |
 | `/construction/combine` | Attach an ML-DSA-65 signature and recompute hash |
 | `/construction/hash` | Return the deterministic transaction hash |
 | `/construction/submit` | Add the signed transaction to the mempool and broadcast it |
 
-> **Not implemented:** `/construction/parse`. Types and older design notes
-> mention it, but no route is registered. Integrations must not call it.
+All **16** Rosetta Data & Construction endpoints (`RegisterRoutes` in `internal/rosetta/handler.go`) are active on the main HTTP server.
 
 ## Data API details
 
@@ -161,12 +161,12 @@ The supported construction flow is:
 2. `/construction/preprocess`
 3. `/construction/metadata` (online)
 4. `/construction/payloads` (offline)
-5. Sign with ML-DSA-65 in an air-gapped signer
-6. `/construction/combine` (offline)
-7. `/construction/hash` (offline)
-8. `/construction/submit` (online)
-
-There is no `/construction/parse` step.
+5. `/construction/parse` (offline unsigned check)
+6. Sign with ML-DSA-65 in an air-gapped signer
+7. `/construction/combine` (offline)
+8. `/construction/parse` (offline signed check)
+9. `/construction/hash` (offline)
+10. `/construction/submit` (online)
 
 ### `/construction/derive`
 
