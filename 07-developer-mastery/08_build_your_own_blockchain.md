@@ -224,4 +224,9 @@ Once `go run main.go` works on your machine, try implementing the next 5 upgrade
 4. **Add LevelDB Persistence**: Save blocks and state to disk instead of RAM so restarting the process keeps your chain! *(See `oenexa-node/internal/storage/`.)*
 5. **Add HTTP JSON-RPC + P2P**: Expose `onxc_getBalance` over `net/http` (`:8545`) and gossip blocks with `libp2p`! *(See `oenexa-node/internal/rpc/` and `internal/p2p/`.)*
 
-Congratulations — you just completed the entire path from **Programming Languages** to **Building Your Own Post-Quantum Layer-1 Blockchain**!
+> **Key Takeaways**
+> - Your ~120-line Go prototype implements the exact foundational primitives of **ONX Chain** (`SHA-3-256` chaining, integer `nano-ONXC` balances, `Nonce` replay checks, `BaseFee` burning, and `VerifyChain()` tamper rejection).
+
+## Next Steps
+
+- **Explore the full production implementation:** Dive into the [**Exhaustive Node Documentation Suite**](../node/README.md) or run a live devnet node in [**Lab 1**](../06-hands-on-guides/01_run_a_node_and_cli_tutorial.md).

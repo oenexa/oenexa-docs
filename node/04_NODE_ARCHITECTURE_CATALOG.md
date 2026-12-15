@@ -477,8 +477,8 @@ sequenceDiagram
 | `onxc_call`, `eth_call` | Read-only contract call | Implemented | `internal/rpc/dispatch.go:1-120` |
 | `onxc_getTransactionReceipt`, `eth_getTransactionReceipt` | Receipt lookup | Implemented | `internal/rpc/dispatch.go:1-120` |
 | `onxc_getTransactionByHash`, `eth_getTransactionByHash` | Transaction lookup | Implemented | `internal/rpc/dispatch.go:1-120` |
-| `onxc_getDelegations` | Delegation list | Partial | returns `[]` | `internal/rpc/dispatch.go:1-120`; `internal/consensus/delegation.go:1-160` |
-| `onxc_getTotalDelegated` | Total delegated amount | Partial | returns zero | `internal/rpc/dispatch.go:1-120` |
+| `onxc_getDelegations` | Delegation list | Implemented | queries wired `DelegationManager` (`init_consensus.go:46`) | `internal/rpc/api_exec_state.go:277-291` |
+| `onxc_getTotalDelegated` | Total delegated amount | Implemented | queries wired `DelegationManager` (`init_consensus.go:46`) | `internal/rpc/api_exec_state.go:293-305` |
 | `onxc_feeEstimate` | Fee estimate | Implemented | `internal/rpc/dispatch.go:1-120` |
 | `onxc_gasPrice`, `eth_gasPrice` | Gas price | Implemented | `internal/rpc/dispatch.go:1-120` |
 | `eth_chainId` | Chain ID | Implemented | `internal/rpc/dispatch.go:1-120` |
@@ -488,7 +488,7 @@ sequenceDiagram
 
 ### 13.2 Rosetta API
 
-**Purpose:** Provide account/block/transaction/construction primitives for exchange and indexer integration. **Design:** Rosetta 1.4.14 request/response types and route handlers backed by storage and state. **Inputs:** Rosetta JSON requests. **Outputs:** Rosetta JSON responses. **Security:** same HTTP auth/rate layer as JSON-RPC. **Scaling:** route handlers read directly from LevelDB; no cache layer is proven. **Operational:** the construction flow is incomplete. **Status:** `Partial`. **Evidence:** `internal/rosetta/service.go:104-140`; `internal/rosetta/types.go:9-38`.
+**Purpose:** Provide account/block/transaction/construction primitives for exchange and indexer integration. **Design:** Rosetta 1.4.14 request/response types and route handlers backed by storage and state. **Inputs:** Rosetta JSON requests. **Outputs:** Rosetta JSON responses. **Security:** same HTTP auth/rate layer as JSON-RPC. **Scaling:** route handlers read directly from LevelDB; no cache layer is proven. **Operational:** all 16 endpoints including `/construction/parse` are active (`internal/rosetta/handler.go:134-151`). **Status:** `Implemented`. **Evidence:** `internal/rosetta/service.go:104-140`; `internal/rosetta/construction_parse.go`; `internal/rosetta/types.go:9-38`.
 
 **Registered routes:** All 16 Rosetta endpoints: `/network/list`, `/network/status`, `/network/options`, `/account/balance`, `/block`, `/block/transaction`, `/mempool`, `/mempool/transaction`, `/construction/derive`, `/construction/preprocess`, `/construction/metadata`, `/construction/payloads`, `/construction/parse`, `/construction/combine`, `/construction/hash`, `/construction/submit`. **Status:** `Implemented`. **Evidence:** `internal/rosetta/handler.go:134-151`, `internal/rosetta/construction_parse.go`.
 

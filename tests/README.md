@@ -14,11 +14,11 @@ documentation-only companion to the node code; the executable suites live in
 
 | Area | Tests |
 |:--|--:|
-| `internal/**` | 122 `*_test.go` files |
-| `cmd/**` | 13 `*_test.go` files |
-| `test/**` | 4 `*_test.go` files |
-| `deploy/extractions/oenexa-identity/**` | 2 `*_test.go` files in a nested Go module |
-| **Total** | **141** test files, approximately 628 `Test*`, 18 `Fuzz*`, and 22 `Benchmark*` functions |
+| `internal/**` | 175 `*_test.go` files (`668 Test*`, `14 Fuzz*`, `24 Benchmark*`) |
+| `cmd/**` | 17 `*_test.go` files (`34 Test*`) |
+| `test/**` | 13 `*_test.go` files (`10 Test*`, `4 Fuzz*`, `1 Benchmark*`) |
+| `deploy/extractions/oenexa-identity/**` | 2 `*_test.go` files (`10 Test*`, nested Go module) |
+| **Total** | **207** test files, **722** `Test*`, **18** `Fuzz*`, and **25** `Benchmark*` functions |
 
 Naming conventions in the node repo:
 
@@ -70,20 +70,24 @@ Source of truth: `oenexa-node/.github/workflows/ci.yml`.
 
 ```bash
 go mod verify
-go build -mod=readonly ./...
+go build -mod=readonly -trimpath ./...
 go vet -mod=readonly ./...
 
-go install github.com/securego/gosec/v2/cmd/gosec@v2.22.4
-go install golang.org/x/vuln/cmd/govulncheck@latest
-"$(go env GOPATH)/bin/gosec" ./...
-"$(go env GOPATH)/bin/govulncheck" ./...
+# Enforce <385-line single-responsibility cap, static security, and lint gates
+golangci-lint run ./...
+gosec ./...
+govulncheck ./...
 
 go test -mod=readonly -race -count=1 -timeout 5m ./...
 (cd deploy/extractions/oenexa-identity && go test -mod=readonly -race -count=1 ./...)
+
+# Chaos, soak & Policy Sec. 21 reproducible benchmark suite
+make chaos
+make soak
+make bench-suite
 ```
 
-`golangci-lint` is best-effort in CI: installation uses `|| true` and the lint
-step is conditional. It is not a hard gate.
+CI runs on `ubuntu-latest` using `scripts/delta-check.sh` to select delta tests/fuzzing on pull requests or full verification on pushes, enforcing `< 385` lines per `.go` source file alongside `golangci-lint@v2.15.0`, `gosec@v2.30.0`, and `govulncheck`.
 
 ### Fuzz smoke tests
 

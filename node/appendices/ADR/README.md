@@ -7,7 +7,7 @@ decision ceremony. The repository contains a template and one governance ADR
 that these eight decisions were ratified through a formal ADR process. Statuses
 below are assigned from current code, config, CI, and deployment evidence.
 
-Document date: 2026-11-30.
+Snapshot scope: `oenexa-node` (`Go 1.27.5`, Phase `7.10` codebase).
 
 ## Status vocabulary
 
@@ -25,12 +25,12 @@ working implementations with known gaps, not fully complete controls.
 | ADR | Title | Core decision | Principal gap |
 |:--|:--|:--|:--|
 | [ADR-001](./ADR-001-go-leveldb-embedded-storage.md) | Go LevelDB embedded storage | Two embedded LevelDB stores with schema v2, synced commits, checksummed backups | Backups exclude keys/config/HWM; no encryption at rest |
-| [ADR-002](./ADR-002-libp2p-gossipsub.md) | libp2p GossipSub networking | libp2p host, five gossip topics, two streams, reputation and gater | Bootstrap format mismatch; `max_peers`/`external_addr` unpassed; IPv4 `/24`-only diversity |
-| [ADR-003](./ADR-003-bft-pos-quorum.md) | BFT proof-of-stake quorum model | PBFT-style rounds, ML-DSA-65 votes, >2/3 quorum, evidence/slashing | Static config validator set; voting power fixed at 1; no formal proof artifact |
-| [ADR-004](./ADR-004-post-quantum-algorithms.md) | Post-quantum algorithm suite | ML-DSA-65, ML-KEM-768, SHA3-256, AES-256-GCM, Argon2id | Production shielded verifier absent; key custody remains host-dependent |
-| [ADR-005](./ADR-005-jsonrpc-rosetta.md) | JSON-RPC 2.0 plus Rosetta APIs | One HTTP mux with dispatcher, Rosetta Data/Construction, probes/status | Shipped RPC config is open/CORS wildcard/no token; static Bearer not JWT |
-| [ADR-006](./ADR-006-wasm-wazero-metering.md) | wazero WASM with deterministic metering | wazero runtime, gas instrumentation, bounded memory/bytecode, host ABI | Module cache has no eviction; gas audit not proven here |
-| [ADR-007](./ADR-007-upgrade-timelock-and-checksum.md) | Upgrade timelock and checksum verification | Release polling, SHA3-256, optional ML-DSA-65 sig, quorum/timelock scheduler | No trusted key by default; no production proposal/veto ingress; `.old` cleanup |
+| [ADR-002](./ADR-002-libp2p-gossipsub.md) | libp2p GossipSub networking | libp2p host, gossip topics, streams, optional Kademlia DHT, reputation & gater | Shipped mainnet bootstrap seeds are placeholder hosts; IPv4 `/24`-only diversity |
+| [ADR-003](./ADR-003-bft-pos-quorum.md) | BFT proof-of-stake quorum model | PBFT/Tendermint rounds, ML-DSA-65 votes, >2/3 quorum, `DelegationManager` (`DefaultEpochBlocks = 100`), slashing | Baseline validator membership starts from `[chain].validators`; no formal TLA+ proof artifact |
+| [ADR-004](./ADR-004-post-quantum-algorithms.md) | Post-quantum algorithm suite | ML-DSA-65, ML-KEM-768, SHA3-256, AES-256-GCM, Argon2id, `internal/zk` Groth16 & MPC gate | Production `[zk] enabled = false` default pending external circuit audit & public MPC ceremony |
+| [ADR-005](./ADR-005-jsonrpc-rosetta.md) | JSON-RPC 2.0 plus Rosetta APIs | Unified HTTP/WS mux: `39` RPC methods / `26` handlers, `16` Rosetta routes, `/ws`, `/api/events`, probes | Shipped RPC config defaults require gateway TLS + `auth_token`; static Bearer not JWT |
+| [ADR-006](./ADR-006-wasm-wazero-metering.md) | wazero WASM with deterministic metering | wazero runtime, AST gas metering (incl. `else`/`end`), bounded memory/bytecode, host ABI | Compiled-module cache bounds under sustained multi-tenant contracts need monitoring |
+| [ADR-007](./ADR-007-upgrade-timelock-and-checksum.md) | Upgrade timelock and checksum verification | Release polling, SHA3-256, ML-DSA-65 `.sig` signing (`release sign/verify`), quorum/timelock scheduler | No trusted key configured by default; no production P2P/RPC proposal/veto ingress yet |
 | [ADR-008](./ADR-008-separate-metrics-server.md) | Separate metrics HTTP server | Optional `promhttp` server independent of RPC middleware | No auth/rate wrapper; default bind `0.0.0.0:9090`; no distributed traces |
 
 ## Required record format

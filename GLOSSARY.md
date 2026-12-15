@@ -67,3 +67,12 @@ Plain-language definitions and exact protocol parameters for every core term use
 | **Oracle** | Multi-reporter median (`ONXC-USD`) | Price feed aggregation filtering outlier/offline feeds using Byzantine-resistant median calculation. |
 | **Rosetta API (`v1.4.14`)** | REST Data & Construction endpoints | Universal exchange and custody integration API enabling offline signing in air-gapped vaults (`CurrencySymbol = "ONXC"`, `CurrencyDecimals = 9`). |
 | **Viewing Key** | `SHA-3-256("OENEXA_VIEWING_KEY" \|\| sk)` | Read-only audit key permitting selective decryption/inspection of incoming shielded notes without revealing private spending authority. |
+
+> **Key Takeaways**
+> - All balance accounting on **ONX Chain** uses exact `uint64` integers in `nano-ONXC` ($10^9$ per `ONXC`) with zero floating-point rounding drift.
+> - Core cryptography is post-quantum from genesis (`SHA-3-256`, `ML-DSA-65`, `ML-KEM-768`, `Argon2id`, `AES-256-GCM`).
+
+## Next Steps
+
+- **Put these terms in action:** Open [**Lab 1: Running Your First OENEXA Node**](./06-hands-on-guides/01_run_a_node_and_cli_tutorial.md) or [**Visual Learning Studio**](./visual-lab/index.html).
+- **Trace math proofs in depth:** Read [**Mathematical Foundations (Deep Guide)**](./02-cryptography/00_mathematical_foundations_deep_dive.md).

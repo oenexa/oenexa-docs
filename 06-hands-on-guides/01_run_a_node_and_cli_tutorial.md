@@ -154,3 +154,12 @@ go test -mod=readonly -count=1 ./...
 make chaos
 make bench-suite
 ```
+
+> **Key Takeaways**
+> - Never pass plaintext passphrases with `--password`; always export `ONXC_PASSWORD` so secrets stay out of process lists and shell history.
+> - Default local endpoints expose JSON-RPC & Rosetta on `127.0.0.1:8545`, libp2p mesh on `0.0.0.0:8765`, and optional Prometheus metrics on `:9090`.
+
+## Next Steps
+
+- **Query blocks & build Rosetta custody flows:** Continue to [**Lab 2: JSON-RPC (`onxc_*`) & Rosetta API Guide**](./02_rpc_and_rosetta_api_guide.md).
+- **Check all CLI commands & flags:** Read [`../api/CLI_REFERENCE.md`](../api/CLI_REFERENCE.md).

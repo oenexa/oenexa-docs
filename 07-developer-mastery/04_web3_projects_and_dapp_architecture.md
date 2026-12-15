@@ -77,3 +77,10 @@ When building an exchange backend that accepts ONXC deposits cleanly without reo
 - [ ] Always query `onxc_getTransactionCount` for fresh `Nonce` and `onxc_feeEstimate` for safe `GasPrice`.
 - [ ] Handle `TxReceipt` confirmation checks cleanly (`status` check after `2s` block interval).
 - [ ] Keep private keys inside encrypted keystores / signers — **never** embed private keys inside frontend JavaScript!
+
+> **Key Takeaways**
+> - Web3 dApps keep private signing in client wallets/vaults (`ML-DSA-65`), read public state via JSON-RPC / `/ws` / `/api/events`, and reconcile exchange custody using Rosetta Construction endpoints.
+
+## Next Steps
+
+- **Move to Stage 8:** Continue to [**Stage 8: Blockchain & Smart Contract Security**](./05_blockchain_and_contract_security.md).

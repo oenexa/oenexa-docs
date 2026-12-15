@@ -1098,6 +1098,17 @@ html[data-scale="lg"] {
   color: var(--text-secondary);
 }
 
+.ac-crumb-kind {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--accent-indigo);
+  background: rgba(129, 140, 248, 0.14);
+  border: 1px solid rgba(129, 140, 248, 0.35);
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+}
+
 .ac-crumb-pill {
   margin-left: auto;
   font-family: var(--font-mono);

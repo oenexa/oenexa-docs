@@ -71,3 +71,11 @@ Unlike synthetic yields funded by risky leverage, OENEXA staking yield comes nat
 - Yield formula (`StakingYieldEstimate`):
   $$\text{APY (\%)} = \frac{\text{BlockReward}(h) \times 15,778,800}{\text{CirculatingSupply}(h) \times \text{stakedRatio}} \times 100$$
 - Delegators pick reliable validators (`5%` default commission) to share block subsidies while risking proportional `10%` slashing if their validator double-signs.
+
+> **Key Takeaways**
+> - Constant-product AMMs ($x \cdot y = k$), over-collateralized LTV lending with median oracles, and native `BlockReward` + `PriorityTip` staking yield rely on strict integer math (`nano-ONXC`) and outlier-resistant price feeds.
+
+## Next Steps
+
+- **Move to Stage 10:** Continue to [**Stage 10: Blockchain Core — Deep Inside `oenexa-node` Internals**](./07_blockchain_core_oenexa_internals.md).
+- **Test `x * y = k` swaps interactively:** Launch [**Visual Lab Tab 7 — DeFi AMM & Dev Lab**](../visual-lab/index.html#devlab).

@@ -93,3 +93,11 @@ Imagine an old 8-bit car odometer at `000`: subtracting `1` wraps around backwar
 | **CLI Password Leak** | Steal `--password=...` from `ps aux` or shell history | Pass secrets via **`ONXC_PASSWORD`** env variable instead of CLI args (`Lab 1`). |
 | **Quantum Key Cracking** | Future Shor's algorithm deriving PrivKey from PubKey | NIST FIPS 204 **`ML-DSA-65`** signatures & FIPS 203 **`ML-KEM-768`** from Day 1! |
 | **Out-of-Gas Half-State** | Drain gas mid-contract after half-updating storage | `OenexaVM` executes **atomic rollback** whenever execution aborts/exceeds `GasLimit`. |
+
+> **Key Takeaways**
+> - Replay protection (`Nonce` + `ChainID`), `NullifierSet` uniqueness, anti-slashing High-Water Marks, `Argon2id` + `AES-256-GCM` keystores, and deterministic `OenexaVM` gas + snapshot rollbacks eliminate classical smart-contract and wallet attack vectors.
+
+## Next Steps
+
+- **Move to Stage 9:** Continue to [**Stage 9: DeFi Primitives (AMMs, Lending, Oracles & Staking)**](./06_defi_primitives_amm_oracles_staking.md).
+- **Review full node threat model:** Inspect [`../node/appendices/THREAT_MODEL.md`](../node/appendices/THREAT_MODEL.md).

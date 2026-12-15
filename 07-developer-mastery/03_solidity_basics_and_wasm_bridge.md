@@ -121,3 +121,10 @@ Look at `CounterContractWASM` inside `internal/vm/contract.go` — its WAT imple
 )
 ```
 Once you understand Solidity's storage/caller/value/revert rules, you already understand **100% of the mental model** behind `OenexaVM`, Move, CosmWasm, and Anchor/Rust contracts!
+
+> **Key Takeaways**
+> - Smart contract state variables, caller authentication (`msg.sender`), payable deposits (`msg.value`), and revert rollbacks map directly to `OenexaVM` WASM host calls (`env.onxc_get`, `env.onxc_set`, `env.onxc_caller`, `env.onxc_value`, `StateDB` snapshots).
+
+## Next Steps
+
+- **Stage 6 (`OenexaVM` WASM Runtime):** Open [**Chapter 11: Smart Contracts & `OenexaVM`**](../05-privacy-contracts-and-scaling/02_smart_contracts_wasm_vm.md), or advance directly to [**Stage 7: Web3 Projects**](./04_web3_projects_and_dapp_architecture.md).

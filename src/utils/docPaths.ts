@@ -18,6 +18,8 @@ export interface DocMeta {
   sectionId: string
   sectionLabel: string
   sectionOrder: number
+  docKind?: string
+  audience?: string
   headings: HeadingItem[]
   excerpt: string
   readingMinutes: number
@@ -64,6 +66,7 @@ export type ResolvedLink =
 
 export function slugifyHeading(text: string): string {
   return String(text || '')
+    .replace(/&amp;/gi, '&')
     .replace(/`([^`]*)`/g, '$1')
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
     .replace(/<[^>]+>/g, '')

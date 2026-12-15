@@ -4,11 +4,11 @@
 
 **Status vocabulary used throughout:** `Implemented`, `Partial`, `Test-only`, `Not implemented / no code evidence`.
 
-**Executive summary.** There is no PostgreSQL, MongoDB, Cassandra, SQL table, query planner, replication factor, or dedicated audit event store in this node. Durable data lives in two embedded **LevelDB** directories (`blocks` and `state` relative to `data_dir`, `~/.onxc` by default). The HTTP surface is a main server carrying **JSON-RPC 2.0 at `POST /`**, **15 registered Rosetta 1.4.14 routes**, three probes, `/api/status`, and a **separate optional Prometheus server** exposing `/metrics`.
+**Executive summary.** There is no PostgreSQL, MongoDB, Cassandra, SQL table, query planner, replication factor, or dedicated audit event store in this node. Durable data lives in two embedded **LevelDB** directories (`blocks` and `state` relative to `data_dir`, `~/.onxc` by default). The HTTP/WebSocket surface is a main server carrying **JSON-RPC 2.0 at `POST /`**, **`16` registered Rosetta 1.4.14 routes**, **`GET /ws` & `GET /api/events`** real-time block streams, three probes, `/api/status`, and a **separate optional Prometheus server** exposing `/metrics`.
 
 ---
 
-# PART 10 — DATABASE
+## PART 10 — DATABASE
 
 ## 10.1 Why PostgreSQL? — honest answer
 
@@ -158,7 +158,7 @@ oenexa-node db reindex               # migrate + rebuild + verify
 
 Backup file format (`internal/storage/db.go:Backup`):
 
-```
+```text
 "ONXDBBK1"                      8-byte magic
 repeat until end marker:
   uint32 big-endian key length
@@ -267,7 +267,7 @@ flowchart TB
 
 ---
 
-# PART 11 — API LAYER
+## PART 11 — API LAYER
 
 ## 11.1 Complete HTTP surface and request pipeline
 

@@ -5,7 +5,7 @@
 > - How **`ML-KEM-768` (NIST FIPS 203)** hides encrypted Shielded Pool notes using lattice Key Encapsulation (traced with a concrete LWE numeric example!).
 > - How **`Argon2id`** fills a `64 MiB` memory grid across `3` passes & `4` threads to make GPU password cracking uneconomical.
 > - How **`AES-256-GCM`** combines **Counter Mode (CTR)** encryption + **GHASH** integrity tags in `internal/keystore/keystore.go`.
-> - **How every cryptographic tool interlocks across the entire OENEXA blockchain system** from wallet creation to block finalization and upgrades!
+> - **How every cryptographic engine interlocks across ONX Chain (`oenexa-node`)** from wallet creation to block finalization and upgrades!
 
 ---
 
@@ -34,14 +34,15 @@ Let's trace the exact M-LWE Key Encapsulation algebra using tiny integers ($q = 
    - `9` is distance **`3`** from `12` (`m = 1`), vs. distance **`9`** from `0` (`m = 0`)! Bob rounds off the small lattice noise and recovers the exact secret **`m = 1`** $\implies$ identical **`32`-byte AES key `ss`**!
 
 ### Exact Wire Format Written by `Note.Encrypt` (`internal/shielded/note.go`)
-```text
-+--------------------+--------------+-------------------+----------------------+
-| 4B Big-Endian Len  | ML-KEM-768   | 12B Random IV     | AES-256-GCM Encrypted|
-| of KEM Ciphertext  | Ciphertext   | Nonce (crypto/rand| Serialized Note +    |
-|                    | (outputs ss) |  reads 12 bytes)  | 16B Integrity Tag    |
-+--------------------+--------------+-------------------+----------------------+
-```
-Because `Rho` (`32 B`) and `Rcm` (`32 B`) sit encrypted inside `GCM Ciphertext`, ONLY Bob (who decapsulates `ss`) learns the note's `Value`, `Memo`, and trapdoors!
+
+| Offset / Order | Field | Byte Size | Purpose |
+| :--- | :--- | :--- | :--- |
+| **1** | `KEMLength` | `4 B` (`uint32` Big-Endian) | Length prefix of the encapsulated `ML-KEM-768` ciphertext |
+| **2** | `KEMCiphertext` | `1,088 B` (`ML-KEM-768`) | Encapsulates shared `32`-byte AES key `ss` decryptable only by recipient |
+| **3** | `Nonce` (IV) | `12 B` (`crypto/rand`) | Unique initialization vector for `AES-256-GCM` |
+| **4** | `GCMCiphertext` | Variable (`Payload + 16 B Tag`) | Sealed `Value`, `Memo`, `Rho`, and `Rcm` authenticated with `16 B` GHASH tag |
+
+Because `Rho` (`32 B`) and `Rcm` (`32 B`) sit encrypted inside `GCMCiphertext`, ONLY Bob (who decapsulates `ss`) learns the note's `Value`, `Memo`, and trapdoors!
 
 ---
 
@@ -94,3 +95,12 @@ flowchart TB
 | **`ML-KEM-768`** | FIPS 203 (Lattice) | `internal/shielded/note.go` | Quantum-safe confidential key exchange for private Shielded Pool notes |
 | **`Argon2id`** | RFC 9106 (Memory-Hard) | `internal/keystore/keystore.go` | Defeats GPU/ASIC offline password brute-force + timing side channels |
 | **`AES-256-GCM`** | FIPS 197 + SP 800-38D | `internal/keystore/keystore.go`, `internal/shielded/note.go` | Quantum-resistant symmetric encryption + tamper detection (`16`-byte tag) |
+
+> **Key Takeaways**
+> - `ML-KEM-768` lets senders deliver a fresh `32`-byte shared secret `ss` over a public ledger without pre-shared secrets or trusted setup for note confidentiality.
+> - `Argon2id` (`64 MiB` RAM, `3` iterations, `4` lanes) + `AES-256-GCM` protects `keystore.json` against GPU brute-force, cache-timing leaks, and silent ciphertext edits.
+
+## Next Steps
+
+- **Move into ledger state changes:** Start [**Module 3 — Chapter 5: How Transactions Work Step-by-Step**](../03-transactions-and-state/01_how_transactions_work.md).
+- **Review full proofs:** Revisit [**Mathematical Foundations (Deep Guide)**](./00_mathematical_foundations_deep_dive.md).

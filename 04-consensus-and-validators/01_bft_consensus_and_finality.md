@@ -69,3 +69,12 @@ Suppose a traitor `V3` tries to trick the network into finalizing **both** confl
 4. Since there is at most **`f = 1`** traitor (`V3`), **`V1` MUST BE HONEST!**
 5. Every honest validator enforces the **Anti-Slashing High-Water Mark (`LocalSigner.SignVote`)**, which strictly refuses to sign two conflicting block hashes at the same `(height = 10, round = 0)`.
 6. Therefore `V1` will NEVER sign both $B_1$ and $B_2$! **Only one block can ever reach `Q = 3` Precommits.** And if `V3` tries signing both anyway? `V3` leaves signed cryptographic evidence and loses **`10%` of its stake immediately**!
+
+> **Key Takeaways**
+> - **ONX Chain** finalizes blocks in `~2` seconds (`RoundTimeout = 4s`) whenever `> 2/3` (`Q = floor(2N/3) + 1`) of voting power commits matching state roots (`zero` reorgs).
+> - Because any two supermajority quorums overlap by at least $2Q - N \ge 1$ honest validator (`LocalSigner` HWM lock), conflicting finalized forks cannot occur under $\le f$ Byzantine faults.
+
+## Next Steps
+
+- **Understand validator rewards, delegation & slashing:** Continue to [**Chapter 9: Staking, Delegation & Slashing**](./02_staking_delegation_and_slashing.md).
+- **Test live validator faults:** Toggle validators in [**Visual Lab Tab 5 — BFT & Slashing Lab**](../visual-lab/index.html#bft).

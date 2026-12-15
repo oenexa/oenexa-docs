@@ -75,3 +75,12 @@ Recall our `10,000 ONXC` pool (`7,000` Validator, `2,000` Alice, `1,000` Bob) wh
 - Validator's voting power is revoked/updated so the attacker cannot disrupt future rounds.
 
 Notice **why delegators share slashing risk**: it forces delegators to pick honest, well-secured validators rather than blindly delegating to reckless operators!
+
+> **Key Takeaways**
+> - `DelegationManager` (`init_consensus.go`, `DefaultEpochBlocks = 100`) tracks `TxStake` (`>= 0.001 ONXC`), pro-rata delegator rewards after commission (`500 bps` default), and unbonding periods across restarts.
+> - Cryptographic equivocation triggers an automatic **`10%` slash** across both validator self-stake and delegators while slashing voting power.
+
+## Next Steps
+
+- **Explore the privacy engine:** Continue to [**Chapter 10: The Dual-Pool Privacy Engine**](../05-privacy-contracts-and-scaling/01_shielded_privacy_pool.md).
+- **Simulate staking yields & slashing:** Open [**Visual Lab Tab 5 — Delegated Staking & Slashing Calculator**](../visual-lab/index.html#bft).

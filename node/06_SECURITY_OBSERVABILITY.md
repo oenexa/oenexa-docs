@@ -1,6 +1,6 @@
 # 06 — Security & Observability (`oenexa-node`, Parts 12–13)
 
-**Authority snapshot:** clean repository state at commit `b3397dc` (`fix: harden upgrades, networking, receipts, and refresh dependencies`).  
+**Authority snapshot:** Go `1.27.5` (`Phase 7.10` hardened codebase at `oenexa-node`).  
 **Source of truth:** current Go source, TOML/YAML/JSON configuration, CI workflow, Docker/Compose/Kubernetes assets, and tests in `C:\workspace\oenexarepo\oenexa-node`.  
 **Context only, not authority:** `../operations/OBSERVABILITY.md`, `../operations/UPGRADES.md`, `RUNBOOK.md`, `AUDIT.md`, `SECURITY.md`, and `events/v1/event-catalog.json`.
 
@@ -14,7 +14,7 @@
 
 ---
 
-# PART 12 — SECURITY
+## PART 12 — SECURITY
 
 ## 12.1 Threats
 
@@ -451,7 +451,7 @@ What does **not** exist: role-based access control, privacy impact assessment, d
 
 ---
 
-# PART 13 — OBSERVABILITY
+## PART 13 — OBSERVABILITY
 
 ## 13.1 Logs
 
@@ -652,7 +652,7 @@ Use this sequence for a node incident. It deliberately stays within evidence the
 
 ---
 
-# Source anchors
+## Source anchors
 
 | Area | Source anchor | What it proves |
 |:--|:--|:--|
@@ -689,7 +689,7 @@ Use this sequence for a node incident. It deliberately stays within evidence the
 
 ## Coverage checklist
 
-## PART 12 — SECURITY
+### PART 12 — SECURITY
 
 | # | Question bullet | Section |
 |--:|:--|:--|
@@ -711,7 +711,7 @@ Use this sequence for a node incident. It deliberately stays within evidence the
 | 16 | Evidence preservation | §12.16 |
 | 17 | Compliance | §12.17 |
 
-## PART 13 — OBSERVABILITY
+### PART 13 — OBSERVABILITY
 
 | # | Question bullet | Section |
 |--:|:--|:--|

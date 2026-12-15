@@ -74,3 +74,12 @@ Suppose Alice's address starts with bits **`01...`** and Bob's starts with **`10
 
 ### Non-Membership Proofs (Proving an Account Has `0` / Doesn't Exist)
 Because unused branches deterministically hash down to **`zeroHash`**, a light wallet can prove an address has **no balance / does not exist** simply by showing the Merkle sibling path reaches `zeroHash` at that address's bit coordinate!
+
+> **Key Takeaways**
+> - **ONX Chain** separates immutable historical blocks (`blocks/` DB) from mutable current account/trie state (`state/` DB, `t:` & `acc:` prefixes).
+> - Because Sparse Merkle Trie keys route deterministically by 256-bit address bits and collapse empty subtrees to `zeroHash`, `StateRoot` is order-independent and both inclusion and non-membership proofs stay compact (`~1 KB`).
+
+## Next Steps
+
+- **See how validators agree on every `StateRoot`:** Continue to [**Chapter 8: BFT Consensus & Instant Finality**](../04-consensus-and-validators/01_bft_consensus_and_finality.md).
+- **Inspect sibling proofs visually:** Launch [**Visual Lab Tab 4 — Sparse Merkle Trie Proof Lab**](../visual-lab/index.html#trie).

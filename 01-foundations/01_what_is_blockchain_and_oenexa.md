@@ -1,4 +1,4 @@
-# Chapter 1: How a Blockchain Works — Deep End-to-End Architecture & OENEXA Protocol
+# Chapter 1: How a Blockchain Works — Deep End-to-End Architecture & ONX Protocol
 
 > **Learning Objectives**
 > By the end of this chapter, you will master how a sovereign Layer-1 blockchain operates from cryptographic first principles to disk persistence:
@@ -58,25 +58,18 @@ Rather than trusting an IP address or bank login, every account is anchored in l
 ### Pillar D: Authenticated Block Linking (`PrevHash`, `TxRoot`, `StateRoot`)
 Every block header binds **both backward history and current world state**:
 
-```text
-+------------------------------------------------------------------------+
-| BLOCK HEADER (Signed by Proposer with 3,309-byte ML-DSA-65 Sig)       |
-|  - Height        : Sequential block number (0 = Genesis)               |
-|  - PrevHash      : SHA-3-256 hash of Block (Height - 1) header         |
-|  - Timestamp     : Creation timestamp (nanoseconds)                    |
-|  - TxRoot        : Merkle root committing every transaction in Body    |
-|  - StateRoot     : 256-bit Sparse Merkle Trie root of ALL accounts     |
-|  - BaseFee       : EIP-1559 burned fee per gas (min 1 nano-ONXC/gas)   |
-|  - GasUsed       : Compute consumed (bounded <= 500,000,000 gas)       |
-|  - ValidatorAddr : 32-byte address of proposing validator              |
-|  - Signature     : 3,309-byte ML-DSA-65 proposer proof                 |
-+------------------------------------------------------------------------+
-| BLOCK BODY (Up to MaxTxPerBlock = 10,000 verified transactions)        |
-|  [Tx 0] TxTransfer  : Alice -> Bob 250 ONXC (Nonce 0, 21 gas)          |
-|  [Tx 1] TxCall      : Alice invokes WASM Vault (500 gas)               |
-|  [Tx 2] TxStake     : Carol locks 1,000 ONXC behind Validator-1        |
-+------------------------------------------------------------------------+
-```
+| Block Section | Field | Size / Constraint | Cryptographic & Consensus Role |
+| :--- | :--- | :--- | :--- |
+| **Header** | `Height` | `uint64` (`0 = Genesis`) | Sequential ledger height enforced by BFT & Syncer |
+| **Header** | `PrevHash` | `32 B` (`SHA-3-256`) | Links irreversibly to `Block (Height - 1).Hash` |
+| **Header** | `Timestamp` | `int64` (nanoseconds) | Monotonically ordered; bounded by `MaxFutureBlockDrift = 15s` |
+| **Header** | `TxRoot` | `32 B` Merkle root | Commits every transaction hash in the Block Body |
+| **Header** | `StateRoot` | `32 B` `256`-bit SMT root | Commits every account balance, nonce, storage slot & shielded root |
+| **Header** | `BaseFee` | `uint64` (`>= 1` nano-ONXC/gas) | Dynamic EIP-1559 burned fee per unit of gas |
+| **Header** | `GasUsed` | `uint64` (`<= 500,000,000`) | Total compute gas consumed across executed block transactions |
+| **Header** | `ValidatorAddr` | `32 B` address | Deterministically selected round proposer address |
+| **Header** | `Signature` | `3,309 B` `ML-DSA-65` | Proposer's post-quantum signature authenticating the block header |
+| **Body** | `Txs` | `<= 10,000` txs/block | Ordered verified transactions (`TxTransfer`, `TxCall`, `TxStake`, `TxShield`, ...) |
 
 ### Pillar E: Byzantine Fault Tolerant Finality (`Q = floor(2N/3) + 1`)
 Blockchains must reach single agreed ordering even when nodes crash or malicious validators lie (**Byzantine Generals Problem**):
@@ -142,3 +135,12 @@ flowchart LR
 | **Transfer Fee Mechanics** | Variable high congestion spikes (`$0.01–$5+`) | Deterministic `21` gas × burned `BaseFee` (`210 nano-ONXC` baseline) |
 | **Privacy Engine** | Public plaintext balances only | Dual-Pool **Shielded Notes + NullifierSet + Turnstile Guard** |
 | **Supply Schedule** | Unbounded or inflation-tail | Strict **`100,000,000 ONXC`** mathematical hard cap (1M-block halvings) |
+
+> **Key Takeaways**
+> - A Layer-1 blockchain is a replicated, deterministic state machine ($\text{State}_n = \Upsilon(\text{State}_{n-1}, \text{Block}_n)$) where every full node reaches identical state roots.
+> - **ONX Chain** (`oenexa-node`) enforces post-quantum `ML-DSA-65` authentication, EIP-1559 burned base fees, and `> 2/3` BFT single-block finality (`~2s` blocks, zero reorgs).
+
+## Next Steps
+
+- **Explore native coin economics:** Continue to [**Chapter 2: What Is ONXC Coin & Tokenomics?**](./02_what_is_onxc_coin_and_tokenomics.md).
+- **Test hash linking visually:** Launch [**Visual Lab — Blockchain & Hash Simulator**](../visual-lab/index.html#blockchain).

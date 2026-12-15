@@ -67,9 +67,18 @@ Verification and application:
 - the applier atomically swaps `<executable>` and `<executable>.old`, then
   re-execs where supported.
 
-> **Security follow-up:** no trusted release public key is configured by
-> default. Until `trusted_release_pubkeys` is populated with an operator-controlled
-> release key, verification relies on the published SHA3-256 asset.
+> [!IMPORTANT]
+> No trusted release public key is shipped by default (`trusted_release_pubkeys = []`). Before enabling `auto_apply = true` in production, pin your release authority keys using `oenexa-node release pubkey` / `sign` so binaries verify both SHA3-256 and `ML-DSA-65`.
+
+```mermaid
+flowchart LR
+    Rel["Published Release<br/>node-os-arch + .sha3sum + .sig"] --> Poll["Upgrade Manager Poll<br/>(check_interval)"]
+    Poll --> Hash["Verify Constant-Time SHA3-256<br/>(256 MiB / 10m Cap)"]
+    Hash --> Sig["Verify Detached ML-DSA-65 .sig<br/>(If trusted_release_pubkeys set)"]
+    Sig --> Sched{"Scheduler Active?"}
+    Sched -- "Quorum > 2/3 & No Veto & Timelock Met" --> Swap["Atomic Swap (.old Backup) & Re-Exec"]
+    Sched -- "auto_apply=false" --> Manual["Log Notification for Operator Rollout"]
+```
 
 ## 3. On-chain scheduler
 
@@ -125,14 +134,13 @@ Rules enforced by the current implementation:
    - Restart and verify sync before returning to validator mode if the rollback
      crosses a consensus boundary.
 
-## 5. Operational warnings
+> [!WARNING]
+> - Do not point `release_url` to an untrusted mirror without pinning `trusted_release_pubkeys`.
+> - Keep `auto_apply = false` on production validators unless explicit automated re-exec behavior is tested and paired with signed releases.
+> - Do not set `min_activation_delay = 0` in production; it disables the scheduler timelock.
+> - A binary version must match the scheduled on-chain proposal version exactly before `OnUpgradeReady` applies it.
 
-- Do not change `release_url` to an untrusted mirror without also controlling
-  the signing key.
-- `auto_apply=true` is convenient for testnets but risky for production
-  validators because it re-execs after download.
-- `min_activation_delay = 0` removes the scheduler timelock; use only in
-  controlled environments.
-- A version match is required between the on-chain proposal and the published
-  release. A valid binary for a different scheduled version will not be
-  applied.
+## Next Steps
+
+- **CLI release signing commands:** [`../api/CLI_REFERENCE.md`](../api/CLI_REFERENCE.md)
+- **Incident rollback procedures:** [`../runbooks/RB-001-service-degradation.md`](../runbooks/RB-001-service-degradation.md)

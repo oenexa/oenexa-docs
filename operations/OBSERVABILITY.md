@@ -130,3 +130,11 @@ root endpoint is POST-only.
 
 Tune thresholds per network; a validator with no peers and a fresh syncing node
 have different normal states.
+
+> [!TIP]
+> Do not write alert rules targeting `http_requests_total{service="oenexa-node"}`; monitor `onxc_rpc_requests_total{method}` and `onxc_rpc_errors_total{method}` instead.
+
+## Next Steps
+
+- **Immediate degradation triage:** [`../runbooks/RB-001-service-degradation.md`](../runbooks/RB-001-service-degradation.md)
+- **Node startup, backup & config reference:** [`NODE_OPERATIONS_GUIDE.md`](./NODE_OPERATIONS_GUIDE.md)

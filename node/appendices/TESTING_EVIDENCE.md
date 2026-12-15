@@ -3,7 +3,7 @@
 This appendix records the exact verification commands that exist in the
 repository, what each one proves, and what artifacts or output to expect. It is
 evidence-oriented: a control is not described as tested unless a command or
-test file exists. Document date: 2026-11-30.
+test file exists. Snapshot scope: current `oenexa-node` (`Go 1.27.5`, Phases `7.1–7.10`).
 
 Source of truth: `oenexa-node/.github/workflows/ci.yml`, `oenexa-node/Makefile`,
 `go.mod`, package tests, and the companion test documents under
@@ -25,7 +25,7 @@ Source of truth: `oenexa-node/.github/workflows/ci.yml`, `oenexa-node/Makefile`,
 
 `.github/workflows/ci.yml` triggers on `workflow_dispatch`, pushes to
 `main`/`develop`, and pull requests to `main`/`develop`, with per-ref
-concurrency cancellation. Jobs run on `[self-hosted, linux]`.
+concurrency cancellation. Jobs run on `ubuntu-latest` using `scripts/delta-check.sh` to run delta checks on PRs and full gates on branch pushes.
 
 ### 2.1 Quality and tests job
 
@@ -33,32 +33,22 @@ Exact commands in order:
 
 ```bash
 go mod verify
-go build -mod=readonly ./...
+go build -mod=readonly -trimpath ./...
+(cd deploy/extractions/oenexa-identity && go mod verify && go build -mod=readonly -trimpath ./...)
 
+# Enforce single-responsibility <385 line ceiling on every .go file
 go vet -mod=readonly ./...
 
-go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.1.6 || true
-go install github.com/securego/gosec/v2/cmd/gosec@v2.22.4
-go install golang.org/x/vuln/cmd/govulncheck@latest
-"$(go env GOPATH)/bin/gosec" ./...
-"$(go env GOPATH)/bin/govulncheck" ./...
-if command -v golangci-lint >/dev/null 2>&1; then
-  golangci-lint run ./...
-elif [ -x "$(go env GOPATH)/bin/golangci-lint" ]; then
-  "$(go env GOPATH)/bin/golangci-lint" run ./...
-fi
+golangci-lint run ./...   # @v2.15.0
+gosec ./...               # @v2.30.0
+govulncheck ./...         # @latest
 
-if git ls-files | grep -E '(^|/)\.env($|\.)|\.pem$|\.key$'; then
-  echo "ERROR: secret or key file tracked in repository"
-  exit 1
-fi
-if git grep -n -E 'BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|ONXC_PASSWORD:[[:space:]]*"[^$]' deploy configs; then
-  echo "ERROR: hardcoded credential or private key detected in deploy/configs"
-  exit 1
-fi
+# Tracked secret + Law-5 boundary checks
+git ls-files | grep -E '(^|/)\.env($|\.)|\.pem$|\.key$|keystore\.json$' | grep -vE '(^|/)\.env\.(example|sample|template|dist)$'
+git grep -n -E 'context:[[:space:]]*\.\./oenexa-' -- 'docker-compose*.yml'
 
-go test -mod=readonly -race -count=1 -timeout 5m ./...
-(cd deploy/extractions/oenexa-identity && go test -mod=readonly -race -count=1 ./...)
+CGO_ENABLED=1 go test -mod=readonly -race -count=1 -timeout 5m ./...
+(cd deploy/extractions/oenexa-identity && CGO_ENABLED=1 go test -mod=readonly -race -count=1 ./...)
 
 go test -mod=readonly -run='^$' -fuzz=FuzzTransactionValidate -fuzztime=5s ./internal/core
 go test -mod=readonly -run='^$' -fuzz=FuzzBinaryBlockDecode -fuzztime=5s ./internal/storage
@@ -144,15 +134,16 @@ make all
 
 Expected output shape:
 
-```text
-▶ Running tests…
-▶ Building bin/oenexa-node (<goos>/<arch>)…
-  ✓ bin/oenexa-node
-▶ Building bin/oenexa-cli$(BIN_EXT) (<goos>/<arch>)…
-  ✓ bin/oenexa-cli...
-▶ Building bin/healthcheck$(BIN_EXT) (<goos>/<arch>)…
-  ✓ bin/healthcheck...
+```bash
+Running tests...
+Building bin/oenexa-node (<goos>/<arch>) -> OK
+Building bin/oenexa-cli (<goos>/<arch>) -> OK
+Building bin/healthcheck (<goos>/<arch>) -> OK
 ```
+
+Additional local targets:
+- `make chaos` & `make soak` (`scripts/run-chaos-soak.sh`) — multi-node partition healing (`HasOneThirdPlusPower`), rolling validator restarts, snapshot fast-sync & RPC soak campaigns.
+- `make bench-suite` (`cmd/onx-bench` via `scripts/run-benchmarks.sh`) — Policy Sec. 21 reproducible benchmark report written to `docs/BENCHMARKS.md`.
 
 Artifacts: `bin/oenexa-node`, `bin/oenexa-cli`, `bin/healthcheck`. Production
 builds use `CGO_ENABLED=0`, `-mod=readonly`, `-trimpath`, and inject the version
@@ -274,9 +265,7 @@ progression.
 The following capabilities are **Not implemented / no code evidence** in the
 current repository and must not be claimed as tested:
 
-- **Formal chaos engineering** — there are three `TestChaos_*` in-process tests,
-  but no chaos controller, fault-injection schedule, blast-radius policy, or
-  recurring chaos job in `.github/workflows/ci.yml`.
+- **Chaos & external fault-injection cluster platforms** — `make chaos` / `make soak` and `TestChaos_*` provide multi-node local chaos and soak campaigns, though no hosted Chaos Mesh/Litmus multi-region Kubernetes cluster controller exists in CI.
 - **Published TPS SLA** — `cmd/loadtest` prints a measured TPS value and
   `internal/state/tps_benchmark_test.go` provides benchmarks, but no service
   level objective, threshold, or CI gate is published. A benchmark is not an

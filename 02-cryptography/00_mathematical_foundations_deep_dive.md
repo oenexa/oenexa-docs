@@ -138,3 +138,12 @@ Even if $\Delta x \to \infty$, $\frac{\Delta x}{x + \Delta x} < 1$, proving $\De
 
 ### E. Sparse Merkle Trie $O(\log_2 \text{Universe})$ Inclusion Proofs
 Routing keys via 256 address bits defines a binary tree of `2^256` leaves. Any empty subtree hashes identically to precomputed `zeroHash[depth]`. Proving or disproving ANY account balance requires sending only the **populated sibling hashes along the active 256-bit prefix** (~1 KB) rather than downloading all global state!
+
+> **Key Takeaways**
+> - Post-quantum lattice schemes (`ML-DSA-65`, `ML-KEM-768`) replace periodic number-theory groups vulnerable to Shor's QFT with noisy Euclidean lattice rings $R_q = \mathbb{Z}_q[X]/(X^{256}+1)$ accelerated via NTT.
+> - Deterministic economics and finality rely on closed-form invariants: geometric halving convergence ($<100\text{M}$ ONXC), bounded $\pm 12.5\%$ EIP-1559 fee updates, and strict BFT quorum intersection ($|S_1 \cap S_2| \ge 2Q - N$).
+
+## Next Steps
+
+- **Walk through hashing visually:** Open [**Chapter 3: Cryptographic Hashing (`SHA-3-256`)**](./01_hashing_and_addresses.md).
+- **Trace lattice cancellation step by step:** Read [**Chapter 4: Post-Quantum Signatures (`ML-DSA-65`)**](./02_post_quantum_signatures_mldsa65.md).

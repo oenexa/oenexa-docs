@@ -72,6 +72,7 @@ const SECTION_RULES = [
 
 export function slugifyHeading(text) {
   return String(text || '')
+    .replace(/&amp;/gi, '&')
     .replace(/`([^`]*)`/g, '$1')
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
     .replace(/<[^>]+>/g, '')
@@ -81,6 +82,42 @@ export function slugifyHeading(text) {
     .replace(/\s+/g, '-')
     .replace(/-+/g, '-')
     .replace(/^-|-$/g, '') || 'section'
+}
+
+export function classifyDocKind(relPath) {
+  if (relPath === 'README.md') return { docKind: 'Academy Overview', audience: 'All Readers' }
+  if (relPath === 'GLOSSARY.md') return { docKind: 'Glossary', audience: 'All Readers' }
+  if (relPath.startsWith('06-hands-on-guides/')) {
+    return { docKind: 'Hands-On Lab', audience: 'Developers & Node Operators' }
+  }
+  if (relPath === '02-cryptography/00_mathematical_foundations_deep_dive.md') {
+    return { docKind: 'Math Deep Dive', audience: 'Developers & Cryptographers' }
+  }
+  if (/^0[0-7]-/.test(relPath)) {
+    return { docKind: 'Curriculum Guide', audience: 'Learners & Developers' }
+  }
+  if (relPath.startsWith('node/appendices/ADR/')) {
+    return { docKind: 'Architecture Decision', audience: 'Architects & Auditors' }
+  }
+  if (relPath === 'node/appendices/RECOVERY_AND_RUNBOOKS.md' || relPath === 'RUNBOOK.md' || relPath.startsWith('runbooks/')) {
+    return { docKind: 'Incident Runbook', audience: 'Operators & SRE' }
+  }
+  if (relPath === 'node/appendices/TESTING_EVIDENCE.md' || relPath.startsWith('tests/')) {
+    return { docKind: 'Verification & QA', audience: 'QA, Engineers & Auditors' }
+  }
+  if (relPath === 'API.md' || relPath.startsWith('api/')) {
+    return { docKind: 'API & CLI Reference', audience: 'Developers & Integrators' }
+  }
+  if (relPath === 'ARCHITECTURE.md' || relPath.startsWith('architecture/')) {
+    return { docKind: 'System Architecture', audience: 'Engineers & Architects' }
+  }
+  if (relPath === 'OPERATIONS.md' || relPath.startsWith('operations/')) {
+    return { docKind: 'Operations Guide', audience: 'Operators & SRE' }
+  }
+  if (relPath.startsWith('node/')) {
+    return { docKind: 'Engineering Reference', audience: 'Core Engineers & Auditors' }
+  }
+  return { docKind: 'Documentation', audience: 'Developers & Operators' }
 }
 
 export function classifyDoc(relPath) {
@@ -101,7 +138,7 @@ function titleFromPath(relPath) {
 }
 
 export function extractVisualMetrics(content) {
-  const normalized = content.replace(/\r\n/g, '\n')
+  const normalized = content.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n')
   const diagrams = (normalized.match(/^`{3,}mermaid\b/gm) ?? []).length
   const codeFenceMatches = [...normalized.matchAll(/^`{3,}([^\n]*)\n([\s\S]*?)^`{3,}/gm)]
   let codeBlocks = 0
@@ -130,7 +167,7 @@ export function extractVisualMetrics(content) {
 }
 
 export function parseMarkdownMeta(relPath, content) {
-  const lines = content.replace(/\r\n/g, '\n').split('\n')
+  const lines = content.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').split('\n')
   let inFence = false
   let title = ''
   const headings = []
@@ -165,9 +202,16 @@ export function parseMarkdownMeta(relPath, content) {
       .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
       .replace(/[`*_~]/g, '')
       .trim()
-    if (stripped && !stripped.startsWith('|') && !stripped.startsWith('---') && !stripped.startsWith('<!')) {
-      bodyLines.push(stripped)
+    if (!stripped || stripped.startsWith('---') || stripped.startsWith('<!')) {
+      continue
     }
+    if (stripped.startsWith('|')) {
+      if (/^[|\s:-]+$/.test(stripped)) continue
+      const cellWords = stripped.replace(/\|/g, ' ').replace(/\s+/g, ' ').trim()
+      if (cellWords) bodyLines.push(cellWords)
+      continue
+    }
+    bodyLines.push(stripped)
   }
 
   const plainBody = bodyLines.join(' ')
@@ -175,6 +219,7 @@ export function parseMarkdownMeta(relPath, content) {
   const readingMinutes = Math.max(1, Math.ceil(wordCount / 220))
   const excerpt = plainBody.slice(0, 180) + (plainBody.length > 180 ? '...' : '')
   const section = classifyDoc(relPath)
+  const docClass = classifyDocKind(relPath)
   const visuals = extractVisualMetrics(content)
 
   return {
@@ -183,6 +228,8 @@ export function parseMarkdownMeta(relPath, content) {
     sectionId: section.id,
     sectionLabel: section.label,
     sectionOrder: section.order,
+    docKind: docClass.docKind,
+    audience: docClass.audience,
     headings,
     excerpt,
     readingMinutes,

@@ -132,10 +132,17 @@ Suppose in a single busy block in Era 2 (`BlockReward = 11.25 ONXC`), heavy cont
 ### Worked Example: `StakingYieldEstimate`
 How is estimated staking APY computed (`internal/core/tokenomics.go`)?
 - $\text{BlocksPerYear} = \frac{365.25 \times 86,400}{2} = \mathbf{15,778,800\text{ blocks/year}}$.
-- At height `1,500,000` (Era 1):
-  - `BlockReward = 22.5 ONXC`
-  - `AnnualEmission = 22.5 * 15,778,800 = 355,023,000 ONXC/year` (capped against remaining supply) — wait: more generally:
+- At height `1,500,000` (Era 1), `BlockReward = 22.5 ONXC` yields an annualized nominal emission capped against remaining supply; more generally, `internal/core/tokenomics.go` computes estimated staking APY as:
   $$\text{Estimated APY (\%)} = \frac{\text{BlockReward}(h) \times 15,778,800}{\text{CirculatingSupply}(h) \times r} \times 100$$
-  where `r` is the fraction of supply staked (e.g., `r = 0.67` for the `67%` target bonded ratio reported by `onxc_getStakingInfo`).
+  where `r` is the fraction of circulating supply staked (e.g., `r = 0.67` for the `67%` target bonded ratio reported by `onxc_getStakingInfo`).
 
 Test any height and any staked percentage live in [**Visual Lab Tab 2**](../visual-lab/index.html#tokenomics)!
+
+> **Key Takeaways**
+> - `ONXC` uses exact `uint64` `nano-ONXC` integers ($10^9$ units per coin) to prevent floating-point rounding drift.
+> - Genesis premines `10,000,000 ONXC` (`5M` Treasury, `3M` Liquidity, `2M` Staking), followed by `45 ONXC` initial block rewards halving every `1,000,000` blocks (`100M` asymptotic cap) alongside permanent EIP-1559 BaseFee burns.
+
+## Next Steps
+
+- **Master the math proofs behind ONX Protocol:** Explore [**Mathematical Foundations (Deep Guide)**](../02-cryptography/00_mathematical_foundations_deep_dive.md).
+- **Inspect hashing & addresses:** Start [**Chapter 3: Cryptographic Hashing (`SHA-3-256`)**](../02-cryptography/01_hashing_and_addresses.md).

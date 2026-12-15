@@ -71,3 +71,10 @@ Compare that to **OENEXA BFT**:
 | **Consensus**       | Proof-of-Work (`~10 min` blocks)      | BFT Proof-of-Stake (`2s` blocks)                                    |
 | **Finality**        | Probabilistic (`~6 confirmations`)    | Instant (`1 block`, zero reorgs)                                    |
 | **Programmability** | Limited non-Turing `Script` stack     | Turing-complete **`OenexaVM`** (`wazero` WebAssembly)               |
+
+> **Key Takeaways**
+> - Bitcoin prevents double-spends with physical-cash-style **UTXOs** and Proof-of-Work (`~10 min` blocks); **ONX Chain** combines simple **Account state** (`Sparse Merkle Trie`) for public accounts with **Note Commitments + Nullifiers** for shielded privacy and `2s` BFT instant finality.
+
+## Next Steps
+
+- **Move to Stage 4:** Continue to [**Stage 4: Ethereum, the EVM World Computer & Web3 Compatibility**](./02_ethereum_evm_and_web3_concepts.md).

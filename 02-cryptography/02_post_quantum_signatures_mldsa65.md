@@ -129,3 +129,12 @@ Polynomial multiplications in $R_q = \mathbb{Z}_q[X]/(X^{256}+1)$ run via the **
 | `SignatureSize` | `3,309` bytes | Holds $(\tilde{c}, \mathbf{z}, \mathbf{h})$ |
 | `AddressSize` | `32` bytes | `DeriveAddress(pubKey) = SHA-3-256(pubKey)` |
 | `Wallet.Zeroize()` | Loops `w.PrivateKey[i] = 0` | Wipes `4,032` secret bytes from RAM immediately after use |
+
+> **Key Takeaways**
+> - `ML-DSA-65` (FIPS 204) resists Shor's quantum period-finding algorithm while keeping transaction/vote verification fast (`~77 µs`) using Number Theoretic Transforms.
+> - Rejection sampling ("Fiat-Shamir with Aborts") prevents candidate signature vectors from leaking secret polynomial signs, and `Wallet.Zeroize()` clears private keys from memory promptly.
+
+## Next Steps
+
+- **Learn note encryption & keystores:** Continue to [**Chapter 4B: `ML-KEM-768`, `Argon2id` & `AES-256-GCM`**](./03_whole_system_crypto_kem_and_keystore.md).
+- **Interactive Lattice Simulator:** Launch [**Visual Lab Tab 1**](../visual-lab/index.html#blockchain).

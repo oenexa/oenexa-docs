@@ -66,3 +66,10 @@ Follow every step a Web3 wallet or dApp backend triggers from key lookup to 2-se
 3. **Post-Quantum Transaction Signing (`ML-DSA-65`):** Instead of classical `secp256k1` `(r, s, v)`, transactions sign canonical `SigningPayload()` using NIST FIPS 204 `ML-DSA-65` (`3,309`-byte quantum-safe signature).
 4. **Submission & Deterministic State Transition:** `onxc_sendRawTransaction` / `eth_sendRawTransaction` queues the signed transaction into the priority max-heap mempool (`GasPrice` desc, `Timestamp` asc). During block assembly, `StateDB` validates nonce/balance, burns `BaseFee * GasUsed`, credits `PriorityTip` to the proposer, and commits updated accounts into the `256`-bit Sparse Merkle Trie.
 5. **Instant Receipt Verification (`onxc_getTransactionReceipt`):** Wait 1 block (~`2` seconds) and check `status`, `gasUsed`, and `blockNumber` — unlike `12s` slots + epoch delay, BFT Precommits finalize permanently in one block with zero reorganizations.
+
+> **Key Takeaways**
+> - ONX Chain supports EVM-familiar RPC aliases (`eth_blockNumber`, `eth_getBalance`, `eth_call`, `eth_chainId`) while enforcing post-quantum `ML-DSA-65` transaction authentication and right-aligned `32`-byte `HexToAddress` normalization.
+
+## Next Steps
+
+- **Move to Stage 5:** Continue to [**Stage 5: Solidity Smart Contracts & How They Map to `OenexaVM`**](./03_solidity_basics_and_wasm_bridge.md).

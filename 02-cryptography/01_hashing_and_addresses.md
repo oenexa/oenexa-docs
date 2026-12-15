@@ -33,14 +33,10 @@ Unlike older MD/SHA-2 families that use fixed compression blocks, **NIST FIPS 20
 
 Imagine holding a **1,600-bit wet sponge** arranged as a **`5 × 5` grid of `64`-bit lanes** ($5 \times 5 \times 64 = 1,600$ bits = `200` bytes), all starting as zeros:
 
-```text
-   1,600-BIT KECCAK STATE = 25 LANES (Each Lane = 1 uint64 = 64 bits)
-  +-------------------------------------------------------------------+
-  | Lanes 0..16  = RATE r = 1,088 bits (136 bytes)  <-- Data IN / OUT |
-  +-------------------------------------------------------------------+
-  | Lanes 17..24 = CAPACITY c = 512 bits (64 bytes) <-- NEVER TOUCHED |
-  +-------------------------------------------------------------------+
-```
+| Sponge Partition | `5 × 5` Lane Slice | Bit / Byte Size | Accessibility During Hashing |
+| :--- | :--- | :--- | :--- |
+| **Rate ($r$)** | Lanes `0..16` | `1,088 bits` (`136 bytes`) | **External I/O** — XORs padded message chunks IN and squeezes the `32`-byte digest OUT |
+| **Capacity ($c$)** | Lanes `17..24` | `512 bits` (`64 bytes`) | **Internal Only** — Never directly read or overwritten; carries mixed hidden state (`256`-bit security margin) |
 
 ```mermaid
 flowchart LR
@@ -119,3 +115,13 @@ In `internal/crypto/wallet.go` and `hash.go`:
   - Sparse Merkle Trie nodes (`0x01 || addr || valHash` and `0x02 || left || right`)
   - Shielded Note Commitments (`"OENEXA_NOTE_CM"`) & Nullifiers (`"OENEXA_NULLIFIER"`)
   - Upgrade binary checksums (`ComputeFileHash`).
+
+> **Key Takeaways**
+> - `SHA-3-256` (FIPS 202) absorbs `136`-byte padded chunks (`0x06 ... 0x80`) into a `1,600`-bit `5 × 5` sponge while hiding `512` capacity bits.
+> - Non-linear `AND` gates inside $\chi$ across 24 Keccak rounds defeat backward inversion and protect `$128`-bit quantum preimage security.
+> - Canonical ONX Chain addresses are `32`-byte `SHA-3-256(PublicKey)` digests rendered as `onxc...` or `0x...`.
+
+## Next Steps
+
+- **Learn post-quantum signatures:** Continue to [**Chapter 4: Post-Quantum Signatures (`ML-DSA-65`)**](./02_post_quantum_signatures_mldsa65.md).
+- **Test live 1-bit avalanche flips:** Try [**Visual Lab Tab 1**](../visual-lab/index.html#blockchain).

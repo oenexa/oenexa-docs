@@ -72,7 +72,7 @@ The diagram shows the current boundary. Dotted lines are extension points or eco
 
 ---
 
-# PART 1 — Definition, purpose, and fundamentals
+## PART 1 — Definition, purpose, and fundamentals
 
 ## 1. What is OENEXA Node?
 
@@ -89,7 +89,7 @@ The diagram shows the current boundary. Dotted lines are extension points or eco
 - **Application interfaces** in `internal/rpc` and `internal/rosetta`: JSON-RPC 2.0 `onxc_*` methods plus selected `eth_*` aliases, Rosetta 1.4.14 Data and Construction routes, `/healthz`, `/livez`, `/readyz`, `/api/status`, and optional Prometheus `/metrics`.
 - **Upgrade machinery** in `internal/upgrade`: release polling, SHA-3 checksum verification, optional detached ML-DSA-65 signature verification, and a validator-signed activation scheduler.
 
-**Status:** `Implemented` for the node runtime, consensus, storage, sync, and current APIs. `Partial` for staking power propagation, shielded verification, upgrade proposal ingress, oracle, and rollup.
+**Status:** `Implemented` for the node runtime, consensus, storage, sync, delegation sync, and current APIs (`JSON-RPC` + `/ws` + `/api/events` + `16` Rosetta endpoints). `Implemented (Fail-Closed Default)` for `internal/zk` Groth16 shielded verification (`[zk] enabled = false` until independent third-party audit & public MPC ceremony sign-off). `Partial` for on-chain upgrade proposal ingress and external oracle submission.
 
 **What it is not.** It is not a wallet, exchange matching engine, payment processor, identity provider, cloud database, or a REST/gRPC `/v1` service. Those capabilities are either in sibling repositories or absent.
 
@@ -103,7 +103,7 @@ The node exists to provide the **settlement and validation substrate** that the 
 
 1. **A sovereign native asset with deterministic monetary rules.** `internal/core/types.go` defines `ONXC`, 9 decimals, `OneONXC = 1_000_000_000`, and `MaxSupply = 100_000_000 * OneONXC`. `internal/core/tokenomics.go` defines premine, halving, and circulating supply helpers. `Status: Implemented` for arithmetic helpers; `Partial` for monetary-policy governance because no live on-chain monetary voting path is wired.
 
-2. **Post-quantum authentication at the base layer.** Normal account ownership is derived from ML-DSA-65 public keys and signatures: `Transaction.Sign()`, `Transaction.Verify()`, `crypto.DeriveAddress()`, and `crypto.AddressSize`/`PublicKeySize` semantics. `Status: Implemented` for transaction signing; `Partial` for shielded cryptography because no production verifier is registered.
+2. **Post-quantum authentication at the base layer.** Normal account ownership is derived from ML-DSA-65 public keys and signatures: `Transaction.Sign()`, `Transaction.Verify()`, `crypto.DeriveAddress()`, and `crypto.AddressSize`/`PublicKeySize` semantics (`Status: Implemented`). Shielded notes combine `ML-KEM-768` encryption with `internal/zk` BN254 Groth16 circuits and `zk audit`/`zk mpc` tooling (`Status: Implemented (Fail-Closed Default)` with `[zk] enabled = false` until independent circuit audit & public MPC ceremony).
 
 3. **A deterministic shared state machine.** Canonical big-endian `signingPayload()` includes `ChainID`; blocks commit to `MerkleRoot` and `StateRoot`; `ProcessProposal()` previews state with `PreviewRoot()` before voting. `Status: Implemented`.
 
@@ -293,7 +293,7 @@ These are architectural explanations, not a recovered vote or decision record.
 
 ## 12. How does it compare with Bitcoin, Ethereum, Solana, Avalanche, Polygon, Cosmos, and Hyperledger?
 
-**Comparison caveat.** Every cell below is **conceptual and design-level**. This repository contains no benchmark suite, no cross-chain test harness, and no measured latency/throughput comparison. Numeric fields in OENEXA code such as `BlockGasLimit`, `BlockIntervalSec`, `FeeComparisonTable()`, and `TPSLimit` are parameters or illustrative helpers, not benchmark evidence. Statements about other chains are general architectural knowledge, not claims verified by this repository.
+**Comparison caveat.** Every cell below is **conceptual and design-level**. Although `oenexa-node` ships internal Go micro-benchmarks and `cmd/onx-bench` (`make bench-suite`), this repository contains no cross-chain test harness against external networks, so external chain comparisons remain architectural. Numeric fields such as `BlockGasLimit`, `BlockIntervalSec`, `FeeComparisonTable()`, and `TPSLimit` are protocol parameters or local estimation helpers, not external cross-chain SLA certifications.
 
 | Chain | Architecture | Consensus | State model | Smart contracts | Crypto | Governance | Deployment | Maturity |
 |---|---|---|---|---|---|---|---|---|
@@ -428,7 +428,7 @@ Disappearance of the source repository is not equivalent to immediate cryptograp
 
 ---
 
-# PART 2 — Vision and ecosystem
+## PART 2 — Vision and ecosystem
 
 ## 18. Why does the project exist?
 
@@ -627,7 +627,7 @@ This is risk identification, not legal advice.
 
 ---
 
-# PART 3 — Blockchain fundamentals in OENEXA terms
+## PART 3 — Blockchain fundamentals in ONX Chain terms
 
 ## 27. What is a blockchain?
 

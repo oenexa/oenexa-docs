@@ -168,6 +168,7 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
 
   const sanitizedHtml = useMemo(() => {
     if (!markdown) return ''
+    const cleanMarkdown = markdown.replace(/^\uFEFF/, '')
     const seenIds = new Map<string, number>()
 
     const renderer = new Marked({
@@ -295,7 +296,7 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
       },
     })
 
-    const rawHtml = renderer.parse(markdown) as string
+    const rawHtml = renderer.parse(cleanMarkdown) as string
     return DOMPurify.sanitize(rawHtml, {
       ADD_TAGS: ['button', 'figure', 'figcaption', 'input'],
       ADD_ATTR: [
@@ -640,12 +641,14 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
         <span className="ac-crumb-section">{doc.sectionLabel}</span>
         <span aria-hidden="true">/</span>
         <code className="ac-crumb-path">{doc.path}</code>
+        {doc.docKind && <span className="ac-crumb-kind">{doc.docKind}</span>}
         <span className="ac-crumb-pill">⏱ {doc.readingMinutes} min • {doc.wordCount.toLocaleString()} words</span>
       </div>
 
       {!loading && !error && (
         <div className="ac-doc-summary" aria-label="Document visual summary">
           <div className="ac-doc-badges">
+            {doc.audience && <span className="ac-doc-chip">Audience: {doc.audience}</span>}
             <span className="ac-doc-chip">{doc.headings.length} sections</span>
             {visualStats.diagrams > 0 && (
               <span className="ac-doc-chip cyan">{visualStats.diagrams} interactive diagrams</span>

@@ -75,3 +75,12 @@ Now watch **Arithmetic Mean (bad)** vs. **Median `AggregateReports` (good)**:
 Upgrading a decentralized network without downtime requires two safety mechanisms:
 1. **`ComputeFileHash` + `ML-DSA-65` Signature Verification**: Before `Manager` swaps any node binary downloaded from a release manifest (`CheckInterval = 1h`), it verifies its **`SHA-3-256` checksum** (`.sha3sum`) and—whenever `trusted_release_pubkeys` are configured—its detached post-quantum **`ML-DSA-65` `.sig`** (`OENEXA-RELEASE-V1:`, signed via `oenexa-node release sign`).
 2. **Height-Scheduled Activation (`Scheduler`)**: New protocol rules activate at an exact agreed block height (e.g., `Height == 500,000`), ensuring all validators switch versions on the exact same block without splitting the network.
+
+> **Key Takeaways**
+> - `oenexa-node` replicates blocks, transactions, and BFT votes over 5 `libp2p` GossipSub topics with peer-scoring bans, optional Kademlia DHT, `64`-block batch catch-up, and snapshot fast-sync (`/oenexa/snapshot/1.0.0`).
+> - L2 `L1Bridge` fraud proofs / `RollupTxStepCircuit`, Byzantine-resistant median oracle pricing (`ONXC-USD`), and `SHA-3-256` + `ML-DSA-65` release verification safeguard scaling and upgrades.
+
+## Next Steps
+
+- **Run your own local node!** Proceed to [**Lab 1: Running Your First OENEXA Node & CLI**](../06-hands-on-guides/01_run_a_node_and_cli_tutorial.md).
+- **Inspect runtime architecture details:** Browse [**Node Runtime Architecture**](../architecture/NODE_RUNTIME_ARCHITECTURE.md).

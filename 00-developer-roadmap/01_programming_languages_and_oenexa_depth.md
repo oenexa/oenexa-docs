@@ -119,3 +119,11 @@ To master the rest of this roadmap cleanly:
 1. Learn **Go basics** (`struct`, `slice`, `[32]byte`, `error` returns, `interface`, `go` goroutines, `sync.Mutex`) to read and extend **`oenexa-node`** and build your own Layer-1 chain in Stage 11!
 2. Learn **Solidity basics** (Stage 5) to write familiar EVM-style contracts & DeFi protocols.
 3. Learn **JavaScript / Python basics** (Stage 7) to talk to JSON-RPC APIs and inspect transactions.
+
+> **Key Takeaways**
+> - **ONX Chain** (`oenexa-node`) separates consensus/node runtime (**Go 1.27.5**), sandboxed smart contracts (**`wazero` WASM**), and web/exchange clients (**JSON-RPC / Rosetta / TypeScript / Python**).
+> - Choosing integer arithmetic and Big-Endian `SigningPayload()` serialization guarantees cross-platform consensus determinism across CPU architectures.
+
+## Next Steps
+
+- **Stage 2 (Post-Quantum Cryptography):** Start with [**Chapter 3: Digital Fingerprints (`SHA-3-256`)**](../02-cryptography/01_hashing_and_addresses.md) or [**Chapter 1: Blockchain Foundations**](../01-foundations/01_what_is_blockchain_and_oenexa.md).

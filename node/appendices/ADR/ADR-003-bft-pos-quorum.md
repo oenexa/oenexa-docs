@@ -5,10 +5,11 @@ it does not assert a formal decision ceremony.
 
 ## Status
 
-`Accepted with gaps`. The current engine implements a PBFT-style three-step
-quorum with ML-DSA-65 signatures and deterministic slashing evidence. It does
-not implement on-chain validator-set rotation or stake-weighted voting in the
-normal node wiring, so the "proof-of-stake" label is only partially realized.
+`Accepted with gaps`. The engine implements a PBFT/Tendermint-style three-step
+BFT quorum with `ML-DSA-65` signatures and deterministic equivocation slashing,
+paired with `DelegationManager` (`DefaultEpochBlocks = 100`) epoch stake tracking.
+Baseline validator admission still starts from `[chain].validators`, so dynamic
+permissionless validator registration remains open.
 
 ## Context
 
@@ -28,11 +29,11 @@ transactions before prevoting; precommit and commit require a quorum defined as
 evidence, with a 10% balance slash and voting-power slash in
 `applyEvidenceSlashing`.
 
-The validator set is constructed in `internal/node/node.go` from
-`[chain].validators` and `[chain].validator_public_keys`, with voting power 1 per
-validator. Stake-related state transitions (`applyStake`, `applyUnstake`,
-`BondAccountAddress`) exist in `internal/state/transition.go`, but current
-consensus voting power is not derived from those balances.
+The validator set baseline is constructed in `internal/node/node.go` from
+`[chain].validators` and `[chain].validator_public_keys`, and `init_consensus.go`
+wires `consensus.NewDelegationManager(vs, 0)` + `ApplyCommittedBlock(..., DefaultEpochBlocks)`
+(`100` blocks) so `TxStake` and `TxUnstake` state transitions synchronize
+delegation pools and persist consensus snapshots across restarts.
 
 ## Decision
 
@@ -58,8 +59,8 @@ This decision is implemented in `internal/consensus/engine.go`,
 | Proof of work | No mining puzzle, difficulty adjustment, or hash-power accounting exists. | `Not implemented / no code evidence` |
 | Single-leader non-BFT consensus | Would not give >2/3 quorum, evidence, or deterministic slashing. | Rejected by current code |
 | Raft / crash-fault-tolerant only | Does not model Byzantine signed equivocation evidence, which current code does. | `Not implemented / no code evidence` |
-| Stake-weighted validator set from state | Stake state transitions exist, but validator construction currently assigns voting power 1 from config. | `Partial` / open gap |
-| On-chain validator rotation and epochs | No epoch transition or validator-set update path is present in the normal wiring. | `Not implemented / no code evidence` |
+| Stake-weighted delegation pools | Economic sybil resistance and delegated voting power. | `DelegationManager` (`DefaultEpochBlocks = 100`) is wired in `init_consensus.go` and persists consensus snapshots. | `Implemented` (over static baseline) |
+| Permissionless on-chain validator creation/exit | Dynamic open validator entry/exit without config updates. | No permissionless validator registration/exit tx exists yet; baseline starts from `[chain].validators`. | `Not implemented / no code evidence` |
 
 ## Consequences
 
@@ -106,7 +107,7 @@ Negative / accepted constraints:
 - Back up and restore `validator_hwm.json` independently from LevelDB; DB
   backups exclude it.
 - Treat key compromise as SEV-1; stop signing before investigating.
-- Coordinate validator-set changes manually because no on-chain rotation exists.
+- Coordinate baseline validator-set membership across `[chain].validators`, while `DelegationManager` updates delegation stakes every `100` blocks (`DefaultEpochBlocks`).
 - Monitor round, quorum, equivocation, and slashing logs; a stalled chain may be
   honest validation rather than a network fault.
 

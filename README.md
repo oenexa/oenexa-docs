@@ -1,4 +1,4 @@
-# OENEXA Blockchain & ONXC Coin — Beginner's Visual Academy
+# OENEXA Academy — ONX Chain, ONXC Coin & `oenexa-node` Visual Guide
 
 Welcome to the official **OENEXA Blockchain & ONXC Coin Visual Learning System**.
 
@@ -9,8 +9,9 @@ This repository is written from scratch for **students, first-time blockchain le
 4. **Interactive Visual Studio** — open [`visual-lab/index.html`](./visual-lab/index.html) offline in any web browser to test hashing, halvings, dynamic fees, Merkle proofs, BFT voting, slashing, the privacy Turnstile, and WASM contracts with your own inputs!
 
 > **Core Names to Remember**
-> - **OENEXA** — The sovereign, quantum-resistant **Layer-1 Blockchain Network** (`ChainID = 1`).
-> - **ONXC** — **Open Network for the Next Generation Coin**, the native currency of OENEXA.
+> - **OENEXA** — The parent technology ecosystem.
+> - **ONX Chain / ONX Network** — The sovereign, quantum-resistant **Layer-1 Blockchain Network** (`ChainID = 1`) governed by **ONX Protocol** rules and run by `oenexa-node`.
+> - **ONXC** — **Open Network for the Next Generation Coin**, the native currency of ONX Chain.
 > - **nano-ONXC** — The smallest indivisible unit ($1\text{ ONXC} = 1,000,000,000\text{ nano-ONXC}$).
 
 ---
@@ -141,3 +142,12 @@ flowchart TB
     Oracle["Median Price Oracles"] --> State
     Rollup["L2 Rollup Sequencer"] -->|"Batch + Proof"| Consensus
 ```
+
+> **Key Takeaways**
+> - Start with **Module 1 (Chapter 1)** for a visual first-principles tour, or jump to **API Reference / Node Suite** if you already build on Go nodes or RPC endpoints.
+> - Pair reading with the offline **Visual Learning Studio (`visual-lab/index.html`)** to manipulate real hashes, halvings, EIP-1559 fees, Merkle proofs, BFT quorums, and AMMs.
+
+## Next Steps
+
+- **New to blockchain & ONXC?** Begin with [**Chapter 1: What Is a Blockchain & ONX Chain?**](./01-foundations/01_what_is_blockchain_and_oenexa.md).
+- **Deploying or integrating right away?** Explore [**node/README.md**](./node/README.md) or [**api/README.md**](./api/README.md).

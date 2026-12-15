@@ -116,3 +116,12 @@ From `FeeEstimate(baseFee, tier)` in `internal/core/fee.go` (using `baseFee = 10
 | **`FeeTierUltraLow`** | `tip = 0`                             | `10`          | **`210 nano-ONXC`**          | `210` burned / `0` tip   |
 | **`FeeTierStandard`** | `tip = max(1, baseFee / 10)` (`+10%`) | `10 + 1 = 11` | **`231 nano-ONXC`**          | `210` burned / `21` tip  |
 | **`FeeTierFast`**     | `tip = max(1, baseFee / 2)` (`+50%`)  | `10 + 5 = 15` | **`315 nano-ONXC`**          | `210` burned / `105` tip |
+
+> **Key Takeaways**
+> - The priority max-heap mempool (`DefaultMaxSize = 100,000`, `64 MiB` byte cap, `10,000/sender`) orders transactions by `GasPrice` and requires a `10%` RBF bump for same-nonce replacement.
+> - Every block adjusts `BaseFee` by up to `±12.5%` relative to the `250M` target gas (`50%` of `500M BlockGasLimit`) and permanently burns `BaseFee * GasUsed`.
+
+## Next Steps
+
+- **See how balances & nonces persist in the trie:** Continue to [**Chapter 7: Global Account State & The Sparse Merkle Trie**](./03_state_and_sparse_merkle_trie.md).
+- **Adjust block utilization live:** Test sliders in [**Visual Lab Tab 3 — Mempool & Gas Lab**](../visual-lab/index.html#fees).

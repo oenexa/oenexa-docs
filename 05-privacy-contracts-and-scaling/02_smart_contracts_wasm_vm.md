@@ -85,3 +85,12 @@ Look at the exact binary payloads parsed in `internal/contracts/multisig/multisi
    `[DaveAddr (32B)] || [Amount (8B)] || [num_sigs (4B): 2] || [AliceSig (3,309B)] || [CarolSig (3,309B)]`
    - Total bytes checked cleanly: $44 + (2 \times 3,309) = \mathbf{6,662\text{ bytes}}$.
    - Contract checks `num_sigs >= threshold` (`2 >= 2`), builds `msg = [DaveAddr || Amount]`, and verifies each distinct owner signature via `ML-DSA-65` before transferring!
+
+> **Key Takeaways**
+> - `OenexaVM` executes `<= 512 KiB` WASM modules inside pure-Go `wazero` with `16 MiB` memory ceilings, deterministic AST gas injection (`else`/`end` branches included), a `5s` watchdog, and snapshot rollback on errors.
+> - Post-quantum `M-of-N` multisig contracts (`cmd/multisig`) authenticate `1,952`-byte keys and `3,309`-byte `ML-DSA-65` signatures directly inside WASM host calls.
+
+## Next Steps
+
+- **Explore networking, sync, L2 rollups & upgrades:** Continue to [**Chapter 12: P2P, Sync, Rollups, Oracles & Upgrades**](./03_p2p_sync_rollups_oracles_and_upgrades.md).
+- **Trace VM rollbacks live:** Launch [**Visual Lab Tab 6**](../visual-lab/index.html#privacy).

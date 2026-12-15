@@ -64,3 +64,10 @@ Trace what happens inside the core engine during a single `2`-second block tick:
 4. **Root Computation (`256`-Bit SMT):** Updated account states flush through the Sparse Merkle Trie (`internal/mpt`), computing a deterministic order-independent `32`-byte `StateRoot` verified by every validator.
 5. **Byzantine Agreement & Anti-Slashing:** Proposer signs header (`3,309 B` `ML-DSA-65`); peers verify and run `Prevote` $\to$ `Precommit` (`Q = floor(2N/3) + 1`), enforcing single-hash HWM protection and recording `10%` slashing evidence on equivocation.
 6. **Three-Phase Fsynced Persistence & Purge:** Commit writes `blocks` + `tx_index` + `receipts` in Batch 1 (fsync), updated `state` + `t:` trie nodes in Batch 2 (fsync), canonical `tip` record in Batch 3 (fsync), and finally purges included transactions from the Mempool.
+
+> **Key Takeaways**
+> - Every 2-second block cycle coordinates Mempool prioritization, snapshot-guarded `StateDB`/`OenexaVM` execution, `256`-bit Sparse Merkle Trie commitments, BFT precommit quorum, and three-phase fsynced LevelDB persistence.
+
+## Next Steps
+
+- **Move to Stage 11 (Final Project):** Build your own chain in [**Stage 11: Build Your Own Blockchain**](./08_build_your_own_blockchain.md), or read the exhaustive [**Node Engineering Suite**](../node/README.md).

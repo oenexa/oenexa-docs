@@ -1,8 +1,8 @@
 # 07 — Testing, Performance, and Operations
 
-**Snapshot date:** 2026-11-30  
+**Snapshot scope:** Current `oenexa-node` (`Go 1.27.5`, Phases `7.1–7.10`).  
 **Scope:** OENEXA node (`oenexa-node`) testing, performance evidence, and operational procedures.  
-**Authority:** Current code, tests, CI, configs, deployment assets, scripts, and docs in `oenexa-node` and `oenexa-docs`. This volume does not invent formal SLOs, benchmark certifications, or capabilities not evidenced by code/assets.
+**Authority:** Current code, tests, CI, configs, deployment assets, scripts, and docs in `oenexa-node` and `oenexa-docs`. This volume does not invent formal SLAs or unverified throughput claims.
 
 ## Status labels
 
@@ -17,16 +17,16 @@
 
 ## Evidence snapshot
 
-| Metric | Value (2026-11-30 snapshot) | Source |
+| Metric | Value (`Go 1.27.5`, Phase `7.10`) | Source |
 |---|---:|---|
-| Go test files | 141 (`internal` 122, `cmd` 13, `test` 4, nested identity 2) | `Get-ChildItem -Recurse -Filter *_test.go` |
-| `Test*` functions | 627 | regex scan of `*_test.go` |
+| Go test files | 207 (`internal` 175, `cmd` 17, `test` 13, nested identity 2) | `*_test.go` inventory |
+| `Test*` functions | 722 | regex scan of `*_test.go` |
 | `Fuzz*` functions | 18 | regex scan of `*_test.go` |
-| `Benchmark*` functions | 20 | regex scan of `*_test.go` |
+| `Benchmark*` functions | 25 | regex scan of `*_test.go` |
 | CI fuzz smoke targets | 6 | `.github/workflows/ci.yml` |
 | Theoretical max tx/block | 10,000 | `internal/consensus/engine.go` |
 | Block interval target | 2s | `internal/consensus/engine.go` |
-| Theoretical ceiling | ~5,000 tx/s | `10,000 / 2s`; **not measured throughput/SLA** |
+| Theoretical ceiling | ~5,000 tx/s | `10,000 / 2s`; **not measured SLA** (see `make bench-suite`) |
 
 ---
 
@@ -42,9 +42,9 @@
 | Race detection | **Implemented** in CI/local command; **Partial** portability | `go test -race` in CI and Make target; requires `CGO_ENABLED=1` and C compiler. | `.github/workflows/ci.yml`, `Makefile test-race`, `tests/README.md` |
 | Fuzz smoke | **Implemented** | 6 targets, 5s each, `-run='^$'` in CI. | `.github/workflows/ci.yml` |
 | Extended fuzz corpus/long fuzz | **Partial / Open gap** | Additional fuzz targets exist but are not CI smoke-fuzzed; no checked-in corpus. | `tests/README.md` fuzz table |
-| Security/static analysis | **Partial** | `go vet`, `gosec`, `govulncheck`, secret scan in CI; `golangci-lint` best-effort/non-gating. | `.github/workflows/ci.yml` |
-| Chaos/fault injection | **Partial / Test-only evidence** | Targeted chaos/concurrency/regression tests exist; no formal chaos-engineering harness, no fault-injection platform, no published resilience SLA. | see §14.5 |
-| Load/performance testing | **Partial** | `cmd/loadtest` exists for RPC submission load; benchmarks exist; no published TPS SLA or certified benchmark environment. | `cmd/loadtest/main.go`, benchmark files |
+| Security/static analysis | **Implemented** | `go vet`, `gosec`, `govulncheck`, `golangci-lint`, `<385`-line `.go` check, secret/Law-5 scans in CI. | `.github/workflows/ci.yml` |
+| Chaos & soak suites | **Implemented** | Multi-node partition healing (`HasOneThirdPlusPower`), rolling validator restarts, snapshot fast-sync & RPC soak (`make chaos`, `make soak`). | see §14.5 |
+| Benchmarks & load tool | **Implemented / Reproducible Suite** | `cmd/onx-bench` (`make bench-suite`), `cmd/loadtest`, `25` Go benchmarks (`docs/BENCHMARKS.md`). No fixed cross-WAN SLA claim. | `cmd/onx-bench`, `cmd/loadtest/main.go` |
 
 ### 14.2 Exact CI commands
 
@@ -56,18 +56,17 @@ Source: `.github/workflows/ci.yml` (authoritative).
 flowchart TD
     A[push main/develop or PR or workflow_dispatch] --> B[quality-and-tests]
     B --> B1[checkout + setup-go from go.mod]
-    B1 --> B2[go mod verify]
-    B2 --> B3[go build -mod=readonly ./...]
-    B3 --> B4[go vet -mod=readonly ./...]
-    B4 --> B5[gosec + govulncheck + conditional golangci-lint]
-    B5 --> B6[secret / hardcoded credential grep checks]
-    B6 --> B7[go test -race ./... + nested identity module]
-    B7 --> B8[6 fuzz smoke tests]
-    B8 --> C{push event?}
+    B1 --> B2[go mod verify + build -trimpath + 385-line check]
+    B2 --> B3[go vet -mod=readonly ./...]
+    B3 --> B4[gosec + govulncheck + golangci-lint]
+    B4 --> B5[secret / hardcoded credential / Law-5 scans]
+    B5 --> B6[race tests + identity submodule race tests]
+    B6 --> B7[6 fuzz smoke tests or delta fuzz]
+    B7 --> C{push event & run_image_build?}
     C -- yes --> D[build-and-push GHCR :latest and :sha]
     C -- no --> E[stop]
-    D --> F{ref == refs/heads/main?}
-    F -- yes --> G[deploy on VPS 62.210.92.60: git reset --hard origin/main; docker compose build/up oenexa-node; ps]
+    D --> F{main push & ENABLE_VPS_DEPLOY?}
+    F -- yes --> G[Deploy via SSH to host compose & poll /readyz]
     F -- no --> H[no deploy]
 ```
 
@@ -77,14 +76,12 @@ flowchart TD
 |---|---|---|
 | Verify module graph and build | **Implemented** | `go mod verify`  <br>`go build -mod=readonly ./...` |
 | Go vet | **Implemented** | `go vet -mod=readonly ./...` |
-| Static analysis/security install | **Implemented** | `go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.1.6 || true`  <br>`go install github.com/securego/gosec/v2/cmd/gosec@v2.22.4`  <br>`go install golang.org/x/vuln/cmd/govulncheck@latest` |
-| Security scanners | **Implemented** | `"$(go env GOPATH)/bin/gosec" ./...`  <br>`"$(go env GOPATH)/bin/govulncheck" ./...` |
-| golangci-lint | **Partial / best-effort** | `if command -v golangci-lint >/dev/null 2>&1; then golangci-lint run ./...; elif [ -x "$(go env GOPATH)/bin/golangci-lint" ]; then "$(go env GOPATH)/bin/golangci-lint" run ./...; fi` |
-| Secret/key scan | **Implemented** | `if git ls-files \| grep -E '(^|/)\.env($|\.)|\.pem$|\.key$'; then echo "ERROR: secret or key file tracked in repository"; exit 1; fi`  <br>`if git grep -n -E 'BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|ONXC_PASSWORD:[[:space:]]*"[^$]' deploy configs; then echo "ERROR: hardcoded credential or private key detected in deploy/configs"; exit 1; fi` |
-| Race tests | **Implemented** | `go test -mod=readonly -race -count=1 -timeout 5m ./...`  <br>`(cd deploy/extractions/oenexa-identity && go test -mod=readonly -race -count=1 ./...)` |
-| Fuzz smoke | **Implemented** | `go test -mod=readonly -run='^$' -fuzz=FuzzTransactionValidate -fuzztime=5s ./internal/core`  <br>`go test -mod=readonly -run='^$' -fuzz=FuzzBinaryBlockDecode -fuzztime=5s ./internal/storage`  <br>`go test -mod=readonly -run='^$' -fuzz=FuzzP2PPacketDecode -fuzztime=5s ./internal/p2p`  <br>`go test -mod=readonly -run='^$' -fuzz=FuzzJSONRPCDispatch -fuzztime=5s ./internal/rpc`  <br>`go test -mod=readonly -run='^$' -fuzz=FuzzWASMInstrumentGas -fuzztime=5s ./internal/vm`  <br>`go test -mod=readonly -run='^$' -fuzz=FuzzTransactionGobDecode -fuzztime=5s ./test` |
-| Docker build/push (push only) | **Implemented** | Docker Buildx + GHCR login; `docker/build-push-action@v6` pushes `${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest` and `:${{ github.sha }}` |
-| Deploy (main only) | **Implemented / environment-specific** | `cd /opt/oenexa/src/oenexa-node && git fetch origin main && git reset --hard origin/main`  <br>`cd /opt/oenexa && docker compose -f docker-compose.prod.yml build oenexa-node`  <br>`docker compose -f docker-compose.prod.yml up -d --no-deps oenexa-node`  <br>`docker compose -f docker-compose.prod.yml ps oenexa-node` |
+| Static analysis/security install | **Implemented** | `golangci-lint@v2.15.0`, `gosec@v2.30.0`, `govulncheck@latest` (cached via GitHub Actions cache) |
+| Line-ceiling & scanners | **Implemented** | Enforce `<385` lines per `.go` file; run `gosec ./...`, `govulncheck ./...`, `golangci-lint run ./...` |
+| Secret & boundary scan | **Implemented** | Reject tracked `.env`/`.pem`/`.key`/`keystore.json`, hardcoded `ONXC_PASSWORD`, and relative `../oenexa-*` Compose build contexts (standalone Law 5) |
+| Race tests | **Implemented** | `go test -mod=readonly -race -count=1 -timeout 5m ./...` + `deploy/extractions/oenexa-identity` (or `delta-check.sh test-changed` on PRs) |
+| Fuzz smoke | **Implemented** | 6 CI targets (5s each on pushes; delta `fuzz-changed` on PRs) |
+| Deploy (`main` push + var enabled) | **Implemented / Gated** | Pull GHCR image, `docker compose up -d oenexa-node`, poll `http://127.0.0.1:8545/readyz` up to 40s |
 
 ### 14.3 Local commands and caveats
 
@@ -174,13 +171,13 @@ flowchart TD
 | Item | Status | Evidence | Bound / caveat |
 |---|---|---|---|
 | Theoretical throughput ceiling | **Documented theoretical bound, not measured SLA** | `internal/consensus/engine.go`: `MaxTxPerBlock = 10_000`, `BlockInterval = 2 * time.Second` | `10,000 tx / 2s = ~5,000 tx/s` theoretical ceiling only. Not a measured throughput, not a production SLO, not network-certified. |
-| Block gas limit / target | **Implemented** | `internal/core/types.go`: `BlockGasLimit = 50_000_000`, `TargetBlockGas = 25_000_000` | Throughput also bounded by gas, tx size/type, execution cost, and state/storage costs. |
-| Max tx bytes | **Implemented** | `internal/core/types.go`: `MaxTxBytes = 128 * 1024` | Large txs reduce effective count. |
-| Consensus round timeout | **Implemented** | `internal/consensus/engine.go`: `RoundTimeout = 4 * time.Second` | Timeout affects liveness/latency under adverse conditions. |
-| Sync batch size | **Implemented** | `internal/sync/syncer.go`: `BatchSize = 64`, `SyncInterval = 5 * time.Second` | Sync throughput bounded by batch, validation, disk fsync, and peer availability. |
-| Mempool capacity defaults | **Implemented** | `internal/mempool/mempool.go`: `DefaultMaxTxs=4096`, `DefaultMaxBytes=32MB`, `MaxTxsPerSender=64` | Admission/eviction limits affect burst handling. |
-| VM limits | **Implemented** | `internal/vm/vm.go`: `MaxMemoryPages=256` (16 MiB), `MaxWASMBytes=512*1024`, `DefaultCallTimeout=5s` | WASM execution bounded by gas metering and watchdog. |
-| Benchmarks | **Partial / Test-only evidence** | 20 benchmark functions across core/crypto/mempool/mpt/state/storage. | Benchmarks are micro/component benchmarks; no published baseline hardware/environment matrix. |
+| Block gas limit / target | **Implemented** | `internal/core/types.go`: `BlockGasLimit = 500_000_000`, `TargetBlockGas = 250_000_000` (`BlockGasLimit / 2`) | Throughput bounded by gas, tx size/type, execution cost, and state/storage fsync |
+| Max tx payload size | **Implemented** | `internal/core/types.go`: `MaxTxDataSize = 1024 * 1024` (`1 MiB`) | Large contract deployments reduce effective tx count per block |
+| Consensus round timeout | **Implemented** | `internal/consensus/engine.go`: `RoundTimeout = 4 * time.Second` | Timeout affects liveness/latency under adverse conditions |
+| Sync batch size | **Implemented** | `internal/sync/syncer.go`: `BatchSize = 64`, `SyncInterval = 5 * time.Second` | Sync throughput bounded by batch, validation, disk fsync, and peer availability (snapshot fast-sync `/oenexa/snapshot/1.0.0` also available) |
+| Mempool capacity defaults | **Implemented** | `internal/mempool/mempool.go`: `DefaultMaxSize = 100_000`, `DefaultMaxMempoolBytes = 64 MiB`, `MaxSenderQueueLen = 10_000` | Priority heap + byte cap bound memory under heavy burst load |
+| VM limits | **Implemented** | `internal/vm/vm.go`: `MaxMemoryPages=256` (16 MiB), `MaxWASMBytes=512*1024`, `DefaultCallTimeout=5s` | WASM execution bounded by gas metering and watchdog |
+| Benchmarks & `onx-bench` | **Implemented (Reproducible Suite)** | `25` Go benchmark functions + `cmd/onx-bench` (`make bench-suite` writes `docs/BENCHMARKS.md`) | Hardware-dependent local measurements, not a cross-WAN SLA |
 | TPS benchmark | **Test-only** | `internal/state/tps_benchmark_test.go`: `BenchmarkTPS_ApplyBlock_500Tx`, `BenchmarkTPS_ApplyBlockParallel_500Tx` | Measures state/block application paths, not end-to-end network TPS. |
 | Load test tool | **Partial** | `cmd/loadtest/main.go` | Measures RPC submission acceptance/latency; not committed block throughput. |
 
@@ -250,7 +247,7 @@ Source: `cmd/loadtest/main.go`.
 | systemd | **Implemented** | `configs/oenexa-node.service` | User `oenexa`, config `/etc/oenexa/config.toml`, datadir `/var/lib/oenexa` | Reads `EnvironmentFile=-/etc/oenexa/environment`; hardening flags set. |
 | Scaleway cloud-init | **Implemented** | `scaleway-cloud-init.yaml` | UFW allows 22/8765/80/443; RPC/metrics loopback in compose; Caddy/explorer public | Installs Docker, creates `/opt/oenexa`, deploys compose, generates `ONXC_PASSWORD` if blank, creates `oenexa-ctl`. |
 | Scaleway deploy script | **Implemented** | `scaleway-deploy.sh` | Same exposure model; interactive/root deployment | Mirrors cloud-init stack; builds from cloned repos. |
-| CI deploy target | **Implemented / environment-specific** | `.github/workflows/ci.yml` deploy job | VPS `62.210.92.60`, `/opt/oenexa` | Main-only; `git reset --hard origin/main`, rebuild/recreate `oenexa-node` only. |
+| CI deploy target | **Implemented / Gated** | `.github/workflows/ci.yml` deploy job | `vars.VPS_HOST`, `/opt/oenexa/services/oenexa-node` | Active when `vars.ENABLE_VPS_DEPLOY == 'true'` on `main` push; pulls GHCR image, runs `docker compose up -d oenexa-node`, and verifies `/readyz`. |
 
 #### Deployment topology (representative)
 

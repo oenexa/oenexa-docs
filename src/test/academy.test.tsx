@@ -319,4 +319,64 @@ describe('OENEXA Academy Portal Suite', () => {
 
     expect(checked).toBe(index.totals.diagrams)
   }, 20000)
+
+  it('enforces enterprise Markdown hygiene, BOM-free UTF-8, single H1, tagged code blocks, and valid relative links across all 70 docs', () => {
+    const root = path.resolve(process.cwd())
+    const index = collectDocsIndex(root)
+    const headingMap = new Map(index.docs.map((d) => [d.path, new Set(d.headings.map((h) => h.id))]))
+
+    for (const doc of index.docs) {
+      const fullPath = path.join(root, doc.path)
+      const buf = fs.readFileSync(fullPath)
+      expect(buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf, `UTF-8 BOM in ${doc.path}`).toBe(false)
+
+      const raw = buf.toString('utf8').replace(/\r\n/g, '\n')
+      expect(raw, `Exposed IP in ${doc.path}`).not.toMatch(/62\.210\.92\.60/)
+      expect(doc.docKind).toBeTruthy()
+      expect(doc.audience).toBeTruthy()
+
+      const lines = raw.split('\n')
+      let inFence = false
+      let h1Count = 0
+
+      for (let i = 0; i < lines.length; i += 1) {
+        const line = lines[i]
+        const trimmed = line.trim()
+        if (/^(`{3,}|~{3,})/.test(trimmed)) {
+          if (!inFence) {
+            expect(trimmed.replace(/^`+|^~+/, '').trim().length, `Untagged fence at ${doc.path}:${i + 1}`).toBeGreaterThan(0)
+            inFence = true
+          } else {
+            inFence = false
+          }
+          continue
+        }
+        if (inFence) continue
+
+        if (/^#\s+/.test(line)) h1Count += 1
+
+        const linkRe = /\[([^\]]+)\]\(([^)]+)\)/g
+        let match: RegExpExecArray | null
+        while ((match = linkRe.exec(line)) !== null) {
+          const href = match[2].trim()
+          if (!href || /^(https?:|mailto:)/i.test(href)) continue
+          const [filePart, anchor] = href.split('#')
+          const resolved = filePart
+            ? path.posix.normalize(path.posix.join(path.posix.dirname(doc.path), filePart))
+            : doc.path
+          if (filePart) {
+            expect(fs.existsSync(path.join(root, resolved)), `Broken relative file link at ${doc.path}:${i + 1} -> ${resolved}`).toBe(true)
+          }
+          if (anchor) {
+            const targetHeadings = headingMap.get(resolved)
+            if (targetHeadings) {
+              expect(targetHeadings.has(anchor), `Broken #anchor link at ${doc.path}:${i + 1} -> ${resolved}#${anchor}`).toBe(true)
+            }
+          }
+        }
+      }
+
+      expect(h1Count, `Expected exactly 1 H1 in ${doc.path}`).toBe(1)
+    }
+  })
 })

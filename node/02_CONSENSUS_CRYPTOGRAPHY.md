@@ -24,7 +24,7 @@ All listed packages passed at the time of writing. This document does not claim 
 | Area | Status | Current behavior | Important boundary |
 |---|---|---|---|
 | Consensus algorithm | `Implemented` | Round-based Byzantine Fault Tolerant (BFT) engine with `Propose`, `Prevote`, `Precommit`, `Commit`; signed blocks/votes; `>2/3` voting-power quorum. | It is a specific in-repo BFT implementation, not a named external protocol with full fork-choice/reconfiguration support. |
-| Validator selection | `Partial` | Static validator list from `chain.validators`, or the local wallet when the list is empty; all configured validators get `VotingPower: 1`. | Staking/delegation code exists but is not wired to the engine or node. |
+| Validator selection & staking | `Implemented` | Validator baseline from `chain.validators` (or local wallet), plus wired `DelegationManager` (`init_consensus.go`, `DefaultEpochBlocks = 100`) syncing `TxStake`/`TxUnstake` and validator power snapshots across restarts. | Validator creation/exit outside configured baseline & epoch delegation pools remains operator-coordinated. |
 | Leader selection | `Implemented` | Deterministic `(height + round) % len(validators)`. | No verifiable random function (VRF), random beacon, or lottery exists. |
 | Finality | `Implemented` | Precommit quorum commits state, appends the block, and publishes on `commitCh`. | In-memory state is mutated before the persistence callback; no rollback is implemented for callback failure. |
 | Anti-slashing | `Partial` | Persistent high-water marks, equivocation evidence, deterministic balance slash, voting-power slash, peer reputation penalties. | No jailing, removal, down-time slashing, or wired stake-economics workflow. |
@@ -32,12 +32,12 @@ All listed packages passed at the time of writing. This document does not claim 
 | Hashing/addresses | `Implemented` | SHA-3-256 for hashes and 32-byte addresses. | No algorithm identifier is embedded in addresses or signatures. |
 | Keystore | `Implemented` | Argon2id + AES-256-GCM JSON keystore, atomic fsync/rename, private key encrypted. | Public key and address are cleartext by design. |
 | Key rotation | `Not implemented / no code evidence` | No rotation workflow, version migration, or validator-key handoff exists. | A coordinated migration would need to be designed. |
-| Shielded cryptography | `Partial` | ML-KEM-768 note encryption, HKDF-SHA3-256 derivation, SHA-3 commitments/nullifiers, nullifier set. | State proof verifier is nil by default and shielded transactions fail closed. |
+| Shielded cryptography | `Implemented (Fail-Closed Default)` | `ML-KEM-768` note encryption, `HKDF-SHA3-256`, `SHA-3` commitments/nullifiers, `internal/zk` BN254 Groth16 circuits & `mpcsetup` (`zk audit`, `zk mpc`, `require_audit_manifest` ML-DSA-65 gate). | `[zk] enabled = false` default fails closed in production until independent third-party audit & public MPC ceremony complete. |
 | Cryptographic upgrade path | `Partial` | Signed upgrade proposals, timelock/veto scheduler, signed release verification, checksum verification, activation hook. | No cryptographic algorithm negotiation; upgrade P2P gossip and veto exposure are not wired in the node runtime. |
 
 ---
 
-# Part 4: Consensus
+## Part 4: Consensus
 
 ## 1. What consensus mechanism is used?
 
@@ -56,7 +56,7 @@ Core properties:
 - **Execution model:** deterministic state transition on snapshots, with `PreviewRoot()` compared to the proposed `StateRoot` before voting or committing (`internal/consensus/engine.go`, `ProcessProposal`, `replayProposalStateWithResultsLocked`).
 - **Persistence:** LevelDB block and state stores wired through `OnBlockCommitted` (`internal/node/node.go`, `New`).
 
-This is **not proof of work**: there is no difficulty target or hashcash search in block production. It is also **not an implemented proof-of-stake consensus path**: `internal/consensus/delegation.go` contains PoS rationale and delegation accounting, but no node/engine wiring was found that derives validator membership or voting power from stake.
+This is **not proof of work**: there is no difficulty target or hashcash search in block production. For staking and delegation accounting, `internal/node/init_consensus.go` constructs `consensus.NewDelegationManager(vs, 0)` and invokes `ApplyCommittedBlock(..., consensus.DefaultEpochBlocks)` (`100` blocks) so `TxStake` and `TxUnstake` update delegation state cleanly and persist across restarts via `ApplyConsensusSnapshot`.
 
 ---
 
@@ -86,7 +86,7 @@ No repository evidence shows that OENEXA formally evaluated and rejected specifi
 | General alternative | Why it is often considered | Current OENEXA evidence |
 |---|---|---|
 | Proof of Work (PoW) | Permissionless participation and probabilistic finality via cumulative work. | No hashing puzzle, difficulty adjustment, or longest-chain rule in `internal/consensus`. OENEXA uses signed votes and deterministic commit. |
-| Proof of Stake (PoS) with stake-weighted validators | Economic sybil resistance and stake-based validator selection. | `internal/consensus/delegation.go` documents commission, unbonding, and slashing concepts and has lifecycle tests, but no wiring into `ValidatorSet` construction, block production, or the node. Do not describe PoS as deployed consensus. |
+| Proof of Stake (PoS) delegation | Economic sybil resistance and delegated voting power. | `internal/consensus/delegation.go` and `delegation_sync.go` implement commission, unbonding, and `DefaultEpochBlocks = 100` stake rebalances, wired in `init_consensus.go` and queried via RPC. |
 | Raft/Paxos-style crash-fault consensus | Simpler leader election for non-Byzantine environments. | No leader election heartbeat/term machinery. Votes are cryptographically signed and Byzantine equivocation is explicitly detected. |
 | Tendermint-style BFT | Round-based propose/prevote/precommit with locking. | The engine has the same phase shape and explicitly implements a “Tendermint locking invariant,” but it is an in-repo implementation with its own proposer, quorum, evidence, and persistence rules. |
 | PBFT-style BFT | Practical Byzantine tolerance among a known validator set. | Config comments call validators PBFT validators; the engine uses prepared/committed-style quorum transitions. |
@@ -208,7 +208,7 @@ Synced blocks are independently validated: basic header/hash, proposer lookup fr
 
 Genesis allocations are built from `core.DefaultGenesisConfig(initialValidators)`; when multiple genesis validators are supplied, `GenesisPremine` is split among them.
 
-`internal/consensus/delegation.go` documents PoS concepts and implements a `DelegationManager` with commission, unbonding, and delegation-slashing logic, and has tests such as `TestDelegationManager_Lifecycle`. No call from `internal/node` or `internal/consensus/engine.go` to that manager was found. Therefore, validator selection is **static configuration**, not stake-weighted election.
+**Implemented** (`internal/node/init_consensus.go`): baseline validator membership comes from `chain.validators`, while `DelegationManager` (`DefaultEpochBlocks = 100`) tracks live `TxStake`/`TxUnstake` delegations and restores validator power snapshots across restarts.
 
 **Source anchors:** `internal/config/config.go` (`ChainConfig`), `internal/node/node.go` (`New`, validator construction), `internal/consensus/validator.go` (`NewValidatorSet`), `internal/core/genesis.go` (`DefaultGenesisConfig`), `internal/consensus/delegation.go`.
 
@@ -274,7 +274,7 @@ stateDiagram-v2
 - `SignVote` rejects stale heights and conflicting `(round, voteType)` hashes with `ErrStaleVote` / `ErrEquivocationPrevented`.
 - `SignBlock` rejects stale or conflicting proposal heights/hashes with `ErrDuplicateBlockProposal`.
 - If HWM persistence fails, in-memory HWM state is rolled back and the signature is not returned.
-- `KMSSigner` wraps a remote signing function with the same local guard. `NewKMSSigner` is an injected API; no deployed KMS/HSM configuration workflow was found.
+- `KMSSigner` wraps a remote HTTP signing function with the exact same local HWM safety guard (`OpenPersistentKMSSigner`), wired when `[kms] enabled = true` in `init_consensus.go:15-35`.
 
 ### Network detection and evidence
 
@@ -301,7 +301,7 @@ stateDiagram-v2
 
 - `Transaction.Verify` binds `From` to `DeriveAddress(PublicKey)` and verifies the ML-DSA-65 signature over the canonical payload.
 - State execution requires `tx.Nonce == sender.Nonce`, checks sufficient balance for value plus maximum gas, deducts max gas, and increments the nonce atomically (`internal/state/transition.go`, `ApplyTransaction`).
-- `core.Transaction` has a `ChainID` and a `ValidateForChain` helper, but the current proposal/mempool validation path calls `BasicValidate`, not `ValidateForChain`. No production call site to `ValidateForChain` was found; cross-network replay protection is therefore a helper, not an enforced wired check.
+- **Implemented cross-chain replay protection:** `Transaction.ValidateForChain(expectedChainID)` is wired cleanly across mempool admission (`mempool.go:257`), P2P pubsub ingress (`pubsub_handlers.go:145`), RPC submission (`api_chain.go:294`), proposal verification (`engine_proposal.go:83`), and block sync (`sync_apply.go:87`).
 - `ComputeHash` covers the signing payload plus signature; proposal validation checks the transaction Merkle root and state root.
 - The mempool rejects duplicate hashes, enforces per-sender queues, uses sequential nonces in `PendingForBlock`, prunes stale nonces, purges committed transactions, and allows same-nonce replacement only with at least a 10% gas-price bump (`internal/mempool/mempool.go`).
 - Consensus finally accepts only one state root at a height; conflicting block hashes are detected as equivocation.
@@ -310,7 +310,7 @@ stateDiagram-v2
 
 - `ComputeNullifier` derives `nf = SHA-3-256("OENEXA_NULLIFIER" || spendingKey || rho || commitment)`.
 - `state.DB.AddNullifier` rejects an already-spent nullifier, and `HasNullifier` is checked during shielded spends.
-- The shielded proof verifier hook is nil by default; `ErrShieldedPoolDisabled` fails shield/unshield/shielded-transfer operations closed until an audited verifier is installed.
+- Production wiring attaches `StrictShieldedVerifier` (`internal/node/init_zk.go`) only when `[zk] enabled = true` and valid Groth16 keys (+ optional ML-DSA-65 `ceremony_manifest.json`) load; by default (`enabled = false`), `ErrShieldedPoolDisabled` fails all shield/unshield/shielded-transfer operations closed until external circuit audit & MPC ceremony completion.
 
 `core/double_entry_guard.go` provides an accounting invariant checker (`Debits == Credits`) but is not wired into transaction or consensus validation and is not the double-spend mechanism.
 
@@ -417,7 +417,7 @@ Related cross-subsystem tests:
 
 ---
 
-# Part 5: Cryptography
+## Part 5: Cryptography
 
 ## 1. What cryptographic algorithms are used?
 

@@ -54,7 +54,7 @@ and `internal/rosetta/handler.go`.
 | REST `/v1` | No REST API router is registered in the node; OpenAPI is a doc artifact only. | `Not implemented / no code evidence` |
 | gRPC `/v1` | No gRPC server, protobuf service, or grpc-go dependency is present. | `Not implemented / no code evidence` |
 | JWT / RFC 9068 auth | Current auth is a static Bearer token compared in constant time; no JWT parser or issuer exists. | `Not implemented / no code evidence` |
-| WebSocket subscriptions | No subscription protocol is registered. | `Not implemented / no code evidence` |
+| WebSocket & SSE streaming | RFC 6455 `GET /ws` (`eth_subscribe` / `newHeads`) and SSE `GET /api/events` (`max 128` subscribers) implemented in `internal/rpc/stream.go`. | `Implemented` |
 | Rosetta-only API | Native wallet/CLI methods require JSON-RPC; Rosetta lacks native quantum telemetry and some OENEXA methods. | Rejected by current code |
 
 ## Consequences
@@ -76,8 +76,7 @@ Negative / accepted constraints:
 - Bearer auth is a single static token, not per-client credentials or JWT.
 - Rate limiting is keyed by `RemoteAddr`, not `X-Forwarded-For`; distributed
   clients evade per-IP limits.
-- Some staking/delegation compatibility methods are stubs returning empty/zero
-  values in normal wiring.
+- Delegation queries (`onxc_getDelegations`, `onxc_getTotalDelegated`) query the live `DelegationManager` wired by `init_consensus.go` (`init_network.go:294`).
 - Shielded state-changing paths require explicit `[zk] enabled = true` and valid pinned `VerifyingKeys` (plus ML-DSA-65 `ceremony_manifest.json` verification when `require_audit_manifest = true`); defaults remain fail-closed (`enabled = false`) until external audit & MPC ceremony completion.
 - All 16 Rosetta endpoints including `/construction/parse` are mounted in `internal/rosetta/handler.go`.
 - `/api/status` `online:true` only means the endpoint answered; it does not

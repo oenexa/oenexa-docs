@@ -56,8 +56,8 @@ This decision is implemented across `internal/crypto`, `internal/keystore`,
 | ECDSA / secp256k1 transaction signatures | No signing path uses it; keystore explicitly rejects classical signature schemes. | `Not implemented / no code evidence` in node signing |
 | RSA signatures | No RSA key generation/signing/verification path in node code. | `Not implemented / no code evidence` |
 | Classical AES/KDF only | Symmetric AES is retained, but asymmetric signatures use ML-DSA-65 and note encryption uses ML-KEM-768. | Rejected by current code |
-| Hardware/KMS-held keys | `KMSSigner` is an interface wrapper used in tests; no production remote signer wiring exists. | `Test-only` boundary |
-| Audited ZK shielded verifier | Extension point and tests exist, but no production verifier is registered. | `Partial` / open gap |
+| Hardware/KMS-held keys | `OpenPersistentKMSSigner` + HTTP remote KMS client wired when `[kms] enabled = true` (`init_consensus.go:15-35`); requires operator KMS endpoint. | `Implemented (Optional Activation)` |
+| ZK shielded verifier | `internal/zk` BN254 Groth16 circuits (`ShieldCircuit`, `UnshieldCircuit`, `ShieldedTransferCircuit`), `mpcsetup` (`zk audit`, `zk mpc`), and ML-DSA-65 `ceremony_manifest.json` gate (`init_zk.go`); defaults remain `[zk] enabled = false` until external circuit audit & public MPC ceremony complete. | `Implemented (Fail-Closed Default)` |
 
 ## Consequences
 
@@ -74,8 +74,7 @@ Negative / accepted constraints:
   affecting transaction sizes, block payloads, and storage.
 - Key custody remains host/password dependent; there is no production HSM or
   secret-manager integration.
-- Shielded value movement is disabled in production because no audited proof
-  verifier is wired; shielded operations fail closed.
+- Shielded value movement defaults to disabled (`[zk] enabled = false`) until an independent third-party circuit audit and verifiable public MPC ceremony produce a signed `ceremony_manifest.json`; without valid `[zk]` verification keys, shielded transactions fail closed (`ErrShieldedPoolDisabled`).
 - Code references FIPS numbers in CLI/help text; this appendix does not claim a
   formal certification process.
 
@@ -101,7 +100,7 @@ Negative / accepted constraints:
 - Use strong, unique passwords; prefer `ONXC_PASSWORD` over `--password`.
 - Back up keystore/recovery phrase separately from LevelDB backups.
 - Verify `oenexa-node wallet show` after restoring a keystore.
-- Treat `KMSSigner` as an extension point, not a deployed custody control.
+- Configure `[kms] enabled = true` with TLS-authenticated KMS endpoints where hardware/remote signing is required, or keep local `keystore.json` protected by `0o600` permissions and `ONXC_PASSWORD`.
 - Do not enable shielded operations until an audited verifier is explicitly
   wired and reviewed.
 - Monitor release signature verification if `trusted_release_pubkeys` is
@@ -140,7 +139,7 @@ security scanners.
 - Supersedes: none.
 - Related: [ADR-003](./ADR-003-bft-pos-quorum.md) for consensus signatures;
   [ADR-007](./ADR-007-upgrade-timelock-and-checksum.md) for release signatures;
-  [`THREAT_MODEL.md` §4.6](../THREAT_MODEL.md#46-shielded-verifier-absence) for
+  [`THREAT_MODEL.md` §4.6](../THREAT_MODEL.md#46-shielded-verifier-and-snark-circuit-risks) for
   the shielded verifier attack tree.
 
 ## Coverage checklist

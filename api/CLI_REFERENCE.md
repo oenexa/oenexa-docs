@@ -233,3 +233,12 @@ loadtest -rpc http://127.0.0.1:8545 \
 
 `ONXC_PASSWORD` is required. The tool reports sent/failed transactions and
 average latency.
+
+> **Key Takeaways**
+> - Always pass keystore passphrases via `ONXC_PASSWORD` rather than `--password`, and pass RPC tokens via `ONXC_RPC_TOKEN` rather than `--rpc-token`.
+> - Use `oenexa-node zk audit|mpc` to validate R1CS constraints and ceremony transcripts, `oenexa-node release sign|verify` to authenticate binaries, and `db prune` / `db backup` during offline storage maintenance.
+
+## Next Steps
+
+- **JSON-RPC & Streaming Endpoints:** [`JSON_RPC_REFERENCE.md`](./JSON_RPC_REFERENCE.md)
+- **Production Operations & Backups:** [`../operations/NODE_OPERATIONS_GUIDE.md`](../operations/NODE_OPERATIONS_GUIDE.md)

@@ -93,3 +93,12 @@ Beyond note commitments and `NullifierSet` tracking, `oenexa-node` implements an
 * **Canonical Field & Domain Safety (`internal/zk/codec.go`)**: All field inputs are strictly bounded below BN254 scalar modulus `Fr.Modulus()` (`Bytes32ToCanonicalFr`) so an attacker can never submit modular aliases (`nf + r`) to double-spend a note.
 * **Verifiable Multi-Party Trusted Setup (`oenexa-node zk mpc`)**: Ships streaming Phase 1 (`Powers of Tau` `InitPhase1` $\to$ `ContributePhase1` $\to$ `FinalizePhase1`) and circuit-specific Phase 2 (`InitPhase2` $\to$ `ContributePhase2` $\to$ `FinalizePhase2`) pipelines plus `oenexa-node zk audit` R1CS soundness verification.
 * **Fail-Closed External Gate (`[zk].enabled = false` default)**: Production validators keep the shielded pool disabled until independent human third-party cryptographers audit all circuits, a public multi-party setup ceremony completes, and `node.initZK()` validates `ceremony_manifest.json` (`ONX-ZK-CEREMONY-V1`, `require_audit_manifest = true`) plus `ML-DSA-65` auditor signatures against `trusted_audit_pubkeys`.
+
+> **Key Takeaways**
+> - ONX Chain pairs transparent accounts (`Sparse Merkle Trie`) with shielded commitments (`ML-KEM-768` + `NullifierSet`) bounded by the fail-closed Turnstile law ($\text{Transparent} + \text{Shielded} == \text{TotalSupply}$).
+> - Production shielded transitions remain safely fail-closed (`[zk] enabled = false`) until the independent external R1CS circuit audit and verifiable multi-party setup ceremony complete.
+
+## Next Steps
+
+- **Learn WebAssembly smart contracts:** Continue to [**Chapter 11: Smart Contracts & `OenexaVM`**](./02_smart_contracts_wasm_vm.md).
+- **Try shielding & nullifier checks visually:** Open [**Visual Lab Tab 6 — Privacy Turnstile Lab**](../visual-lab/index.html#privacy).

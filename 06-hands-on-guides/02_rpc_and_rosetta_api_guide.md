@@ -129,3 +129,12 @@ When integrating a custom backend without Rosetta, always execute these 4 ordere
 2. **Sign Locally (`SigningPayload`):** Sign the canonical serialized payload with your `ML-DSA-65` private key (`3,309`-byte signature); never send private keys over RPC.
 3. **Broadcast (`onxc_sendRawTransaction`):** Submit `gob`-encoded signed transaction hex; receiving `tx_hash` confirms Mempool admission only.
 4. **Confirm Finality (`onxc_getTransactionReceipt`):** Query receipt after ~`2` seconds to confirm `blockNumber`, `gasUsed`, and `status == 1`.
+
+> **Key Takeaways**
+> - Use `POST /` for JSON-RPC 2.0 (`39` method names / `26` handlers), `GET /ws` or `GET /api/events` for live block heads, and the `16` Rosetta endpoints for air-gapped exchange custody.
+> - Keep offline signing strictly inside your wallet/vault (`SigningPayload` / `/construction/payloads`); never transmit private keys over JSON-RPC or Rosetta.
+
+## Next Steps
+
+- **Full API specifications:** Explore [`../api/JSON_RPC_REFERENCE.md`](../api/JSON_RPC_REFERENCE.md), [`../api/ROSETTA_REFERENCE.md`](../api/ROSETTA_REFERENCE.md), and [`../api/v1/openapi.json`](../api/v1/openapi.json).
+- **Continue the 11-stage Developer Mastery track:** Read [**Stage 3: Bitcoin Basics & UTXO vs. Accounts**](../07-developer-mastery/01_bitcoin_basics_and_utxo_vs_accounts.md).

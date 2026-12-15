@@ -21,26 +21,21 @@ Think of a transaction as a **tamper-proof signed bank check with a numbered ser
 
 ### Anatomy of a `Transaction` (`internal/core/transaction.go`)
 
-```text
-+-------------------------------------------------------------------+
-| SIGNED DATA FIELDS (Fed into SigningPayload() before signing!)    |
-|  - Version   : uint8   -> Protocol version (1)                    |
-|  - Type      : uint8   -> Operation code (0x01 to 0x08)           |
-|  - Nonce     : uint64  -> Sequential sender counter (0, 1, 2...)  |
-|  - From      : [32]B   -> Sender address = SHA-3-256(PublicKey)   |
-|  - To        : [32]B   -> Recipient or contract address           |
-|  - Amount    : uint64  -> Value in nano-ONXC (1 ONXC = 10^9)      |
-|  - GasLimit  : uint64  -> Max compute gas sender agrees to pay    |
-|  - GasPrice  : uint64  -> Nano-ONXC offered per unit of gas       |
-|  - Timestamp : int64   -> Unix nanoseconds when created           |
-|  - Data      : []byte  -> Extra payload (max 1 MiB = 1,048,576 B) |
-+-------------------------------------------------------------------+
-| AUTHORIZATION & RECEIPT FIELDS                                    |
-|  - PublicKey : [1952]B -> Sender's ML-DSA-65 public key           |
-|  - Signature : [3309]B -> Signature over SigningPayload()         |
-|  - Hash      : [32]B   -> Unique SHA-3-256 transaction ID         |
-+-------------------------------------------------------------------+
-```
+| Field Group | Field | Type / Size | Role in `SigningPayload()` & Verification |
+| :--- | :--- | :--- | :--- |
+| **Signed Payload** | `Version` | `uint8` (`1`) | Protocol version identifier |
+| **Signed Payload** | `Type` | `uint8` (`0x01–0x08`) | Native operation code (`TxTransfer`, `TxCall`, `TxStake`, ...) |
+| **Signed Payload** | `Nonce` | `uint64` (`0, 1, 2...`) | Per-sender monotonic counter preventing duplicate replay |
+| **Signed Payload** | `From` | `[32]byte` | Sender address (`SHA-3-256(PublicKey)`) |
+| **Signed Payload** | `To` | `[32]byte` | Recipient account or contract address |
+| **Signed Payload** | `Amount` | `uint64` | Value transferred in `nano-ONXC` ($1\text{ ONXC} = 10^9$) |
+| **Signed Payload** | `GasLimit` | `uint64` | Maximum compute gas sender authorizes |
+| **Signed Payload** | `GasPrice` | `uint64` | Offered `nano-ONXC` per unit of gas (`BaseFee + PriorityTip`) |
+| **Signed Payload** | `Timestamp` | `int64` | Unix nanoseconds creation timestamp |
+| **Signed Payload** | `Data` | `[]byte` (`<= 1 MiB`) | Optional WASM bytecode, contract arguments, or shielded proofs |
+| **Auth & Receipt** | `PublicKey` | `[1952]byte` | Sender's `ML-DSA-65` public key |
+| **Auth & Receipt** | `Signature` | `[3309]byte` | `ML-DSA-65` signature covering `SigningPayload()` (`ChainID` bound) |
+| **Auth & Receipt** | `Hash` | `[32]byte` | Canonical `SHA-3-256` transaction ID |
 
 ---
 
@@ -124,3 +119,12 @@ Suppose a hacker intercepts Alice's network packet and tries changing just **`To
 1. Receiving node recomputes `SigningPayload()` with the hacker's **`To`**.
 2. Even though every other field is identical, the payload bytes differ!
 3. `crypto.Verify(tx.PublicKey, payload, tx.Signature)` returns **`false`**, so the tampered transaction is dropped immediately.
+
+> **Key Takeaways**
+> - **ONX Chain** supports 8 native transaction types (`0x01`–`0x08`) covering transfers, WASM contracts, staking/unstaking, and shielded pool operations.
+> - Sequential `Nonce` counters and Big-Endian `SigningPayload()` serialization guarantee single-execution ordering and detect any single-byte tampering.
+
+## Next Steps
+
+- **Understand mempool prioritization & EIP-1559 fee burning:** Continue to [**Chapter 6: Mempool & Dynamic Fees**](./02_mempool_and_dynamic_fees.md).
+- **Test fee calculation visually:** Open [**Visual Lab Tab 3 — Mempool & Gas Lab**](../visual-lab/index.html#fees).

@@ -51,7 +51,7 @@ No dated future releases are asserted in this volume. Dates that appear are hist
 
 ---
 
-# Part 17 — Governance
+## Part 17 — Governance
 
 ## 17.1 Executive verdict
 
@@ -280,7 +280,7 @@ The scheduler is a well-structured **governance kernel** but not a complete gove
 
 ---
 
-# Part 18 — Future Roadmap
+## Part 18 — Future Roadmap
 
 ## 18.1 Evidence policy
 
@@ -381,7 +381,7 @@ These are the gaps that must not be omitted from handoff:
 
 ---
 
-# Part 19 — Knowledge Transfer
+## Part 19 — Knowledge Transfer
 
 ## 19.1 Who reads what first
 
@@ -621,7 +621,7 @@ Maintenance rule from `node/README.md:93-97`: update the owning volume, its sour
 
 ---
 
-# Source-anchor table
+## Source-anchor table
 
 | Area | Anchor | What it proves |
 |:--|:--|:--|

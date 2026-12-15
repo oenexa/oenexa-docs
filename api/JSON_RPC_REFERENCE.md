@@ -1,12 +1,7 @@
 # JSON-RPC 2.0 Reference
 
-`oenexa-node` exposes a JSON-RPC 2.0 endpoint at `POST /` on the main RPC
-server (default `127.0.0.1:8545`; shipped mainnet config binds `0.0.0.0:8545`).
-This reference describes the methods accepted by the current node implementation.
-
-For transport, auth, rate limits, CORS, probes, and error codes, see
-[`README.md`](./README.md). For Rosetta, see
-[`ROSETTA_REFERENCE.md`](./ROSETTA_REFERENCE.md).
+> [!NOTE]
+> **Audience & Service Endpoint:** Wallet, explorer, dApp, and exchange engineers connecting to `POST /` on the main RPC server (default `127.0.0.1:8545`; shipped mainnet config binds `0.0.0.0:8545`). Auth uses an optional static Bearer token (`[rpc] auth_token`); batch calls allow up to `100` requests (`4 MiB` max body). See [`README.md`](./README.md) for HTTP security headers and [`ROSETTA_REFERENCE.md`](./ROSETTA_REFERENCE.md) for exchange custody endpoints.
 
 ## Request and response envelope
 
@@ -355,13 +350,13 @@ Returns `height`, `target_bonded_ratio` (`0.67`), `estimated_apy_at_50pct`,
 `estimated_apy_at_67pct`, `estimated_apy_at_80pct`, `active_validators`, and
 `unbonding_period_blocks` (`43200`).
 
-## Delegation compatibility methods
+## Delegation endpoints (`DelegationManager`)
 
-> **Important:** the current node wiring does not attach a `DelegationManager`.
-> In a normal deployment these methods are compatibility stubs.
+> [!NOTE]
+> `internal/node/init_consensus.go` constructs `consensus.NewDelegationManager(vs, 0)` and restores persisted consensus snapshots on startup, and `internal/node/init_network.go` wires `api.SetDelegationManager(n.delegationMgr)` into RPC dispatch. If a test harness constructs an isolated `rpc.API` without a `DelegationManager`, these methods gracefully return empty/zero values.
 
-- `onxc_getDelegations` returns `[]` for any address.
-- `onxc_getTotalDelegated` returns `{"total_delegated":0,"total_delegated_onxc":0}`.
+- `onxc_getDelegations` (`params: [address]`) returns active delegation entries for `address`.
+- `onxc_getTotalDelegated` returns `{"total_delegated":<nano>,"total_delegated_onxc":<onxc>}`.
 
 ## Examples
 
@@ -381,3 +376,8 @@ $body = '{"jsonrpc":"2.0","id":1,"method":"onxc_getBalance","params":["0x...addr
 Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8545/" -ContentType "application/json" `
   -Headers @{ Authorization = "Bearer <token-if-auth-enabled>" } -Body $body | ConvertTo-Json -Depth 6
 ```
+
+## Next Steps
+
+- **Exchange Custody API (16 endpoints):** [`ROSETTA_REFERENCE.md`](./ROSETTA_REFERENCE.md)
+- **HTTP Transport, Auth & Error Codes:** [`README.md`](./README.md) · [`v1/openapi.json`](./v1/openapi.json)

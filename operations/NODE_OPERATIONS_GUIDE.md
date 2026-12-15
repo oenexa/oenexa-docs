@@ -211,6 +211,10 @@ height checks.
 7. Confirm RPC with `onxc_blockHeight` and `/api/status` with `online:true`.
 8. Check `onxc_*` metrics if metrics are enabled.
 
-> `/api/status` reports `online:true` whenever the endpoint responds; it does
-> not prove the node is synced. Use `/readyz`, chain height progression, and
-> peer count for readiness.
+> [!NOTE]
+> `/api/status` reports `online:true` whenever the endpoint responds; it does **not** prove the node is synced. Always combine `/readyz`, `chain_height` progression, and `peer_count` for readiness.
+
+## Next Steps
+
+- **Prometheus metrics & alerts:** [`OBSERVABILITY.md`](./OBSERVABILITY.md)
+- **Upgrade verification & rollback:** [`UPGRADES.md`](./UPGRADES.md) · [`../runbooks/RB-001-service-degradation.md`](../runbooks/RB-001-service-degradation.md)

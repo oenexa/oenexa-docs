@@ -1,9 +1,6 @@
-# oenexa-node Operations Documentation
+# OENEXA Node Operations Documentation
 
-This directory is the authoritative operator reference for
-[`oenexa-node`](https://github.com/oenexa/oenexa-node). It documents the
-binaries, configuration, health probes, keystore handling, backups, graceful
-shutdown, deployments, and upgrades that actually exist in the node repository.
+> **Audience & Scope:** Node operators, validator operators, and SREs running [`oenexa-node`](https://github.com/oenexa/oenexa-node) on **ONX Network**. This directory documents the exact binaries, TOML configuration, health probes, keystore handling, DB backups, pruning, graceful shutdown, deployments, and signed upgrades in production.
 
 | Document | Contents |
 |:--|:--|
@@ -12,14 +9,10 @@ shutdown, deployments, and upgrades that actually exist in the node repository.
 | [`OBSERVABILITY.md`](./OBSERVABILITY.md) | Health/readiness probes, `/api/status`, Prometheus metrics, logging, and alert guidance |
 | [`../runbooks/RB-001-service-degradation.md`](../runbooks/RB-001-service-degradation.md) | Incident triage for degraded or stalled node service |
 
-## Scope and authority
+## Probes & Operational Defaults
 
-The node repository's short root `OPERATIONS.md`, `DEPLOYMENT.md`, and
-`RUNBOOK.md` are legacy templates. Where they conflict with these documents,
-these documents follow the current code and deployment manifests.
-
-The older `/api/health/live` and `/api/health/ready` paths do **not** exist.
-Use:
+> [!NOTE]
+> Use `operations/` and `runbooks/` for current production workflows. Legacy `/api/health/live` and `/api/health/ready` paths do **not** exist in `oenexa-node`; use the built-in Kubernetes/HTTP probe routes below:
 
 - `GET /healthz` → plain text `ok`
 - `GET /livez` → plain text `alive`

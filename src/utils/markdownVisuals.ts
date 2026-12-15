@@ -73,6 +73,27 @@ const CALLOUT_PREFIXES: Array<{
   stripPrefix: boolean
 }> = [
   {
+    regex: /^<p>\s*(?:<strong>)?(?:Key Takeaways|Chapter Takeaways|Summary &amp; Takeaways):?(?:<\/strong>)?\s*(?:<br\s*\/?>)?/i,
+    kind: 'objectives',
+    icon: '✅',
+    label: 'Key Takeaways',
+    stripPrefix: true,
+  },
+  {
+    regex: /^<p>\s*(?:<strong>)?(?:Prerequisites?|Audience &amp; Scope|Before You Begin|Document Metadata):?(?:<\/strong>)?\s*(?:<br\s*\/?>)?/i,
+    kind: 'note',
+    icon: '🧭',
+    label: 'Orientation & Prerequisites',
+    stripPrefix: true,
+  },
+  {
+    regex: /^<p>\s*(?:<strong>)?(?:Core Names to Remember|Where You Are in the Blockchain Developer Path|Lab Goal):?(?:<\/strong>)?\s*(?:<br\s*\/?>)?/i,
+    kind: 'note',
+    icon: '🗺️',
+    label: 'Module Context',
+    stripPrefix: false,
+  },
+  {
     regex: /^<p>\s*(?:<strong>)?Learning Objectives:?<\/strong>?:?\s*(?:<br\s*\/?>)?/i,
     kind: 'objectives',
     icon: '🎯',

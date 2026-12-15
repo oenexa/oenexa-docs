@@ -155,6 +155,19 @@ Returns up to 1000 pending transaction identifiers. No pagination is provided.
 
 ## Construction API details
 
+```mermaid
+flowchart LR
+    Derive["1. /construction/derive<br/>(Offline: PubKey -> Addr)"] --> Prep["2. /construction/preprocess<br/>(Extract Sender + Options)"]
+    Prep --> Meta["3. /construction/metadata<br/>(Online: Nonce + BaseFee)"]
+    Meta --> Pay["4. /construction/payloads<br/>(Build SigningPayload)"]
+    Pay --> Parse1["5. /construction/parse<br/>(Offline Verify Unsigned)"]
+    Parse1 --> Sign["6. ML-DSA-65 Offline Sign<br/>(Air-Gapped Vault)"]
+    Sign --> Comb["7. /construction/combine<br/>(Assemble Gob SignedTx)"]
+    Comb --> Parse2["8. /construction/parse<br/>(Verify Signed Intent)"]
+    Parse2 --> Hash["9. /construction/hash<br/>(Log TxID Pre-Broadcast)"]
+    Hash --> Sub["10. /construction/submit<br/>(Online: Admit + Gossip)"]
+```
+
 The supported construction flow is:
 
 1. `/construction/derive`
@@ -250,5 +263,10 @@ curl -sS -X POST http://127.0.0.1:8545/network/options \
   -d '{}'
 ```
 
-When auth is enabled, add `Authorization: Bearer <token>` to every Rosetta
-call. Probes remain exempt.
+> [!TIP]
+> When `[rpc] auth_token` is enabled, include `Authorization: Bearer <token>` on all Rosetta requests. Probe routes (`/healthz`, `/livez`, `/readyz`) remain exempt.
+
+## Next Steps
+
+- **Full JSON-RPC & Streaming Reference:** [`JSON_RPC_REFERENCE.md`](./JSON_RPC_REFERENCE.md)
+- **Interactive Custody Walkthrough:** [`../06-hands-on-guides/02_rpc_and_rosetta_api_guide.md`](../06-hands-on-guides/02_rpc_and_rosetta_api_guide.md)
