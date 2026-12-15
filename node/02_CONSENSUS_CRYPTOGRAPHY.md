@@ -122,7 +122,7 @@ sequenceDiagram
     participant DB as LevelDB stores
     participant R as Remote validator engine
 
-    E->>E: 2s ticker; advance round after 4s timeout
+    E->>E: 2s ticker, advance round after 4s timeout
     E->>E: ProposerForRound(height, round)
     E->>S: Snapshot + deterministic transaction replay
     S-->>E: state root, gas, fees, results

@@ -291,7 +291,7 @@ flowchart TD
     G -->|yes| J[http.ServeMux route]
     J -->|"/"| K[JSON-RPC: CORS, method check, 4 MiB body, batch ≤100]
     K --> L[validate jsonrpc=2.0 → counters → API.Dispatch]
-    J -->|"Rosetta path"| M[readBody ≤4 MiB → handler + Error{code,message,retriable}]
+    J -->|"Rosetta path"| M["readBody ≤4 MiB → handler + Error{code,message,retriable}"]
     J -->|"/api/status"| N[GET/HEAD/OPTIONS only → status JSON]
     J -->|unmatched| O[404 via handleRPC catch-all]
     B -->|"metrics port"| P[metrics mux: /metrics, /healthz, /livez]

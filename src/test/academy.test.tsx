@@ -2,8 +2,11 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, waitFor, fireEvent, within } from '@testing-library/react'
 import fs from 'node:fs'
 import path from 'node:path'
+import { Marked } from 'marked'
+import mermaid from 'mermaid'
 import { collectDocsIndex } from '../../scripts/docsBuilder.mjs'
 import { resolveDocLink, slugifyHeading } from '../utils/docPaths'
+import { getMermaidConfig } from '../utils/markdownVisuals'
 import { App, parseInitialDocParam } from '../App'
 
 describe('OENEXA Academy Portal Suite', () => {
@@ -279,4 +282,41 @@ describe('OENEXA Academy Portal Suite', () => {
     fireEvent.click(screen.getByRole('button', { name: /Share/i }))
     expect(document.querySelector('.ac-tchart-donut')).not.toBeNull()
   })
+
+  it('validates every Mermaid diagram across all Academy docs with zero syntax errors', async () => {
+    expect(getMermaidConfig('dark').suppressErrorRendering).toBe(true)
+    expect(getMermaidConfig('light').suppressErrorRendering).toBe(true)
+
+    mermaid.initialize(getMermaidConfig('dark'))
+    const root = path.resolve(process.cwd())
+    const index = collectDocsIndex(root)
+    const lexerParser = new Marked()
+    let checked = 0
+
+    for (const doc of index.docs) {
+      const md = fs.readFileSync(path.join(root, doc.path), 'utf8')
+      const tokens = lexerParser.lexer(md)
+      const blocks: string[] = []
+      const collect = (toks: unknown[]) => {
+        for (const t of toks as Array<{ type?: string; lang?: string; text?: string; tokens?: unknown[]; items?: unknown[] }>) {
+          if (t.type === 'code' && (t.lang || '').trim().toLowerCase() === 'mermaid' && t.text) {
+            blocks.push(t.text)
+          }
+          if (t.tokens) collect(t.tokens)
+          if (t.items) collect(t.items)
+        }
+      }
+      collect(tokens)
+      for (let i = 0; i < blocks.length; i += 1) {
+        checked += 1
+        try {
+          await mermaid.parse(blocks[i])
+        } catch (err) {
+          throw new Error(`Mermaid parse failed in ${doc.path} (#${i + 1}): ${(err as Error).message}`)
+        }
+      }
+    }
+
+    expect(checked).toBe(index.totals.diagrams)
+  }, 20000)
 })

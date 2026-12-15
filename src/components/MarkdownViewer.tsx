@@ -146,6 +146,8 @@ function applyDiagramScale(card: HTMLElement, mode: 'fit' | 'zoom', zoomPct = 10
   }
 }
 
+let mermaidRenderSeq = 0
+
 export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
   doc,
   markdown,
@@ -348,9 +350,11 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
           const encoded = card.getAttribute('data-mermaid')
           const canvas = card.querySelector<HTMLElement>('[data-diagram-canvas="true"]')
           if (!encoded || !canvas) continue
+          mermaidRenderSeq += 1
+          const id = `ac-mmd-${mermaidRenderSeq}-${i}`
           try {
             const source = decodeBase64Utf8(encoded)
-            const id = `ac-mmd-${Date.now()}-${i}`
+            await mermaid.parse(source)
             const { svg } = await mermaid.render(id, source)
             if (!cancelled) {
               canvas.innerHTML = svg
@@ -359,6 +363,8 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
               applyDiagramScale(card, mode, currentZoom)
             }
           } catch {
+            document.getElementById(`d${id}`)?.remove()
+            document.getElementById(id)?.remove()
             // Keep preformatted Mermaid source fallback cleanly on syntax edge cases
           }
         }

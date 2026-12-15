@@ -244,6 +244,7 @@ export function getMermaidConfig(theme: 'dark' | 'light') {
   const isDark = theme === 'dark'
   return {
     startOnLoad: false,
+    suppressErrorRendering: true,
     securityLevel: 'strict' as const,
     theme: 'base' as const,
     fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif",

@@ -561,13 +561,13 @@ flowchart LR
       PEX[PEX stream loop] --> HOST
     end
 
-    PS --> T[/oenexa/tx/1.0.0]
-    PS --> B[/oenexa/block/1.0.0]
-    PS --> V[/oenexa/vote/1.0.0]
-    PS --> SR[/oenexa/syncreq/1.0.0]
-    PS --> SRS[/oenexa/syncres/1.0.0]
-    SS --> SYNCSTR[/oenexa/sync/1.0.0 direct stream]
-    SS --> PEXSTR[/oenexa/pex/1.0.0 direct stream]
+    PS --> T["/oenexa/tx/1.0.0"]
+    PS --> B["/oenexa/block/1.0.0"]
+    PS --> V["/oenexa/vote/1.0.0"]
+    PS --> SR["/oenexa/syncreq/1.0.0"]
+    PS --> SRS["/oenexa/syncres/1.0.0"]
+    SS --> SYNCSTR["/oenexa/sync/1.0.0 direct stream"]
+    SS --> PEXSTR["/oenexa/pex/1.0.0 direct stream"]
 
     T --> PeerA[Peer]
     B --> PeerA
