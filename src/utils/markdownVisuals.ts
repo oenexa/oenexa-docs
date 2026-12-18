@@ -1,5 +1,6 @@
 import katex from 'katex'
 import type { TokenizerAndRendererExtension } from 'marked'
+import { SVG_ICON_HTML } from './iconHtml'
 
 export interface DiagramClassification {
   kindLabel: string
@@ -59,7 +60,7 @@ export function decodeBase64Utf8(b64: string): string {
 }
 
 export interface CalloutSpec {
-  kind: 'objectives' | 'visual' | 'proof' | 'tip' | 'warn' | 'important' | 'note'
+  kind: 'objectives' | 'visual' | 'proof' | 'tip' | 'warn' | 'important' | 'note' | 'keyidea'
   icon: string
   label: string
   bodyHtml: string
@@ -73,100 +74,107 @@ const CALLOUT_PREFIXES: Array<{
   stripPrefix: boolean
 }> = [
   {
+    regex: /^<p>\s*(?:<strong>)?(?:Key Idea|Why This Matters):?(?:<\/strong>)?\s*(?:<br\s*\/?>)?/i,
+    kind: 'keyidea',
+    icon: SVG_ICON_HTML.bulb,
+    label: 'Key Idea',
+    stripPrefix: true,
+  },
+  {
     regex: /^<p>\s*(?:<strong>)?(?:Key Takeaways|Chapter Takeaways|Summary &amp; Takeaways):?(?:<\/strong>)?\s*(?:<br\s*\/?>)?/i,
-    kind: 'objectives',
-    icon: '✅',
+    kind: 'keyidea',
+    icon: SVG_ICON_HTML.bulb,
     label: 'Key Takeaways',
     stripPrefix: true,
   },
   {
     regex: /^<p>\s*(?:<strong>)?(?:Prerequisites?|Audience &amp; Scope|Before You Begin|Document Metadata):?(?:<\/strong>)?\s*(?:<br\s*\/?>)?/i,
     kind: 'note',
-    icon: '🧭',
+    icon: SVG_ICON_HTML.compass,
     label: 'Orientation & Prerequisites',
     stripPrefix: true,
   },
   {
     regex: /^<p>\s*(?:<strong>)?(?:Core Names to Remember|Where You Are in the Blockchain Developer Path|Lab Goal):?(?:<\/strong>)?\s*(?:<br\s*\/?>)?/i,
     kind: 'note',
-    icon: '🗺️',
+    icon: SVG_ICON_HTML.layers,
     label: 'Module Context',
     stripPrefix: false,
   },
   {
     regex: /^<p>\s*(?:<strong>)?Learning Objectives:?<\/strong>?:?\s*(?:<br\s*\/?>)?/i,
     kind: 'objectives',
-    icon: '🎯',
+    icon: SVG_ICON_HTML.check,
     label: 'Learning Objectives',
     stripPrefix: true,
   },
   {
     regex: /^<p>\s*<strong>Try It Visually:?<\/strong>:?\s*/i,
     kind: 'visual',
-    icon: '🧪',
+    icon: SVG_ICON_HTML.lab,
     label: 'Interactive Lab',
     stripPrefix: true,
   },
   {
     regex: /^<p>\s*(?:<strong>)?(?:Mathematical Meaning(?: Explained Step by Step)?|Mathematical Proof|Proof|Theorem|Algebraic Identity|Why This Works):?(?:<\/strong>)?\s*(?:<br\s*\/?>)?/i,
     kind: 'proof',
-    icon: '∑',
+    icon: SVG_ICON_HTML.sigma,
     label: 'Mathematical Proof & Intuition',
     stripPrefix: true,
   },
   {
     regex: /^<p>\s*(?:<strong>)?(?:Beginner Rule|Key Rule|Important):?(?:<\/strong>)?\s*(?:<br\s*\/?>)?/i,
     kind: 'important',
-    icon: '⚡',
+    icon: SVG_ICON_HTML.bolt,
     label: 'Key Protocol Rule',
     stripPrefix: false,
   },
   {
     regex: /^<p>\s*\[!(IMPORTANT)\]\s*(?:<br\s*\/?>)?/i,
     kind: 'important',
-    icon: '⚡',
+    icon: SVG_ICON_HTML.bolt,
     label: 'Important',
     stripPrefix: true,
   },
   {
     regex: /^<p>\s*\[!(TIP)\]\s*(?:<br\s*\/?>)?/i,
     kind: 'tip',
-    icon: '💡',
+    icon: SVG_ICON_HTML.bulb,
     label: 'Engineering Tip',
     stripPrefix: true,
   },
   {
     regex: /^<p>\s*<strong>(?:Pro )?Tip:?<\/strong>:?\s*/i,
     kind: 'tip',
-    icon: '💡',
+    icon: SVG_ICON_HTML.bulb,
     label: 'Engineering Tip',
     stripPrefix: true,
   },
   {
     regex: /^<p>\s*\[!(WARNING|CAUTION)\]\s*(?:<br\s*\/?>)?/i,
     kind: 'warn',
-    icon: '⚠️',
+    icon: SVG_ICON_HTML.warn,
     label: 'Security & Pitfall Alert',
     stripPrefix: true,
   },
   {
     regex: /^<p>\s*<strong>(?:Warning|Caution|Pitfall):?<\/strong>:?\s*/i,
     kind: 'warn',
-    icon: '⚠️',
+    icon: SVG_ICON_HTML.warn,
     label: 'Warning',
     stripPrefix: true,
   },
   {
     regex: /^<p>\s*\[!(NOTE)\]\s*(?:<br\s*\/?>)?/i,
     kind: 'note',
-    icon: '📘',
+    icon: SVG_ICON_HTML.book,
     label: 'Note',
     stripPrefix: true,
   },
   {
     regex: /^<p>\s*<strong>Note:?<\/strong>:?\s*/i,
     kind: 'note',
-    icon: '📘',
+    icon: SVG_ICON_HTML.book,
     label: 'Note',
     stripPrefix: true,
   },
@@ -268,7 +276,7 @@ export function getMermaidConfig(theme: 'dark' | 'light') {
     suppressErrorRendering: true,
     securityLevel: 'strict' as const,
     theme: 'base' as const,
-    fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif",
+    fontFamily: "'Inter', system-ui, sans-serif",
     flowchart: {
       useMaxWidth: true,
       curve: 'basis' as const,
@@ -292,60 +300,60 @@ export function getMermaidConfig(theme: 'dark' | 'light') {
     themeVariables: isDark
       ? {
           darkMode: true,
-          background: '#081020',
-          primaryColor: '#0f1f3d',
-          primaryBorderColor: '#38bdf8',
-          primaryTextColor: '#f1f5f9',
-          secondaryColor: '#172554',
-          secondaryBorderColor: '#818cf8',
-          secondaryTextColor: '#e2e8f0',
-          tertiaryColor: '#132a2e',
-          tertiaryBorderColor: '#10b981',
-          tertiaryTextColor: '#ecfdf5',
-          lineColor: '#38bdf8',
-          textColor: '#e2e8f0',
-          edgeLabelBackground: '#0b1529',
-          clusterBkg: '#0b1528',
-          clusterBorder: '#1e3a5f',
-          noteBkgColor: '#172554',
-          noteBorderColor: '#818cf8',
-          noteTextColor: '#f1f5f9',
-          actorBkg: '#0f1f3d',
-          actorBorder: '#38bdf8',
-          actorTextColor: '#f8fafc',
-          signalColor: '#93c5fd',
-          signalTextColor: '#f8fafc',
-          labelBoxBkgColor: '#0f1f3d',
-          labelBoxBorderColor: '#38bdf8',
+          background: '#07080D',
+          primaryColor: '#0E111B',
+          primaryBorderColor: '#14F195',
+          primaryTextColor: '#F2F5FB',
+          secondaryColor: '#141927',
+          secondaryBorderColor: '#2A3250',
+          secondaryTextColor: '#F2F5FB',
+          tertiaryColor: '#0E111B',
+          tertiaryBorderColor: '#9945FF',
+          tertiaryTextColor: '#F2F5FB',
+          lineColor: '#14F195',
+          textColor: '#F2F5FB',
+          edgeLabelBackground: '#0E111B',
+          clusterBkg: '#0A0C13',
+          clusterBorder: '#1B2133',
+          noteBkgColor: '#141927',
+          noteBorderColor: '#9945FF',
+          noteTextColor: '#F2F5FB',
+          actorBkg: '#0E111B',
+          actorBorder: '#14F195',
+          actorTextColor: '#F2F5FB',
+          signalColor: '#A3ADC2',
+          signalTextColor: '#F2F5FB',
+          labelBoxBkgColor: '#0E111B',
+          labelBoxBorderColor: '#14F195',
           fontSize: '13px',
         }
       : {
           darkMode: false,
-          background: '#f8fbff',
-          primaryColor: '#e0f2fe',
-          primaryBorderColor: '#0284c7',
-          primaryTextColor: '#0f172a',
-          secondaryColor: '#eef2ff',
-          secondaryBorderColor: '#4f46e5',
-          secondaryTextColor: '#1e1b4b',
-          tertiaryColor: '#ecfdf5',
-          tertiaryBorderColor: '#059669',
-          tertiaryTextColor: '#064e3b',
-          lineColor: '#0284c7',
-          textColor: '#0f172a',
-          edgeLabelBackground: '#ffffff',
-          clusterBkg: '#f1f5f9',
-          clusterBorder: '#cbd5e1',
-          noteBkgColor: '#fef3c7',
-          noteBorderColor: '#d97706',
-          noteTextColor: '#78350f',
-          actorBkg: '#e0f2fe',
-          actorBorder: '#0284c7',
-          actorTextColor: '#0f172a',
-          signalColor: '#0369a1',
-          signalTextColor: '#0f172a',
-          labelBoxBkgColor: '#ffffff',
-          labelBoxBorderColor: '#0284c7',
+          background: '#F8FAFD',
+          primaryColor: '#FFFFFF',
+          primaryBorderColor: '#047857',
+          primaryTextColor: '#0B1120',
+          secondaryColor: '#EEF2F7',
+          secondaryBorderColor: '#64748B',
+          secondaryTextColor: '#0B1120',
+          tertiaryColor: '#FFFFFF',
+          tertiaryBorderColor: '#7C3AED',
+          tertiaryTextColor: '#0B1120',
+          lineColor: '#047857',
+          textColor: '#0B1120',
+          edgeLabelBackground: '#FFFFFF',
+          clusterBkg: '#F1F5F9',
+          clusterBorder: '#CBD5E1',
+          noteBkgColor: '#EEF2F7',
+          noteBorderColor: '#64748B',
+          noteTextColor: '#0B1120',
+          actorBkg: '#FFFFFF',
+          actorBorder: '#047857',
+          actorTextColor: '#0B1120',
+          signalColor: '#1E293B',
+          signalTextColor: '#0B1120',
+          labelBoxBkgColor: '#FFFFFF',
+          labelBoxBorderColor: '#047857',
           fontSize: '13px',
         },
   }
@@ -507,7 +515,7 @@ export function applyNumericCellBars(table: HTMLTableElement): void {
   }
 }
 
-const CHART_PALETTE = ['#38bdf8', '#818cf8', '#10b981', '#f59e0b', '#ec4899', '#a78bfa', '#06b6d4']
+const CHART_PALETTE = ['#14F195', '#A3ADC2', '#6EE7B7', '#CBD5E1', '#C4B5FD', '#475569', '#059669']
 
 /** Render an interactive bar chart or proportional donut breakdown for a quantitative table. */
 export function buildTableChartPanelHtml(
@@ -547,8 +555,8 @@ export function buildTableChartPanelHtml(
 
   const modeTabs =
     `<div class="ac-chart-modes">` +
-    `<button type="button" class="ac-tool-btn ${mode === 'bar' ? 'active' : ''}" data-chart-col="${activeCol.colIdx}" data-chart-mode="bar">📊 Bar</button>` +
-    `<button type="button" class="ac-tool-btn ${mode === 'donut' ? 'active' : ''}" data-chart-col="${activeCol.colIdx}" data-chart-mode="donut">🍩 Share</button>` +
+    `<button type="button" class="ac-tool-btn ${mode === 'bar' ? 'active' : ''}" data-chart-col="${activeCol.colIdx}" data-chart-mode="bar">${SVG_ICON_HTML.chart}<span>Bar</span></button>` +
+    `<button type="button" class="ac-tool-btn ${mode === 'donut' ? 'active' : ''}" data-chart-col="${activeCol.colIdx}" data-chart-mode="donut">${SVG_ICON_HTML.donut}<span>Share</span></button>` +
     `</div>`
 
   const kpiStrip =

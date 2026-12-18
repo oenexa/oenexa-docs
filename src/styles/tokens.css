@@ -1,0 +1,183 @@
+@import "tailwindcss";
+
+:root,
+html[data-theme="dark"] {
+  --bg-canvas: #07080d;
+  --bg-header: rgba(10, 12, 19, 0.92);
+  --bg-header-solid: #0a0c13;
+  --bg-surface: #0e111b;
+  --bg-elevated: #141927;
+  --bg-hover: #181f30;
+  --bg-code: #0a0c13;
+  --bg-diagram: #090c14;
+
+  --border-subtle: #1b2133;
+  --border-input: #2a3250;
+  --border-strong: #364166;
+
+  --text-primary: #f2f5fb;
+  --text-body: #dce2ee;
+  --text-secondary: #a3adc2;
+  --text-muted: #8b96b0;
+
+  --accent: #14f195;
+  --accent-soft: rgba(20, 241, 149, 0.12);
+  --accent-border: rgba(20, 241, 149, 0.38);
+  --on-accent: #07080d;
+
+  /* Violet is reserved strictly for the logo gradient and Key Idea callouts */
+  --accent-violet: #9945ff;
+  --accent-violet-text: #c4b5fd;
+  --accent-violet-soft: rgba(153, 69, 255, 0.12);
+  --accent-violet-border: rgba(153, 69, 255, 0.42);
+
+  --status-ok: #14f195;
+  --status-ok-bg: rgba(20, 241, 149, 0.12);
+  --status-warn: #fbbf24;
+  --status-warn-bg: rgba(251, 191, 36, 0.12);
+  --status-bad: #f87171;
+  --status-bad-bg: rgba(248, 113, 113, 0.12);
+
+  --inline-code-bg: #141927;
+  --inline-code-fg: #14f195;
+  --inline-code-border: #2a3250;
+
+  --table-head-bg: #121726;
+  --table-row-alt: rgba(255, 255, 255, 0.02);
+
+  --focus-ring: #14f195;
+  --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.45);
+
+  --font-display: 'Space Grotesk', system-ui, sans-serif;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --radius-card: 16px;
+  --radius-sm: 14px;
+  --radius-control: 10px;
+  --tap-min: 44px;
+  --measure: 65ch;
+}
+
+html[data-theme="light"] {
+  --bg-canvas: #f6f8fc;
+  --bg-header: rgba(255, 255, 255, 0.94);
+  --bg-header-solid: #ffffff;
+  --bg-surface: #ffffff;
+  --bg-elevated: #eef2f7;
+  --bg-hover: #e5ecf4;
+  --bg-code: #0a0c13;
+  --bg-diagram: #f8fafd;
+
+  --border-subtle: #cbd5e1;
+  --border-input: #64748b;
+  --border-strong: #94a3b8;
+
+  --text-primary: #0b1120;
+  --text-body: #1e293b;
+  --text-secondary: #475569;
+  --text-muted: #475569;
+
+  --accent: #047857;
+  --accent-soft: rgba(4, 120, 87, 0.1);
+  --accent-border: rgba(4, 120, 87, 0.36);
+  --on-accent: #ffffff;
+
+  --accent-violet: #7c3aed;
+  --accent-violet-text: #5b21b6;
+  --accent-violet-soft: rgba(124, 58, 237, 0.08);
+  --accent-violet-border: rgba(124, 58, 237, 0.35);
+
+  --status-ok: #047857;
+  --status-ok-bg: rgba(4, 120, 87, 0.1);
+  --status-warn: #92400e;
+  --status-warn-bg: rgba(180, 83, 9, 0.12);
+  --status-bad: #b91c1c;
+  --status-bad-bg: rgba(185, 28, 28, 0.1);
+
+  --inline-code-bg: #eef2f7;
+  --inline-code-fg: #047857;
+  --inline-code-border: #cbd5e1;
+
+  --table-head-bg: #eef2f7;
+  --table-row-alt: #f8fafc;
+
+  --focus-ring: #047857;
+  --shadow-card: 0 8px 24px rgba(15, 23, 42, 0.07);
+}
+
+html[data-scale="sm"] {
+  --reader-font-size: 15px;
+}
+
+html,
+html[data-scale="md"] {
+  --reader-font-size: 16.5px;
+}
+
+html[data-scale="lg"] {
+  --reader-font-size: 18px;
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+
+  a:hover {
+    text-decoration: underline;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+.ac-skip-link {
+  position: absolute;
+  left: 0.75rem;
+  top: -100px;
+  z-index: 200;
+  background: var(--accent);
+  color: var(--on-accent);
+  padding: 0.65rem 1rem;
+  border-radius: var(--radius-control);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.ac-skip-link:focus {
+  top: 0.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
