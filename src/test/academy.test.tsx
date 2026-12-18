@@ -2,16 +2,29 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, waitFor, fireEvent, within } from '@testing-library/react'
 import fs from 'node:fs'
 import path from 'node:path'
+import crypto from 'node:crypto'
 import { Marked } from 'marked'
 import mermaid from 'mermaid'
 import { collectDocsIndex } from '../../scripts/docsBuilder.mjs'
 import { resolveDocLink, slugifyHeading } from '../utils/docPaths'
 import { getMermaidConfig } from '../utils/markdownVisuals'
+import { sha3_256Hex } from '../utils/cryptoSha3'
+import {
+  docPathToRoute,
+  getRouteMeta,
+  parseRoute,
+  resolveLegacyRedirect,
+} from '../utils/routes'
+import { computeActiveHeadingId } from '../components/TableOfContents'
 import { App, parseInitialDocParam } from '../App'
 
 describe('OENEXA Academy Portal Suite', () => {
   afterEach(() => {
     vi.restoreAllMocks()
+    try {
+      window.localStorage.clear()
+    } catch {}
+    window.history.pushState({}, '', '/')
   })
 
   it('collects strictly node, cryptocurrency, and blockchain docs and excludes unrelated files', () => {
@@ -78,7 +91,44 @@ describe('OENEXA Academy Portal Suite', () => {
     )
   })
 
-  it('renders Academy landing, searches docs, and loads Markdown content', async () => {
+  it('routes canonical curriculum, lab, and reference paths and redirects legacy ?doc= queries', () => {
+    const index = collectDocsIndex(path.resolve(process.cwd()))
+
+    expect(docPathToRoute('01-foundations/01_what_is_blockchain_and_oenexa.md')).toBe(
+      '/learn/foundations/01_what_is_blockchain_and_oenexa'
+    )
+    expect(docPathToRoute('GLOSSARY.md', 'sparse-merkle-trie')).toBe(
+      '/reference/glossary#sparse-merkle-trie'
+    )
+    expect(docPathToRoute('api/JSON_RPC_REFERENCE.md')).toBe(
+      '/reference/api/JSON_RPC_REFERENCE'
+    )
+
+    expect(
+      parseRoute('/learn/cryptography/01_hashing_and_addresses', '#avalanche', index.docs)
+    ).toEqual({
+      kind: 'doc',
+      area: 'learn',
+      docPath: '02-cryptography/01_hashing_and_addresses.md',
+      anchor: 'avalanche',
+    })
+
+    expect(parseRoute('/labs/bft', '', index.docs)).toEqual({
+      kind: 'labs',
+      labId: 'bft',
+    })
+
+    expect(
+      resolveLegacyRedirect('?doc=api/JSON_RPC_REFERENCE.md', '/', '#chain-methods')
+    ).toBe('/reference/api/JSON_RPC_REFERENCE#chain-methods')
+
+    expect(resolveLegacyRedirect('', '/visual-lab/index.html', '#privacy')).toBe('/labs/privacy')
+
+    const meta = getRouteMeta({ kind: 'labs', labId: 'trie' }, index.docs)
+    expect(meta.title).toContain('Sparse Merkle Trie')
+  })
+
+  it('renders Academy landing, opens Ctrl+K grouped search with highlighted matches, and loads Markdown on canonical route', async () => {
     const realIndex = collectDocsIndex(path.resolve(process.cwd()))
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = String(input)
@@ -88,32 +138,53 @@ describe('OENEXA Academy Portal Suite', () => {
       if (url.startsWith('/raw/')) {
         return {
           ok: true,
-          text: async () => '# OENEXA JSON-RPC Spec\n\n## Chain Methods\n\nCall `onxc_chainInfo`.',
+          text: async () =>
+            '# OENEXA JSON-RPC Spec\n\n## Chain Methods\n\nCall `onxc_chainInfo` with Sparse Merkle Trie checks.',
         } as Response
       }
       return { ok: false, status: 404, text: async () => 'Not found' } as Response
     })
 
+    window.history.pushState({}, '', '/?doc=api/JSON_RPC_REFERENCE.md')
     render(<App />)
 
+    // Legacy ?doc= automatically redirects to canonical /reference/api/JSON_RPC_REFERENCE
+    await waitFor(() => {
+      expect(window.location.pathname).toBe('/reference/api/JSON_RPC_REFERENCE')
+      expect(screen.getByText('OENEXA JSON-RPC Spec')).toBeInTheDocument()
+    })
+
+    // Return home & verify hero title from design canvas spec
+    fireEvent.click(
+      within(screen.getByRole('navigation', { name: 'Primary Navigation' })).getByRole('link', {
+        name: 'Overview',
+      })
+    )
     await waitFor(() => {
       expect(
-        screen.getByText(/Master Post-Quantum Layer-1 Blockchain & Node Engineering/i)
+        screen.getByRole('heading', {
+          name: /Learn the ONX Chain from first principles to running a node/i,
+        })
       ).toBeInTheDocument()
     })
 
-    const searchInput = screen.getByLabelText('Search documentation')
-    fireEvent.change(searchInput, { target: { value: 'JSON-RPC' } })
-    const match = await screen.findByText(/api\/JSON_RPC_REFERENCE\.md/i)
-    fireEvent.click(match)
+    // Open Ctrl+K Search Modal, search JSON-RPC, verify highlighted matches & group heading
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+    const dialog = await screen.findByRole('dialog', { name: 'Search documentation' })
+    const input = within(dialog).getByLabelText('Search Academy and Reference documentation')
+    fireEvent.change(input, { target: { value: 'JSON-RPC' } })
 
+    expect(within(dialog).getAllByText('API, CLI & Rosetta').length).toBeGreaterThanOrEqual(1)
+    expect(dialog.querySelectorAll('mark.ac-search-mark').length).toBeGreaterThan(0)
+
+    fireEvent.keyDown(dialog, { key: 'Enter' })
     await waitFor(() => {
-      expect(screen.getByText('OENEXA JSON-RPC Spec')).toBeInTheDocument()
+      expect(window.location.pathname).toMatch(/^\/reference\//)
     })
     expect(fetchSpy).toHaveBeenCalled()
   })
 
-  it('renders KaTeX equations, semantic callouts, Mermaid diagram studio frame, atlas, and theme controls', async () => {
+  it('renders KaTeX equations, semantic callouts, Mermaid diagram studio frame, atlas, glossary links, and theme toggle', async () => {
     const realIndex = collectDocsIndex(path.resolve(process.cwd()))
     const richMarkdown = [
       '# Chapter 8: BFT Consensus & Tokenomics',
@@ -121,12 +192,19 @@ describe('OENEXA Academy Portal Suite', () => {
       '> **Learning Objectives**',
       '> - Verify quorum $Q = \\lfloor 2N/3 \\rfloor + 1$',
       '',
+      '> **Key Idea**',
+      '> Instant finality guarantees zero chain reorganizations.',
+      '',
       '> **Mathematical Meaning Explained Step by Step**',
       '> 1. $+c A s_1 - c A s_1 = 0$ cancels secret keys cleanly during verification.',
       '',
       '$$\\text{MaxSupply} = 100,000,000 \\times 10^9 = 10^{17}\\text{ nano-ONXC}$$',
       '',
       'Legacy chains often charge $5 or $20 per swap.',
+      '',
+      '## Worked Walkthrough',
+      '',
+      'Every Sparse Merkle Trie update stays deterministic and ML-DSA-65 prevents signature forgery.',
       '',
       '1. **Step One**: Validate signature.',
       '2. **Step Two**: Increment nonce and commit.',
@@ -161,7 +239,7 @@ describe('OENEXA Academy Portal Suite', () => {
       expect(screen.getByText(/How ONX Chain & oenexa-node Work End-to-End/i)).toBeInTheDocument()
     })
 
-    // Interact with Architecture Atlas stage 03 & inspect its 4-step breakdown
+    // Interact with Architecture Atlas stage 03
     fireEvent.click(screen.getByRole('tab', { name: /03.*BFT Instant Finality/i }))
     expect(screen.getByText(/Read Ch\. 8: BFT Finality/i)).toBeInTheDocument()
     expect(screen.getByText(/Step 1 · Propose/i)).toBeInTheDocument()
@@ -183,13 +261,15 @@ describe('OENEXA Academy Portal Suite', () => {
     expect(document.querySelectorAll('.katex').length).toBeGreaterThanOrEqual(2)
     expect(screen.getByText(/Legacy chains often charge \$5 or \$20 per swap\./i)).toBeInTheDocument()
 
-    // Verify semantic callouts (objectives + proof), numbered equation copy plate, stepper, ASCII box, Mermaid studio
+    // Verify semantic callouts (objectives, keyidea, proof) and glossary auto-linking
     expect(document.querySelector('.ac-callout-objectives')).not.toBeNull()
+    expect(document.querySelector('.ac-callout-keyidea')).not.toBeNull()
     expect(document.querySelector('.ac-callout-proof')?.textContent).toContain('cancels secret keys cleanly')
+    expect(document.querySelectorAll('.ac-glossary-link').length).toBeGreaterThanOrEqual(1)
     expect(document.querySelector('.ac-math-block .ac-math-badge')).not.toBeNull()
     const copyTexBtn = screen.getByRole('button', { name: 'Copy LaTeX' })
     fireEvent.click(copyTexBtn)
-    expect(screen.getByRole('button', { name: 'Copied LaTeX ✓' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Copied LaTeX' })).toBeInTheDocument()
     expect(document.querySelectorAll('.ac-step-list > li').length).toBe(2)
     expect(document.querySelector('.ac-code-ascii')).not.toBeNull()
     expect(screen.getByText('FLOWCHART')).toBeInTheDocument()
@@ -199,7 +279,107 @@ describe('OENEXA Academy Portal Suite', () => {
     expect(screen.getByText('125%')).toBeInTheDocument()
   })
 
-  it('renders telemetry data deck tabs and interactive sortable filterable Markdown tables', async () => {
+  it('persists lesson completion when storage works and falls back gracefully when storage throws', async () => {
+    const realIndex = collectDocsIndex(path.resolve(process.cwd()))
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input)
+      if (url === '/docs-index.json') {
+        return { ok: true, json: async () => realIndex } as Response
+      }
+      return { ok: true, text: async () => '# Lesson Doc\n\n## Intro\n\nBody copy.\n\n## Summary\n\nDone.' } as Response
+    })
+
+    // 1. Storage available: complete chapter 1, verify Next button & Your path progress updates
+    window.history.pushState({}, '', '/learn/foundations/01_what_is_blockchain_and_oenexa')
+    const { unmount } = render(<App />)
+
+    const completeButtons = await screen.findAllByRole('button', { name: /Mark Chapter Complete/i })
+    fireEvent.click(completeButtons[0])
+    expect(screen.getAllByRole('button', { name: /Chapter Completed/i }).length).toBeGreaterThanOrEqual(1)
+
+    // Verify lesson Next navigation advances path
+    fireEvent.click(
+      within(screen.getByRole('navigation', { name: 'Chapter Navigation' })).getByRole('link', {
+        name: /Next/i,
+      })
+    )
+    await waitFor(() => {
+      expect(window.location.pathname).toBe('/learn/foundations/02_what_is_onxc_coin_and_tokenomics')
+    })
+
+    fireEvent.click(
+      within(screen.getByRole('navigation', { name: 'Primary Navigation' })).getByRole('link', {
+        name: 'Overview',
+      })
+    )
+    await waitFor(() => {
+      expect(screen.getByText(/1 of \d+ curriculum chapters completed/i)).toBeInTheDocument()
+    })
+    unmount()
+
+    // 2. Storage throws SecurityError -> still renders cleanly with session fallback message
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Blocked', 'SecurityError')
+    })
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('Blocked', 'SecurityError')
+    })
+
+    window.history.pushState({}, '', '/')
+    render(<App />)
+
+    await waitFor(() => {
+      expect(screen.getByText(/Session progress only — browser storage is unavailable/i)).toBeInTheDocument()
+    })
+  })
+
+  it('tracks TOC scroll-spy active headings deterministically', () => {
+    const headings = [
+      { level: 2, text: 'First Section', id: 'first-section' },
+      { level: 2, text: 'Second Section', id: 'second-section' },
+    ]
+    const h1 = document.createElement('h2')
+    h1.id = 'first-section'
+    h1.getBoundingClientRect = () => ({ top: -150 } as DOMRect)
+    const h2 = document.createElement('h2')
+    h2.id = 'second-section'
+    h2.getBoundingClientRect = () => ({ top: 40 } as DOMRect)
+    document.body.appendChild(h1)
+    document.body.appendChild(h2)
+
+    expect(computeActiveHeadingId(headings, 500, 120)).toBe('second-section')
+
+    h1.remove()
+    h2.remove()
+  })
+
+  it('runs integrated Visual Labs with genuine NIST FIPS 202 SHA-3-256 math', async () => {
+    expect(sha3_256Hex('')).toBe('a7ffc6f8bf1ed76651c14756a061d662f580ff4de43b49fa82d80a4b80f8434a')
+    expect(sha3_256Hex('abc')).toBe('3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532')
+    const longMsg = 'ONX-Chain-Block-Validation-'.repeat(12)
+    expect(sha3_256Hex(longMsg)).toBe(crypto.createHash('sha3-256').update(longMsg).digest('hex'))
+
+    const realIndex = collectDocsIndex(path.resolve(process.cwd()))
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      if (String(input) === '/docs-index.json') {
+        return { ok: true, json: async () => realIndex } as Response
+      }
+      return { ok: false, status: 404, text: async () => 'Not found' } as Response
+    })
+
+    window.history.pushState({}, '', '/labs/blockchain')
+    render(<App />)
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /Lab 01: Blockchain, Hashing & ML-DSA-65 Lattice/i })).toBeInTheDocument()
+    })
+
+    const blk1Input = screen.getByLabelText('Transactions / Data', { selector: '#blk-data-1' })
+    fireEvent.change(blk1Input, { target: { value: 'Mallory -> Mallory: 99999 ONXC' } })
+    expect(screen.getAllByText('BROKEN').length).toBeGreaterThanOrEqual(3)
+  })
+
+  it('renders telemetry data deck tabs and interactive sortable filterable Markdown tables with scoped headers', async () => {
     const realIndex = collectDocsIndex(path.resolve(process.cwd()))
     const tableMarkdown = [
       '# Tx & Gas Data Reference',
@@ -231,7 +411,6 @@ describe('OENEXA Academy Portal Suite', () => {
       expect(screen.getByText(/Knowledge Depth Across 70 Docs/i)).toBeInTheDocument()
     })
 
-    // Interact with MathDeepDiveLab tabs (ML-DSA rejection abort, NTT, Keccak chi, BFT overlap)
     const mathLab = within(screen.getByLabelText('Interactive Mathematical Foundations Workbench'))
     fireEvent.click(mathLab.getByRole('button', { name: 'y=8' }))
     expect(mathLab.getByText(/ABORT! Leaks \+s₁/i)).toBeInTheDocument()
@@ -244,7 +423,6 @@ describe('OENEXA Academy Portal Suite', () => {
     fireEvent.click(mathLab.getByRole('button', { name: 'N=10' }))
     expect(mathLab.getByText(/≥ 4 nodes/i)).toBeInTheDocument()
 
-    // Switch Telemetry Deck tabs (Gas Matrix & Crypto Size)
     fireEvent.click(screen.getByRole('tab', { name: 'Gas Matrix' }))
     expect(screen.getByText('TxShieldedTransfer (0x08)')).toBeInTheDocument()
 
@@ -257,23 +435,25 @@ describe('OENEXA Academy Portal Suite', () => {
     fireEvent.click(telemetryDeck.getByRole('button', { name: 'N=10' }))
     expect(telemetryDeck.getByText(/7 \/ 10 votes/i)).toBeInTheDocument()
 
-    // Open doc with sortable/filterable table
-    fireEvent.click(screen.getByText(/Open Glossary/i))
+    fireEvent.click(screen.getByRole('link', { name: /Node & API Reference/i }))
+    fireEvent.click(await screen.findByRole('link', { name: /Open A-to-Z Glossary/i }))
     await waitFor(() => {
       expect(screen.getByText('DATA TABLE')).toBeInTheDocument()
     })
 
-    // Sort by GasCost ascending -> first data row becomes TxTransfer (21)
+    // Every table header includes explicit scope="col"
+    const headers = Array.from(document.querySelectorAll('table thead th'))
+    expect(headers.length).toBe(3)
+    expect(headers.every((th) => th.getAttribute('scope') === 'col')).toBe(true)
+
     fireEvent.click(screen.getByRole('button', { name: /GasCost/i }))
     const tbodyRows = Array.from(document.querySelectorAll('tbody tr'))
     expect(tbodyRows[0].textContent).toContain('TxTransfer')
 
-    // Filter rows to "Deploy" -> 1/5 rows visible
     const filterInput = screen.getByLabelText('Filter table rows')
     fireEvent.change(filterInput, { target: { value: 'Deploy' } })
     expect(screen.getByText('1/5 rows • 3 cols')).toBeInTheDocument()
 
-    // Clear filter and switch table into Chart View & Share Donut breakdown
     fireEvent.change(filterInput, { target: { value: '' } })
     const chartToggle = screen.getByTitle('Toggle visual bar chart view')
     fireEvent.click(chartToggle)

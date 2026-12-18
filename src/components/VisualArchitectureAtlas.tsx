@@ -1,7 +1,9 @@
 import React, { useState } from 'react'
+import { BookIcon, FlaskIcon } from './Icons'
 
 export interface VisualArchitectureAtlasProps {
   onSelectDoc: (docPath: string) => void
+  onNavigate?: (path: string) => void
 }
 
 interface StageStep {
@@ -60,7 +62,7 @@ const PIPELINE_NODES: PipelineNode[] = [
     ],
     docPath: '02-cryptography/02_post_quantum_signatures_mldsa65.md',
     docLabel: 'Read Ch. 4: ML-DSA-65',
-    labHref: '/visual-lab/index.html#blockchain',
+    labHref: '/labs/blockchain',
     labLabel: 'Try Hash & Lattice Lab',
     metrics: [
       { label: 'Public Key', value: '1,952 B' },
@@ -101,7 +103,7 @@ const PIPELINE_NODES: PipelineNode[] = [
     ],
     docPath: '03-transactions-and-state/02_mempool_and_dynamic_fees.md',
     docLabel: 'Read Ch. 6: Mempool & Fees',
-    labHref: '/visual-lab/index.html#fees',
+    labHref: '/labs/fees',
     labLabel: 'Try Fee & Heap Lab',
     metrics: [
       { label: 'Target Gas', value: '250M / 500M' },
@@ -142,7 +144,7 @@ const PIPELINE_NODES: PipelineNode[] = [
     ],
     docPath: '04-consensus-and-validators/01_bft_consensus_and_finality.md',
     docLabel: 'Read Ch. 8: BFT Finality',
-    labHref: '/visual-lab/index.html#bft',
+    labHref: '/labs/bft',
     labLabel: 'Try BFT Validator Lab',
     metrics: [
       { label: 'Block Time', value: '2 Seconds' },
@@ -183,7 +185,7 @@ const PIPELINE_NODES: PipelineNode[] = [
     ],
     docPath: '05-privacy-contracts-and-scaling/01_shielded_privacy_pool.md',
     docLabel: 'Read Ch. 10: Privacy & VM',
-    labHref: '/visual-lab/index.html#privacy',
+    labHref: '/labs/privacy',
     labLabel: 'Try Turnstile & VM Lab',
     metrics: [
       { label: 'Token Cap', value: '100M ONXC' },
@@ -224,7 +226,7 @@ const PIPELINE_NODES: PipelineNode[] = [
     ],
     docPath: '03-transactions-and-state/03_state_and_sparse_merkle_trie.md',
     docLabel: 'Read Ch. 7: State & SMT',
-    labHref: '/visual-lab/index.html#trie',
+    labHref: '/labs/trie',
     labLabel: 'Try Merkle Trie Lab',
     metrics: [
       { label: 'Key Space', value: '256 Bits' },
@@ -265,7 +267,7 @@ const PIPELINE_NODES: PipelineNode[] = [
     ],
     docPath: 'api/README.md',
     docLabel: 'Open API Reference',
-    labHref: '/visual-lab/index.html#devlab',
+    labHref: '/labs/devlab',
     labLabel: 'Open Dev & AMM Lab',
     metrics: [
       { label: 'Protocols', value: 'onxc_* & eth_*' },
@@ -277,6 +279,7 @@ const PIPELINE_NODES: PipelineNode[] = [
 
 export const VisualArchitectureAtlas: React.FC<VisualArchitectureAtlasProps> = ({
   onSelectDoc,
+  onNavigate,
 }) => {
   const [selectedId, setSelectedId] = useState<string>('crypto')
   const activeNode = PIPELINE_NODES.find((n) => n.id === selectedId) ?? PIPELINE_NODES[0]
@@ -348,10 +351,21 @@ export const VisualArchitectureAtlas: React.FC<VisualArchitectureAtlasProps> = (
               className="ac-btn primary"
               onClick={() => onSelectDoc(activeNode.docPath)}
             >
-              📖 {activeNode.docLabel}
+              <BookIcon size={16} />
+              <span>{activeNode.docLabel}</span>
             </button>
-            <a href={activeNode.labHref} className="ac-btn secondary">
-              🧪 {activeNode.labLabel}
+            <a
+              href={activeNode.labHref}
+              className="ac-btn secondary"
+              onClick={(e) => {
+                if (onNavigate) {
+                  e.preventDefault()
+                  onNavigate(activeNode.labHref)
+                }
+              }}
+            >
+              <FlaskIcon size={16} />
+              <span>{activeNode.labLabel}</span>
             </a>
           </div>
         </div>

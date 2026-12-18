@@ -1,17 +1,26 @@
 import React from 'react'
-import type { DocMeta } from '../utils/docPaths'
+import { LAB_CATALOG } from '../utils/routes'
+import {
+  AcademyLogoMark,
+  BookIcon,
+  CloseIcon,
+  FlaskIcon,
+  MenuIcon,
+  MoonIcon,
+  SearchIcon,
+  ServerIcon,
+  SunIcon,
+} from './Icons'
 
 export type AcademyTheme = 'dark' | 'light'
 export type ReaderScale = 'sm' | 'md' | 'lg'
+export type PrimaryArea = 'home' | 'learn' | 'labs' | 'reference'
 
 export interface HeaderProps {
+  activeArea: PrimaryArea
   totalDocs: number
-  searchQuery: string
-  onSearchChange: (value: string) => void
-  searchInputRef: React.RefObject<HTMLInputElement>
-  searchResults: DocMeta[]
-  onSelectDoc: (docPath: string) => void
-  onOpenHome: () => void
+  onNavigate: (to: string) => void
+  onOpenSearch: () => void
   mobileNavOpen: boolean
   onToggleMobileNav: () => void
   theme: AcademyTheme
@@ -21,19 +30,16 @@ export interface HeaderProps {
 }
 
 const SCALE_LABELS: Record<ReaderScale, string> = {
-  sm: 'A−',
+  sm: 'A-',
   md: 'A',
   lg: 'A+',
 }
 
 export const Header: React.FC<HeaderProps> = ({
+  activeArea,
   totalDocs,
-  searchQuery,
-  onSearchChange,
-  searchInputRef,
-  searchResults,
-  onSelectDoc,
-  onOpenHome,
+  onNavigate,
+  onOpenSearch,
   mobileNavOpen,
   onToggleMobileNav,
   theme,
@@ -41,126 +47,122 @@ export const Header: React.FC<HeaderProps> = ({
   scale,
   onCycleScale,
 }) => {
-  const showDropdown = searchQuery.trim().length > 0
+  const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, path: string) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+    e.preventDefault()
+    onNavigate(path)
+  }
 
   return (
     <header className="ac-header">
-      <div className="ac-header-left">
-        <button
-          type="button"
-          className="ac-menu-btn"
-          onClick={onToggleMobileNav}
-          aria-label="Toggle documentation navigation"
-          aria-expanded={mobileNavOpen}
-        >
-          {mobileNavOpen ? '✕' : '☰'}
-        </button>
+      <div className="ac-header-inner">
+        <div className="ac-header-left">
+          <button
+            type="button"
+            className="ac-menu-btn"
+            onClick={onToggleMobileNav}
+            aria-label="Toggle documentation navigation"
+            aria-expanded={mobileNavOpen}
+          >
+            {mobileNavOpen ? <CloseIcon size={20} /> : <MenuIcon size={20} />}
+          </button>
 
-        <button type="button" className="ac-brand" onClick={onOpenHome}>
-          <span className="ac-brand-mark" aria-hidden="true">
-            📘
-          </span>
-          <span className="ac-brand-copy">
-            <span className="ac-brand-title">OENEXA ACADEMY</span>
-            <span className="ac-brand-sub">{totalDocs} Docs • Visual Learning Studio</span>
-          </span>
-        </button>
-      </div>
+          <a
+            href="/"
+            className="ac-brand"
+            onClick={(e) => handleLinkClick(e, '/')}
+          >
+            <span className="ac-brand-mark">
+              <AcademyLogoMark size={34} />
+            </span>
+            <span className="ac-brand-copy">
+              <span className="ac-brand-title">OENEXA ACADEMY</span>
+              <span className="ac-brand-sub">{totalDocs} Docs · ONX Chain</span>
+            </span>
+          </a>
+        </div>
 
-      <div className="ac-search-wrap">
-        <div className="ac-search-box">
-          <span className="ac-search-icon" aria-hidden="true">
-            🔍
-          </span>
-          <input
-            ref={searchInputRef}
-            type="search"
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search chapters, RPC, BFT, ML-DSA-65, runbooks... (Ctrl+K)"
-            className="ac-search-input"
+        <nav className="ac-primary-nav" aria-label="Primary Navigation">
+          <a
+            href="/"
+            className={`ac-nav-link ${activeArea === 'home' ? 'active' : ''}`}
+            aria-current={activeArea === 'home' ? 'page' : undefined}
+            onClick={(e) => handleLinkClick(e, '/')}
+          >
+            Overview
+          </a>
+          <a
+            href="/learn/foundations/01_what_is_blockchain_and_oenexa"
+            className={`ac-nav-link ${activeArea === 'learn' ? 'active' : ''}`}
+            aria-current={activeArea === 'learn' ? 'page' : undefined}
+            onClick={(e) => handleLinkClick(e, '/learn/foundations/01_what_is_blockchain_and_oenexa')}
+          >
+            <BookIcon size={16} />
+            <span>Curriculum</span>
+          </a>
+          <a
+            href="/labs/blockchain"
+            className={`ac-nav-link ${activeArea === 'labs' ? 'active' : ''}`}
+            aria-current={activeArea === 'labs' ? 'page' : undefined}
+            onClick={(e) => handleLinkClick(e, '/labs/blockchain')}
+          >
+            <FlaskIcon size={16} />
+            <span>Visual Labs ({LAB_CATALOG.length})</span>
+          </a>
+          <a
+            href="/reference"
+            className={`ac-nav-link ${activeArea === 'reference' ? 'active' : ''}`}
+            aria-current={activeArea === 'reference' ? 'page' : undefined}
+            onClick={(e) => handleLinkClick(e, '/reference')}
+          >
+            <ServerIcon size={16} />
+            <span>Reference</span>
+          </a>
+        </nav>
+
+        <div className="ac-header-right">
+          <button
+            type="button"
+            className="ac-search-trigger"
+            onClick={onOpenSearch}
             aria-label="Search documentation"
-          />
-          {searchQuery && (
+          >
+            <SearchIcon size={16} />
+            <span>Search</span>
+            <kbd className="ac-search-kbd">Ctrl+K</kbd>
+          </button>
+
+          <button
+            type="button"
+            className="ac-icon-btn ac-mobile-search-btn"
+            onClick={onOpenSearch}
+            aria-label="Open documentation search"
+          >
+            <SearchIcon size={18} />
+          </button>
+
+          <div className="ac-pref-group">
             <button
               type="button"
-              className="ac-search-clear"
-              onClick={() => onSearchChange('')}
-              aria-label="Clear search"
+              className="ac-icon-btn"
+              onClick={onCycleScale}
+              title={`Reading font size (${scale.toUpperCase()}). Click to cycle.`}
+              aria-label={`Change reading font size (current ${scale})`}
             >
-              ✕
+              {SCALE_LABELS[scale]}
             </button>
-          )}
-        </div>
-
-        {showDropdown && (
-          <div className="ac-search-dropdown" role="listbox" aria-label="Search results">
-            {searchResults.length > 0 ? (
-              searchResults.slice(0, 12).map((doc) => (
-                <button
-                  key={doc.path}
-                  type="button"
-                  role="option"
-                  className="ac-search-item"
-                  onClick={() => {
-                    onSelectDoc(doc.path)
-                    onSearchChange('')
-                  }}
-                >
-                  <div className="ac-search-item-top">
-                    <span className="ac-search-item-title">{doc.title}</span>
-                    <span className="ac-search-item-section">{doc.sectionLabel}</span>
-                  </div>
-                  <div className="ac-search-item-meta">
-                    <span className="ac-search-item-path">{doc.path}</span>
-                    <span className="ac-search-badges">
-                      {doc.visuals?.diagrams > 0 && <span>{doc.visuals.diagrams} diag</span>}
-                      {doc.visuals?.tables > 0 && <span>{doc.visuals.tables} tbl</span>}
-                    </span>
-                  </div>
-                </button>
-              ))
-            ) : (
-              <div className="ac-search-empty">No matching documents found.</div>
-            )}
+            <button
+              type="button"
+              className="ac-icon-btn"
+              onClick={onToggleTheme}
+              title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+              aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+            >
+              {theme === 'dark' ? <SunIcon size={18} /> : <MoonIcon size={18} />}
+            </button>
           </div>
-        )}
-      </div>
-
-      <nav className="ac-header-actions" aria-label="Display and external links">
-        <div className="ac-pref-group">
-          <button
-            type="button"
-            className="ac-icon-btn"
-            onClick={onCycleScale}
-            title={`Reading text size (${scale.toUpperCase()}). Click to cycle.`}
-            aria-label={`Change reading font size (current ${scale})`}
-          >
-            {SCALE_LABELS[scale]}
-          </button>
-          <button
-            type="button"
-            className="ac-icon-btn"
-            onClick={onToggleTheme}
-            title={theme === 'dark' ? 'Switch to Daylight Reading Mode' : 'Switch to Midnight Glass Mode'}
-            aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-          >
-            {theme === 'dark' ? '☀️' : '🌙'}
-          </button>
         </div>
-
-        <a href="/visual-lab/index.html" className="ac-action-btn primary">
-          🧪 Visual Lab
-        </a>
-        <a
-          href="https://oenexa.com/"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="ac-action-btn secondary"
-        >
-          ⛓️ Live Explorer
-        </a>
-      </nav>
+      </div>
     </header>
   )
 }

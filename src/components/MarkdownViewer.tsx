@@ -21,16 +21,17 @@ import xml from 'highlight.js/lib/languages/xml'
 import yaml from 'highlight.js/lib/languages/yaml'
 import 'highlight.js/styles/github-dark.css'
 import 'katex/dist/katex.min.css'
+import '../styles/markdown.css'
 import { resolveDocLink, slugifyHeading, type DocMeta } from '../utils/docPaths'
+import { annotateGlossaryTermsInContainer } from '../utils/glossaryLinks'
+import { SVG_ICON_HTML } from '../utils/iconHtml'
 import {
-  applyNumericCellBars,
   buildTableChartPanelHtml,
   classifyCalloutHtml,
   classifyMermaidDiagram,
   computeDocVisualStats,
   createKatexExtensions,
   decodeBase64Utf8,
-  detectChartableColumns,
   encodeBase64Utf8,
   exportTableToCsv,
   formatTableCellVisual,
@@ -38,6 +39,10 @@ import {
   isAsciiDiagramBlock,
   sortTableElement,
 } from '../utils/markdownVisuals'
+import { docPathToRoute, getRelatedLabForDoc, isCurriculumDoc } from '../utils/routes'
+import { applyDiagramScale, wireInteractiveTables } from '../utils/tableEnhancer'
+import { DiagramLightbox } from './DiagramLightbox'
+import { ArrowRightIcon, CheckCircleIcon, FlaskIcon } from './Icons'
 
 const LANGUAGE_MAP: Array<[string, typeof go]> = [
   ['bash', bash],
@@ -83,8 +88,11 @@ export interface MarkdownViewerProps {
   prevDoc: DocMeta | null
   nextDoc: DocMeta | null
   theme: 'dark' | 'light'
+  isCompleted: boolean
+  onToggleComplete: () => void
   onSelectDoc: (docPath: string, anchor?: string) => void
   onSelectAnchor: (id: string) => void
+  onNavigate: (path: string) => void
 }
 
 function escapeHtml(raw: string): string {
@@ -93,57 +101,6 @@ function escapeHtml(raw: string): string {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
-}
-
-function parseSvgViewBox(svg: SVGElement): { w: number; h: number } | null {
-  const vb = svg.getAttribute('viewBox')
-  if (!vb) return null
-  const parts = vb.trim().split(/[\s,]+/).map(Number)
-  if (parts.length === 4 && Number.isFinite(parts[2]) && Number.isFinite(parts[3]) && parts[2] > 0 && parts[3] > 0) {
-    return { w: parts[2], h: parts[3] }
-  }
-  return null
-}
-
-function applyDiagramScale(card: HTMLElement, mode: 'fit' | 'zoom', zoomPct = 100) {
-  const clamped = Math.max(60, Math.min(220, zoomPct))
-  card.setAttribute('data-zoom', String(clamped))
-  card.setAttribute('data-fit-mode', mode)
-  const zoomLabel = card.querySelector<HTMLElement>('[data-zoom-label="true"]')
-  if (zoomLabel) {
-    zoomLabel.textContent = mode === 'fit' ? 'Fit' : `${clamped}%`
-  }
-  const fitBtn = card.querySelector<HTMLButtonElement>('button[data-diagram-action="fit"]')
-  if (fitBtn) {
-    fitBtn.classList.toggle('active', mode === 'fit')
-  }
-
-  const svg = card.querySelector<SVGElement>('[data-diagram-canvas="true"] svg')
-  if (!svg) return
-  const dims = parseSvgViewBox(svg)
-
-  if (mode === 'fit') {
-    svg.style.width = '100%'
-    svg.style.height = 'auto'
-    svg.style.maxHeight = '440px'
-    if (dims) {
-      svg.style.maxWidth = dims.w < 460 ? `${Math.max(360, Math.round(dims.w))}px` : '100%'
-    } else {
-      svg.style.maxWidth = '100%'
-    }
-    return
-  }
-
-  svg.style.maxHeight = 'none'
-  svg.style.height = 'auto'
-  if (clamped === 100 && dims) {
-    svg.style.width = `${Math.round(dims.w)}px`
-    svg.style.maxWidth = 'none'
-  } else {
-    const baseW = dims ? Math.round((dims.w * clamped) / 100) : null
-    svg.style.maxWidth = 'none'
-    svg.style.width = baseW ? `${baseW}px` : `${clamped}%`
-  }
 }
 
 let mermaidRenderSeq = 0
@@ -156,8 +113,11 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
   prevDoc,
   nextDoc,
   theme,
+  isCompleted,
+  onToggleComplete,
   onSelectDoc,
   onSelectAnchor,
+  onNavigate,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null)
   const [expandedDiagram, setExpandedDiagram] = useState<{
@@ -165,6 +125,9 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
     svgHtml: string
   } | null>(null)
   const [modalZoom, setModalZoom] = useState<number>(100)
+
+  const relatedLab = useMemo(() => getRelatedLabForDoc(doc.path), [doc.path])
+  const showCurriculumLayers = isCurriculumDoc(doc.path)
 
   const sanitizedHtml = useMemo(() => {
     if (!markdown) return ''
@@ -209,7 +172,7 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
             const info = classifyMermaidDiagram(text)
             const escaped = escapeHtml(text)
             return (
-              `<figure class="ac-diagram-card" data-mermaid="${escapeHtml(payload)}" data-diagram-kind="${escapeHtml(info.kindLabel)}" data-zoom="100">` +
+              `<figure class="ac-diagram-card" data-mermaid="${escapeHtml(payload)}" data-diagram-kind="${escapeHtml(info.kindLabel)}" data-zoom="100" aria-label="${escapeHtml(info.kindLabel)} diagram">` +
               `<figcaption class="ac-diagram-bar">` +
               `<div class="ac-diagram-title-wrap">` +
               `<span class="ac-diagram-dot" aria-hidden="true"></span>` +
@@ -223,8 +186,8 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
               `<button type="button" class="ac-tool-btn" data-diagram-action="zoom-in" title="Zoom in">+</button>` +
               `<button type="button" class="ac-tool-btn" data-diagram-action="reset" title="Actual 1:1 size">1:1</button>` +
               `<button type="button" class="ac-tool-btn" data-diagram-action="source" title="Toggle Mermaid source">{ }</button>` +
-              `<button type="button" class="ac-tool-btn" data-diagram-action="download" title="Download SVG">⬇ SVG</button>` +
-              `<button type="button" class="ac-tool-btn ac-tool-primary" data-diagram-action="expand" title="Inspect fullscreen">⤢ Expand</button>` +
+              `<button type="button" class="ac-tool-btn" data-diagram-action="download" title="Download SVG">${SVG_ICON_HTML.download}<span>SVG</span></button>` +
+              `<button type="button" class="ac-tool-btn ac-tool-primary" data-diagram-action="expand" title="Inspect fullscreen">${SVG_ICON_HTML.expand}<span>Expand</span></button>` +
               `</div>` +
               `</figcaption>` +
               `<div class="ac-diagram-stage"><div class="ac-diagram-canvas" data-diagram-canvas="true"><pre class="ac-mermaid-fallback"><code>${escaped}</code></pre></div></div>` +
@@ -256,7 +219,7 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
           const headCells = token.header
             .map(
               (cell, colIdx) =>
-                `<th><button type="button" class="ac-th-sort" data-sort-col="${colIdx}" data-sort-dir="none"><span>${this.parser.parseInline(cell.tokens)}</span><span class="ac-sort-ind" aria-hidden="true">⇅</span></button></th>`
+                `<th scope="col"><button type="button" class="ac-th-sort" data-sort-col="${colIdx}" data-sort-dir="none"><span>${this.parser.parseInline(cell.tokens)}</span><span class="ac-sort-ind" aria-hidden="true">⇅</span></button></th>`
             )
             .join('')
           const bodyRows = token.rows
@@ -275,9 +238,9 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
             `<div class="ac-table-meta"><span class="ac-table-badge">DATA TABLE</span>` +
             `<span class="ac-table-count">${token.rows.length} rows • ${token.header.length} cols</span></div>` +
             `<div class="ac-table-actions">${filterInput}` +
-            `<button type="button" class="ac-tool-btn ac-tool-primary" data-table-chart="true" title="Toggle visual bar chart view" hidden>📊 Chart</button>` +
+            `<button type="button" class="ac-tool-btn ac-tool-primary" data-table-chart="true" title="Toggle visual bar chart view" hidden>${SVG_ICON_HTML.chart}<span>Chart</span></button>` +
             `<button type="button" class="ac-tool-btn" data-table-csv="true" title="Copy CSV to clipboard">Copy CSV</button>` +
-            `<button type="button" class="ac-tool-btn" data-table-dl-csv="true" title="Download CSV file">⬇ CSV</button></div>` +
+            `<button type="button" class="ac-tool-btn" data-table-dl-csv="true" title="Download CSV file">${SVG_ICON_HTML.download}<span>CSV</span></button></div>` +
             `</div>` +
             `<div class="ac-table-chart-panel" data-table-chart-panel="true" hidden></div>` +
             `<div class="ac-table-wrap"><table><thead><tr>${headCells}</tr></thead><tbody>${bodyRows}</tbody></table></div>` +
@@ -298,8 +261,9 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
 
     const rawHtml = renderer.parse(cleanMarkdown) as string
     return DOMPurify.sanitize(rawHtml, {
-      ADD_TAGS: ['button', 'figure', 'figcaption', 'input'],
+      ADD_TAGS: ['button', 'figure', 'figcaption', 'input', 'svg', 'path', 'rect', 'circle', 'polyline', 'line', 'polygon'],
       ADD_ATTR: [
+        'scope',
         'data-mermaid',
         'data-copy',
         'data-copy-tex',
@@ -327,11 +291,40 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
         'aria-hidden',
         'aria-label',
         'title',
+        'viewBox',
+        'fill',
+        'stroke',
+        'stroke-width',
+        'stroke-linecap',
+        'stroke-linejoin',
+        'd',
+        'cx',
+        'cy',
+        'r',
+        'x',
+        'y',
+        'width',
+        'height',
+        'rx',
+        'points',
+        'x1',
+        'y1',
+        'x2',
+        'y2',
       ],
     })
   }, [markdown])
 
   const visualStats = useMemo(() => computeDocVisualStats(markdown), [markdown])
+
+  useEffect(() => {
+    const el = containerRef.current
+    if (!el || !sanitizedHtml || loading || error) return
+    if (showCurriculumLayers && doc.path !== 'GLOSSARY.md') {
+      annotateGlossaryTermsInContainer(el)
+    }
+    return wireInteractiveTables(el)
+  }, [sanitizedHtml, loading, error, showCurriculumLayers, doc.path])
 
   useEffect(() => {
     const el = containerRef.current
@@ -366,40 +359,52 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
           } catch {
             document.getElementById(`d${id}`)?.remove()
             document.getElementById(id)?.remove()
-            // Keep preformatted Mermaid source fallback cleanly on syntax edge cases
           }
         }
       })
-      .catch(() => {
-        // Keep raw fallback cleanly if mermaid bundle fails
-      })
+      .catch(() => {})
 
     return () => {
       cancelled = true
     }
   }, [sanitizedHtml, theme, loading, error])
 
-  useEffect(() => {
-    if (!expandedDiagram) return
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setExpandedDiagram(null)
-      }
+  const jumpToLayer = (layer: 'analogy' | 'diagram' | 'example') => {
+    const el = containerRef.current
+    if (!el) return
+    if (layer === 'analogy') {
+      const target =
+        doc.headings.find((h) => /analogy|intuition|overview|what is/i.test(h.text)) ??
+        doc.headings[0]
+      if (target) onSelectAnchor(target.id)
+      return
     }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [expandedDiagram])
+    if (layer === 'diagram') {
+      const diag = el.querySelector('.ac-diagram-card')
+      if (diag) {
+        diag.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      } else if (doc.headings[0]) {
+        onSelectAnchor(doc.headings[0].id)
+      }
+      return
+    }
+    const ex = doc.headings.find((h) => /worked|example|trace|scenario|exercise|walkthrough/i.test(h.text))
+    if (ex) {
+      onSelectAnchor(ex.id)
+    } else {
+      el.querySelector('.ac-table-card, .ac-step-list')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }
+  }
 
   const handleContentClick = (e: React.MouseEvent<HTMLDivElement>) => {
     const target = e.target as HTMLElement
 
     const copyBtn = target.closest('button[data-copy="true"]') as HTMLButtonElement | null
     if (copyBtn) {
-      const wrap = copyBtn.closest('.ac-code-wrap')
-      const codeEl = wrap?.querySelector('pre code')
+      const codeEl = copyBtn.closest('.ac-code-wrap')?.querySelector('pre code')
       if (codeEl?.textContent && navigator.clipboard?.writeText) {
         navigator.clipboard.writeText(codeEl.textContent)
-        copyBtn.textContent = 'Copied ✓'
+        copyBtn.textContent = 'Copied'
         setTimeout(() => {
           copyBtn.textContent = 'Copy'
         }, 1600)
@@ -413,16 +418,12 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
       if (encodedTex) {
         try {
           const rawTex = decodeBase64Utf8(encodedTex)
-          if (navigator.clipboard?.writeText) {
-            navigator.clipboard.writeText(rawTex)
-          }
-          copyTexBtn.textContent = 'Copied LaTeX ✓'
+          if (navigator.clipboard?.writeText) navigator.clipboard.writeText(rawTex)
+          copyTexBtn.textContent = 'Copied LaTeX'
           setTimeout(() => {
             copyTexBtn.textContent = 'Copy LaTeX'
           }, 1600)
-        } catch {
-          // Ignore malformed encoded attributes cleanly
-        }
+        } catch {}
       }
       return
     }
@@ -458,10 +459,10 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
       panel.hidden = !showChart
       wrap.hidden = showChart
       chartBtn.classList.toggle('active', showChart)
-      chartBtn.textContent = showChart ? '📋 Table' : '📊 Chart'
-      if (showChart) {
-        panel.innerHTML = buildTableChartPanelHtml(table)
-      }
+      chartBtn.innerHTML = showChart
+        ? `${SVG_ICON_HTML.table}<span>Table</span>`
+        : `${SVG_ICON_HTML.chart}<span>Chart</span>`
+      if (showChart) panel.innerHTML = buildTableChartPanelHtml(table)
       return
     }
 
@@ -472,9 +473,7 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
       const panel = card?.querySelector('[data-table-chart-panel="true"]') as HTMLElement | null
       const colIdx = Number(metricTab.getAttribute('data-chart-col') || '1')
       const chartMode = metricTab.getAttribute('data-chart-mode') === 'donut' ? 'donut' : 'bar'
-      if (table && panel) {
-        panel.innerHTML = buildTableChartPanelHtml(table, colIdx, chartMode)
-      }
+      if (table && panel) panel.innerHTML = buildTableChartPanelHtml(table, colIdx, chartMode)
       return
     }
 
@@ -500,7 +499,7 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
       const table = csvBtn.closest('.ac-table-card')?.querySelector('table')
       if (table && navigator.clipboard?.writeText) {
         navigator.clipboard.writeText(exportTableToCsv(table))
-        csvBtn.textContent = 'Copied CSV ✓'
+        csvBtn.textContent = 'Copied CSV'
         setTimeout(() => {
           csvBtn.textContent = 'Copy CSV'
         }, 1600)
@@ -515,15 +514,11 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
       if (!card || !action) return
       const curZoom = Number(card.getAttribute('data-zoom') || '100')
 
-      if (action === 'fit') {
-        applyDiagramScale(card, 'fit', 100)
-      } else if (action === 'zoom-in') {
-        applyDiagramScale(card, 'zoom', curZoom + 25)
-      } else if (action === 'zoom-out') {
-        applyDiagramScale(card, 'zoom', curZoom - 25)
-      } else if (action === 'reset') {
-        applyDiagramScale(card, 'zoom', 100)
-      } else if (action === 'source') {
+      if (action === 'fit') applyDiagramScale(card, 'fit', 100)
+      else if (action === 'zoom-in') applyDiagramScale(card, 'zoom', curZoom + 25)
+      else if (action === 'zoom-out') applyDiagramScale(card, 'zoom', curZoom - 25)
+      else if (action === 'reset') applyDiagramScale(card, 'zoom', 100)
+      else if (action === 'source') {
         const srcPre = card.querySelector<HTMLElement>('.ac-diagram-source')
         if (srcPre) {
           srcPre.hidden = !srcPre.hidden
@@ -556,126 +551,105 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
 
     const link = target.closest('a')
     if (!link) return
+    const glossaryHref = link.getAttribute('data-glossary-link')
+    if (glossaryHref) {
+      e.preventDefault()
+      onNavigate(glossaryHref)
+      return
+    }
+
     const rawHref = link.getAttribute('href')
     if (!rawHref) return
-
     const resolved = resolveDocLink(doc.path, rawHref)
+
     if (resolved.kind === 'external') {
       link.setAttribute('target', '_blank')
       link.setAttribute('rel', 'noopener noreferrer')
       return
     }
-
     if (resolved.kind === 'anchor') {
       e.preventDefault()
       if (resolved.anchor) onSelectAnchor(resolved.anchor)
       return
     }
-
     if (resolved.kind === 'doc') {
       e.preventDefault()
       onSelectDoc(resolved.path, resolved.anchor)
       return
     }
-
     if (resolved.kind === 'asset') {
       e.preventDefault()
-      window.location.assign(resolved.url)
+      if (resolved.url.startsWith('/visual-lab')) {
+        const hashPart = resolved.url.split('#')[1] || 'blockchain'
+        onNavigate(`/labs/${hashPart}`)
+      } else {
+        window.location.assign(resolved.url)
+      }
     }
   }
 
-  useEffect(() => {
-    const el = containerRef.current
-    if (!el || !sanitizedHtml || loading || error) return
-
-    el.querySelectorAll<HTMLElement>('.ac-table-card').forEach((card) => {
-      const table = card.querySelector('table') as HTMLTableElement | null
-      const chartBtn = card.querySelector<HTMLButtonElement>('button[data-table-chart="true"]')
-      if (!table) return
-      applyNumericCellBars(table)
-      if (chartBtn && detectChartableColumns(table).length > 0) {
-        chartBtn.hidden = false
-      }
-    })
-
-    const onFilter = (evt: Event) => {
-      const inputEl = evt.target as HTMLInputElement | null
-      if (!inputEl || !inputEl.matches('input[data-table-filter="true"]')) return
-      const card = inputEl.closest('.ac-table-card')
-      const table = card?.querySelector('table') as HTMLTableElement | null
-      const tbody = table?.tBodies[0]
-      if (!card || !table || !tbody) return
-
-      const q = inputEl.value.trim().toLowerCase()
-      const rows = Array.from(tbody.rows)
-      let visible = 0
-      rows.forEach((tr) => {
-        const match = !q || (tr.textContent ?? '').toLowerCase().includes(q)
-        tr.hidden = !match
-        if (match) visible += 1
-      })
-      const countEl = card.querySelector('.ac-table-count')
-      if (countEl) {
-        const cols = table.tHead?.rows[0]?.cells.length ?? 0
-        countEl.textContent = q
-          ? `${visible}/${rows.length} rows • ${cols} cols`
-          : `${rows.length} rows • ${cols} cols`
-      }
-      const panel = card.querySelector('[data-table-chart-panel="true"]') as HTMLElement | null
-      if (panel && !panel.hidden) {
-        panel.innerHTML = buildTableChartPanelHtml(table)
-      }
-    }
-
-    el.addEventListener('input', onFilter)
-    el.addEventListener('change', onFilter)
-    return () => {
-      el.removeEventListener('input', onFilter)
-      el.removeEventListener('change', onFilter)
-    }
-  }, [sanitizedHtml, loading, error])
-
   return (
     <article className="ac-article">
-      <div className="ac-breadcrumb">
+      <nav className="ac-breadcrumb" aria-label="Breadcrumb">
+        <a
+          href="/"
+          onClick={(e) => {
+            e.preventDefault()
+            onNavigate('/')
+          }}
+        >
+          Academy
+        </a>
+        <span aria-hidden="true">/</span>
         <span className="ac-crumb-section">{doc.sectionLabel}</span>
         <span aria-hidden="true">/</span>
         <code className="ac-crumb-path">{doc.path}</code>
-        {doc.docKind && <span className="ac-crumb-kind">{doc.docKind}</span>}
-        <span className="ac-crumb-pill">⏱ {doc.readingMinutes} min • {doc.wordCount.toLocaleString()} words</span>
-      </div>
+      </nav>
 
       {!loading && !error && (
-        <div className="ac-doc-summary" aria-label="Document visual summary">
-          <div className="ac-doc-badges">
-            {doc.audience && <span className="ac-doc-chip">Audience: {doc.audience}</span>}
-            <span className="ac-doc-chip">{doc.headings.length} sections</span>
-            {visualStats.diagrams > 0 && (
-              <span className="ac-doc-chip cyan">{visualStats.diagrams} interactive diagrams</span>
-            )}
-            {visualStats.equations > 0 && (
-              <span className="ac-doc-chip indigo">{visualStats.equations} equations</span>
-            )}
-            {visualStats.tables > 0 && (
-              <span className="ac-doc-chip amber">{visualStats.tables} data tables</span>
-            )}
-            {visualStats.codeBlocks > 0 && (
-              <span className="ac-doc-chip">{visualStats.codeBlocks} code blocks</span>
+        <>
+          <div className="ac-doc-summary" aria-label="Document visual summary">
+            <div className="ac-doc-badges">
+              {doc.docKind && <span className="ac-chip accent">{doc.docKind}</span>}
+              {doc.audience && <span className="ac-chip">{doc.audience}</span>}
+              <span className="ac-chip">{doc.readingMinutes} min · {doc.wordCount.toLocaleString()} words</span>
+              {visualStats.diagrams > 0 && <span className="ac-chip">{visualStats.diagrams} diagrams</span>}
+              {visualStats.equations > 0 && <span className="ac-chip">{visualStats.equations} equations</span>}
+              {visualStats.tables > 0 && <span className="ac-chip">{visualStats.tables} tables</span>}
+            </div>
+            {isCompleted && (
+              <span className="ac-chip accent">
+                <CheckCircleIcon size={14} />
+                <span>Completed</span>
+              </span>
             )}
           </div>
-          {visualStats.diagrams > 0 && (
-            <button
-              type="button"
-              className="ac-tool-btn ac-tool-primary"
-              onClick={() => {
-                const firstDiagram = containerRef.current?.querySelector('.ac-diagram-card')
-                firstDiagram?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-              }}
-            >
-              Jump to First Diagram ↓
-            </button>
+
+          {showCurriculumLayers && (
+            <div className="ac-layer-jumps" aria-label="Four-layer navigation">
+              <button type="button" className="ac-layer-btn" onClick={() => jumpToLayer('analogy')}>
+                1. Analogy
+              </button>
+              <button type="button" className="ac-layer-btn" onClick={() => jumpToLayer('diagram')}>
+                2. Diagram ({visualStats.diagrams})
+              </button>
+              <button type="button" className="ac-layer-btn" onClick={() => jumpToLayer('example')}>
+                3. Worked Example
+              </button>
+              <a
+                href={`/labs/${relatedLab.id}`}
+                className="ac-layer-btn"
+                onClick={(e) => {
+                  e.preventDefault()
+                  onNavigate(`/labs/${relatedLab.id}`)
+                }}
+              >
+                <FlaskIcon size={15} />
+                <span>4. Interactive Lab</span>
+              </a>
+            </div>
           )}
-        </div>
+        </>
       )}
 
       {loading && (
@@ -700,82 +674,74 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
         />
       )}
 
-      {expandedDiagram && (
-        <div
-          className="ac-modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-label={expandedDiagram.title}
-          onClick={() => setExpandedDiagram(null)}
-        >
-          <div className="ac-modal-card" onClick={(e) => e.stopPropagation()}>
-            <div className="ac-modal-head">
-              <div>
-                <span className="ac-diagram-badge">FULLSCREEN INSPECTOR</span>
-                <h2 className="ac-modal-title">{expandedDiagram.title}</h2>
-              </div>
-              <div className="ac-diagram-tools">
-                <button
-                  type="button"
-                  className="ac-tool-btn"
-                  onClick={() => setModalZoom((z) => Math.max(60, z - 25))}
-                >
-                  −
-                </button>
-                <span className="ac-diagram-zoom">{modalZoom}%</span>
-                <button
-                  type="button"
-                  className="ac-tool-btn"
-                  onClick={() => setModalZoom((z) => Math.min(240, z + 25))}
-                >
-                  +
-                </button>
-                <button type="button" className="ac-tool-btn" onClick={() => setModalZoom(100)}>
-                  1:1
-                </button>
-                <button
-                  type="button"
-                  className="ac-tool-btn ac-tool-close"
-                  onClick={() => setExpandedDiagram(null)}
-                >
-                  ✕ Close
-                </button>
-              </div>
-            </div>
-            <div className="ac-modal-stage">
-              <div
-                className="ac-modal-canvas"
-                style={{ width: `${modalZoom}%` }}
-                dangerouslySetInnerHTML={{ __html: expandedDiagram.svgHtml }}
-              />
-            </div>
+      <DiagramLightbox
+        diagram={expandedDiagram}
+        zoom={modalZoom}
+        onZoomChange={setModalZoom}
+        onClose={() => setExpandedDiagram(null)}
+      />
+
+      {!loading && !error && (
+        <div className="ac-related-lab-card">
+          <div>
+            <span className="ac-section-kicker">HANDS-ON VISUAL PRACTICE · {relatedLab.number}</span>
+            <h2 className="ac-card-title">{relatedLab.title}</h2>
+            <p className="ac-card-desc" style={{ marginTop: '0.25rem' }}>{relatedLab.summary}</p>
+          </div>
+          <div className="ac-atlas-actions">
+            <a
+              href={`/labs/${relatedLab.id}`}
+              className="ac-btn primary"
+              onClick={(e) => {
+                e.preventDefault()
+                onNavigate(`/labs/${relatedLab.id}`)
+              }}
+            >
+              <FlaskIcon size={16} />
+              <span>Open Lab</span>
+              <ArrowRightIcon size={16} />
+            </a>
+            <button
+              type="button"
+              className={`ac-btn ${isCompleted ? 'secondary' : 'ghost'}`}
+              onClick={onToggleComplete}
+            >
+              <CheckCircleIcon size={16} />
+              <span>{isCompleted ? 'Completed' : 'Mark Complete'}</span>
+            </button>
           </div>
         </div>
       )}
 
       <nav className="ac-pager" aria-label="Chapter Navigation">
         {prevDoc ? (
-          <button
-            type="button"
+          <a
+            href={docPathToRoute(prevDoc.path)}
             className="ac-pager-btn prev"
-            onClick={() => onSelectDoc(prevDoc.path)}
+            onClick={(e) => {
+              e.preventDefault()
+              onSelectDoc(prevDoc.path)
+            }}
           >
             <span className="ac-pager-dir">← Previous</span>
             <span className="ac-pager-title">{prevDoc.title}</span>
-          </button>
+          </a>
         ) : (
           <div />
         )}
 
         {nextDoc ? (
-          <button
-            type="button"
+          <a
+            href={docPathToRoute(nextDoc.path)}
             className="ac-pager-btn next"
-            onClick={() => onSelectDoc(nextDoc.path)}
+            onClick={(e) => {
+              e.preventDefault()
+              onSelectDoc(nextDoc.path)
+            }}
           >
             <span className="ac-pager-dir">Next →</span>
             <span className="ac-pager-title">{nextDoc.title}</span>
-          </button>
+          </a>
         ) : (
           <div />
         )}
