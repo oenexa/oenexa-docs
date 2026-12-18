@@ -219,6 +219,7 @@
   flex: 1;
   width: 100%;
   max-width: 1480px;
+  min-height: 82vh;
   margin: 0 auto;
   padding: 1.75rem 1.5rem 3.5rem;
 }

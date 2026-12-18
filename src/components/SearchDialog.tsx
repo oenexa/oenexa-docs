@@ -176,48 +176,50 @@ export const SearchDialog: React.FC<SearchDialogProps> = ({
           </button>
         </div>
 
-        <div className="ac-search-results" role="listbox" aria-label="Grouped search results">
+        <div className="ac-search-results">
           {groups.length > 0 ? (
             groups.map((grp) => (
               <div key={grp.sectionLabel}>
                 <h3 className="ac-search-group-label">{grp.sectionLabel}</h3>
-                {grp.items.map((item) => {
-                  runningFlatIdx += 1
-                  const idx = runningFlatIdx
-                  const isActive = idx === activeIndex
-                  const route = docPathToRoute(item.doc.path, item.matchedHeading?.id)
-                  return (
-                    <button
-                      key={item.doc.path}
-                      type="button"
-                      role="option"
-                      aria-selected={isActive}
-                      className={`ac-search-item ${isActive ? 'active' : ''}`}
-                      onClick={() => {
-                        onSelectResult(item.doc.path, item.matchedHeading?.id)
-                        onClose()
-                      }}
-                    >
-                      <div className="ac-search-item-top">
-                        <span className="ac-search-item-title">
-                          {highlightMatch(item.doc.title, query)}
-                        </span>
-                        {item.doc.docKind && <span className="ac-chip">{item.doc.docKind}</span>}
-                      </div>
-                      {item.matchedHeading && (
-                        <div className="ac-search-item-meta">
-                          <span>Heading: {highlightMatch(item.matchedHeading.text, query)}</span>
+                <div role="listbox" aria-label={grp.sectionLabel}>
+                  {grp.items.map((item) => {
+                    runningFlatIdx += 1
+                    const idx = runningFlatIdx
+                    const isActive = idx === activeIndex
+                    const route = docPathToRoute(item.doc.path, item.matchedHeading?.id)
+                    return (
+                      <button
+                        key={item.doc.path}
+                        type="button"
+                        role="option"
+                        aria-selected={isActive}
+                        className={`ac-search-item ${isActive ? 'active' : ''}`}
+                        onClick={() => {
+                          onSelectResult(item.doc.path, item.matchedHeading?.id)
+                          onClose()
+                        }}
+                      >
+                        <div className="ac-search-item-top">
+                          <span className="ac-search-item-title">
+                            {highlightMatch(item.doc.title, query)}
+                          </span>
+                          {item.doc.docKind && <span className="ac-chip">{item.doc.docKind}</span>}
                         </div>
-                      )}
-                      <div className="ac-search-item-meta">
-                        <span>{highlightMatch(route, query)}</span>
-                        <span>
-                          {item.doc.path} · {item.doc.visuals.diagrams} diag · {item.doc.visuals.tables} tbl
-                        </span>
-                      </div>
-                    </button>
-                  )
-                })}
+                        {item.matchedHeading && (
+                          <div className="ac-search-item-meta">
+                            <span>Heading: {highlightMatch(item.matchedHeading.text, query)}</span>
+                          </div>
+                        )}
+                        <div className="ac-search-item-meta">
+                          <span>{highlightMatch(route, query)}</span>
+                          <span>
+                            {item.doc.path} · {item.doc.visuals.diagrams} diag · {item.doc.visuals.tables} tbl
+                          </span>
+                        </div>
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
             ))
           ) : (

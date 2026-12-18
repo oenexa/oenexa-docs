@@ -190,7 +190,7 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
               `<button type="button" class="ac-tool-btn ac-tool-primary" data-diagram-action="expand" title="Inspect fullscreen">${SVG_ICON_HTML.expand}<span>Expand</span></button>` +
               `</div>` +
               `</figcaption>` +
-              `<div class="ac-diagram-stage"><div class="ac-diagram-canvas" data-diagram-canvas="true"><pre class="ac-mermaid-fallback"><code>${escaped}</code></pre></div></div>` +
+              `<div class="ac-diagram-stage" tabindex="0" role="region" aria-label="Scrollable diagram"><div class="ac-diagram-canvas" data-diagram-canvas="true"><pre class="ac-mermaid-fallback"><code>${escaped}</code></pre></div></div>` +
               `<pre class="ac-diagram-source" hidden><code>${escaped}</code></pre>` +
               `</figure>\n`
             )
@@ -211,7 +211,7 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
             `<span class="ac-code-lang">${escapeHtml(label)}</span></div>` +
             `<button type="button" class="ac-copy-btn" data-copy="true">Copy</button>` +
             `</div>` +
-            `<pre><code class="hljs language-${escapeHtml(cleanLang || 'text')}">${highlighted}</code></pre>` +
+            `<pre tabindex="0" aria-label="Scrollable code block"><code class="hljs language-${escapeHtml(cleanLang || 'text')}">${highlighted}</code></pre>` +
             `</div>\n`
           )
         },
@@ -243,7 +243,7 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
             `<button type="button" class="ac-tool-btn" data-table-dl-csv="true" title="Download CSV file">${SVG_ICON_HTML.download}<span>CSV</span></button></div>` +
             `</div>` +
             `<div class="ac-table-chart-panel" data-table-chart-panel="true" hidden></div>` +
-            `<div class="ac-table-wrap"><table><thead><tr>${headCells}</tr></thead><tbody>${bodyRows}</tbody></table></div>` +
+            `<div class="ac-table-wrap" tabindex="0" role="region" aria-label="Scrollable data table"><table><thead><tr>${headCells}</tr></thead><tbody>${bodyRows}</tbody></table></div>` +
             `</div>\n`
           )
         },
@@ -264,6 +264,8 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
       ADD_TAGS: ['button', 'figure', 'figcaption', 'input', 'svg', 'path', 'rect', 'circle', 'polyline', 'line', 'polygon'],
       ADD_ATTR: [
         'scope',
+        'tabindex',
+        'role',
         'data-mermaid',
         'data-copy',
         'data-copy-tex',

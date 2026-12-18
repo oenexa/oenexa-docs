@@ -339,6 +339,13 @@ export function App() {
       />
 
       <main id="main-content" className={`ac-main ${isReaderView ? 'is-reader' : ''}`}>
+        {!index && !indexError && (
+          <div className="ac-loading" aria-live="polite">
+            <div className="ac-spinner" />
+            <span>Loading OENEXA Academy curriculum...</span>
+          </div>
+        )}
+
         {indexError && (
           <div className="ac-error-box" role="alert">
             <strong>Failed to load OENEXA Academy catalog:</strong> {indexError}
