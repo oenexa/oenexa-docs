@@ -50,39 +50,39 @@ flowchart LR
     P10 --> P11["11. Build Your Own\nMini Blockchain"]
 ```
 
-| Stage  | Topic                                                                             | Guide                                                                                                                                        |
-|:-------|:----------------------------------------------------------------------------------|:---------------------------------------------------------------------------------------------------------------------------------------------|
-| **1**  | **Programming Languages In-Depth (Go, WASM, Rust, JS, Solidity & `oenexa-node`)** | [**00-developer-roadmap/01_programming_languages_and_oenexa_depth.md**](./00-developer-roadmap/01_programming_languages_and_oenexa_depth.md) |
-| **2**  | **Cryptography (`SHA-3-256` Sponge, `ML-DSA-65`, `ML-KEM-768`, `Argon2id` + `AES-256-GCM`)** | [**Ch. 3**](./02-cryptography/01_hashing_and_addresses.md), [**Ch. 4**](./02-cryptography/02_post_quantum_signatures_mldsa65.md) & [**Ch. 4B**](./02-cryptography/03_whole_system_crypto_kem_and_keystore.md) |
-| **3**  | **Bitcoin Basics (UTXO Bills vs. Accounts, PoW vs. BFT)**                         | [**07-developer-mastery/01_bitcoin_basics_and_utxo_vs_accounts.md**](./07-developer-mastery/01_bitcoin_basics_and_utxo_vs_accounts.md)       |
-| **4**  | **Ethereum (Accounts, World State, EIP-1559 & Web3 Compatibility)**               | [**07-developer-mastery/02_ethereum_evm_and_web3_concepts.md**](./07-developer-mastery/02_ethereum_evm_and_web3_concepts.md)                 |
-| **5**  | **Solidity (State, Modifiers, Events & Mapping to `OenexaVM`)**                   | [**07-developer-mastery/03_solidity_basics_and_wasm_bridge.md**](./07-developer-mastery/03_solidity_basics_and_wasm_bridge.md)               |
-| **6**  | **Smart Contracts (`OenexaVM` WASM Runtime & M-of-N Multisig)**                   | [**Ch. 11**](./05-privacy-contracts-and-scaling/02_smart_contracts_wasm_vm.md)                                                               |
-| **7**  | **Web3 Projects (Full-Stack dApp, Treasury & Rosetta Architecture)**              | [**07-developer-mastery/04_web3_projects_and_dapp_architecture.md**](./07-developer-mastery/04_web3_projects_and_dapp_architecture.md)       |
-| **8**  | **Security (Reentrancy, Overflow, Replay, Double-Sign & Nullifiers)**             | [**07-developer-mastery/05_blockchain_and_contract_security.md**](./07-developer-mastery/05_blockchain_and_contract_security.md)             |
-| **9**  | **DeFi (`x*y=k` AMMs, Lending LTV, Median Oracles & Staking Yield)**              | [**07-developer-mastery/06_defi_primitives_amm_oracles_staking.md**](./07-developer-mastery/06_defi_primitives_amm_oracles_staking.md)       |
-| **10** | **Blockchain Core (Inside `oenexa-node` Architecture & Block Pipeline)**          | [**07-developer-mastery/07_blockchain_core_oenexa_internals.md**](./07-developer-mastery/07_blockchain_core_oenexa_internals.md)             |
-| **11** | **Build Your Own Blockchain (Complete Runnable Go Project)**                      | [**07-developer-mastery/08_build_your_own_blockchain.md**](./07-developer-mastery/08_build_your_own_blockchain.md)                           |
+| Stage | Guide | Core Focus |
+|:------|:------|:-----------|
+| **1** | [**Stage 1: Programming Languages In-Depth & How OENEXA Uses Go + WASM**](./00-developer-roadmap/01_programming_languages_and_oenexa_depth.md) | Go, WebAssembly, Rust, JS/TS, Solidity, and `oenexa-node` stack |
+| **2** | [**Chapter 3: Cryptographic Hashing (SHA-3-256 Keccak Sponge) & Addresses**](./02-cryptography/01_hashing_and_addresses.md), [**Chapter 4: Post-Quantum Signatures (ML-DSA-65) — Full Internal Mechanics**](./02-cryptography/02_post_quantum_signatures_mldsa65.md) & [**Chapter 4B: ML-KEM-768, Encrypted Keystores (Argon2id + AES-256-GCM) & Whole-System Crypto Map**](./02-cryptography/03_whole_system_crypto_kem_and_keystore.md) | `SHA-3-256` Sponge, `ML-DSA-65`, `ML-KEM-768`, `Argon2id` + `AES-256-GCM` |
+| **3** | [**Stage 3: Bitcoin Basics & UTXO vs. Account Models**](./07-developer-mastery/01_bitcoin_basics_and_utxo_vs_accounts.md) | UTXO bills vs. accounts, PoW vs. BFT |
+| **4** | [**Stage 4: Ethereum, the EVM World Computer & Web3 Compatibility**](./07-developer-mastery/02_ethereum_evm_and_web3_concepts.md) | Accounts, World State, EIP-1559 & Web3 compatibility |
+| **5** | [**Stage 5: Solidity Smart Contracts & How They Map to OenexaVM**](./07-developer-mastery/03_solidity_basics_and_wasm_bridge.md) | State, modifiers, events & mapping to `OenexaVM` |
+| **6** | [**Chapter 11: Smart Contracts & The OenexaVM WebAssembly Runtime**](./05-privacy-contracts-and-scaling/02_smart_contracts_wasm_vm.md) | `OenexaVM` WASM runtime & M-of-N multisig |
+| **7** | [**Stage 7: Web3 Projects — End-to-End dApp & Integration Blueprint**](./07-developer-mastery/04_web3_projects_and_dapp_architecture.md) | Full-stack dApp, treasury & Rosetta architecture |
+| **8** | [**Stage 8: Blockchain & Smart Contract Security (Attacks & Defenses)**](./07-developer-mastery/05_blockchain_and_contract_security.md) | Reentrancy, overflow, replay, double-sign & nullifiers |
+| **9** | [**Stage 9: DeFi Primitives (AMMs, Lending, Oracles & Staking)**](./07-developer-mastery/06_defi_primitives_amm_oracles_staking.md) | `x*y=k` AMMs, lending LTV, median oracles & staking yield |
+| **10** | [**Stage 10: Blockchain Core — Deep Inside oenexa-node Internals**](./07-developer-mastery/07_blockchain_core_oenexa_internals.md) | Inside `oenexa-node` architecture & block pipeline |
+| **11** | [**Stage 11: Build Your Own Blockchain (Complete Hands-On Go Project)**](./07-developer-mastery/08_build_your_own_blockchain.md) | Complete runnable Go blockchain project |
 
 ---
 
 ## Step-by-Step Learning Curriculum
 
 ### Module 1: Foundations — How Blockchain & ONXC Money Work
-1. [**Chapter 1: What Is a Blockchain & What Is OENEXA?**](./01-foundations/01_what_is_blockchain_and_oenexa.md)  
+1. [**Chapter 1: How a Blockchain Works — Deep End-to-End Architecture & ONX Protocol**](./01-foundations/01_what_is_blockchain_and_oenexa.md)  
    *Shared notebooks vs. banks, block headers, cryptographic hash linking (with a real tamper example), L1 vs. L2, and OENEXA's node architecture.*
 2. [**Chapter 2: What Is ONXC Coin & Tokenomics?**](./01-foundations/02_what_is_onxc_coin_and_tokenomics.md)  
    *Why `nano-ONXC` integers prevent rounding bugs, genesis allocations (`5M + 3M + 2M`), bit-shift halvings every 1M blocks, geometric-series `100M` cap proof, fee burns, and staking APY math.*
 
 ### Module 2: Cryptography — How Security & Wallets Work Without Banks
-- [**Deep Guide: Mathematical Foundations of Blockchains & Post-Quantum Cryptography**](./02-cryptography/00_mathematical_foundations_deep_dive.md)  
+- [**Mathematical Foundations of Blockchains & Post-Quantum Cryptography (Deep Guide)**](./02-cryptography/00_mathematical_foundations_deep_dive.md)  
   *Step-by-step proofs for Modular Polynomial Rings ($R_q$), `ML-DSA-65` (`M-LWE`/`M-SIS` + Rejection Sampling + Verifier Cancellation), `NTT` `~77 µs` speedup, `ML-KEM-768` noise cancellation, Shor QFT vs Grover $\sqrt{N}$, Keccak $\chi$ non-linearity, $\text{GF}(2^{128})$ GHASH, EIP-1559, BFT overlap, AMM slippage, and SMT proofs.*
-3. [**Chapter 3: Digital Fingerprints (`SHA-3-256` Keccak Sponge) & Addresses**](./02-cryptography/01_hashing_and_addresses.md)  
+3. [**Chapter 3: Cryptographic Hashing (SHA-3-256 Keccak Sponge) & Addresses**](./02-cryptography/01_hashing_and_addresses.md)  
    *Bitwise logic, Keccak-f[1600] Sponge (`Rate`, `Capacity`, `0x06...0x80` padding, `Theta/Rho/Pi/Chi/Iota`), why `Chi` stops reversal, `53.1%` avalanche bit-flips, and `HexToAddress` normalization.*
-4. [**Chapter 4: Post-Quantum Signatures (`ML-DSA-65`) — Internal Mechanics**](./02-cryptography/02_post_quantum_signatures_mldsa65.md)  
+4. [**Chapter 4: Post-Quantum Signatures (ML-DSA-65) — Full Internal Mechanics**](./02-cryptography/02_post_quantum_signatures_mldsa65.md)  
    *How classical discrete logs work, how Shor's quantum algorithm breaks ECC/RSA, lattice `M-LWE`/`M-SIS` intuition, and a complete pencil-and-paper `KeyGen -> Rejection Sign -> Verify` trace.*
-5. [**Chapter 4B: `ML-KEM-768`, Encrypted Keystores & Whole-System Crypto Map**](./02-cryptography/03_whole_system_crypto_kem_and_keystore.md)  
-   *How `ML-KEM-768` seals private notes, how `Argon2id` (`64 MiB`) + `AES-256-GCM` (`CTR` + `GHASH`) lock `keystore.json`, and how all 5 crypto engines interlock across `oenexa-node`.*
+- [**Chapter 4B: ML-KEM-768, Encrypted Keystores (Argon2id + AES-256-GCM) & Whole-System Crypto Map**](./02-cryptography/03_whole_system_crypto_kem_and_keystore.md)  
+  *How `ML-KEM-768` seals private notes, how `Argon2id` (`64 MiB`) + `AES-256-GCM` (`CTR` + `GHASH`) lock `keystore.json`, and how all 5 crypto engines interlock across `oenexa-node`.*
 
 ### Module 3: Transactions, Fees & Network State
 5. [**Chapter 5: How Transactions Work Step-by-Step**](./03-transactions-and-state/01_how_transactions_work.md)  
@@ -103,12 +103,12 @@ flowchart LR
     *Public vs. private balances, `ML-KEM-768` encrypted notes, `NullifierSet` double-spend blocking, Viewing Keys, Turnstile `Transparent + Shielded == TotalSupply`, and `internal/zk` BN254 Groth16 circuits (`zk audit` / `zk mpc` fail-closed ceremony gate).*
 11. [**Chapter 11: Smart Contracts & The OenexaVM WebAssembly Runtime**](./05-privacy-contracts-and-scaling/02_smart_contracts_wasm_vm.md)  
     *Vending machine model, `wazero` sandboxing, all 8 `env.onxc_*` host functions with a worked counter contract, out-of-gas atomic rollback, read-only `onxc_call`, and M-of-N `ML-DSA-65` multisig walkthrough.*
-12. [**Chapter 12: P2P Networking, Block Sync, L2 Rollups, Oracles & Self-Upgrades**](./05-privacy-contracts-and-scaling/03_p2p_sync_rollups_oracles_and_upgrades.md)  
+12. [**Chapter 12: P2P Networking, Block Sync, Layer-2 Rollups, Oracles & Self-Upgrades**](./05-privacy-contracts-and-scaling/03_p2p_sync_rollups_oracles_and_upgrades.md)  
     *5 `libp2p` gossip topics, optional Kademlia DHT, `64`-block catch-up & snapshot fast-sync (`/oenexa/snapshot/1.0.0`), L2 rollup fraud proofs (`ChallengeBatchWithProof`) & `RollupTxStepCircuit`, median oracle outlier filtering (`ONXC-USD`), and `SHA-3-256` + `ML-DSA-65` `.sig` upgrades.*
 
 ### Module 6: Hands-On Student Labs & Reference
 13. [**Lab 1: Running Your First OENEXA Node & Using the CLI**](./06-hands-on-guides/01_run_a_node_and_cli_tutorial.md)
-14. [**Lab 2: Querying JSON-RPC (`onxc_*`) & Exchange Rosetta API**](./06-hands-on-guides/02_rpc_and_rosetta_api_guide.md)
+14. [**Lab 2: Querying JSON-RPC (onxc_*) & Exchange Rosetta API**](./06-hands-on-guides/02_rpc_and_rosetta_api_guide.md)
 15. [**A-to-Z Blockchain & ONXC Student Glossary**](./GLOSSARY.md)
 
 ---
@@ -149,5 +149,5 @@ flowchart TB
 
 ## Next Steps
 
-- **New to blockchain & ONXC?** Begin with [**Chapter 1: What Is a Blockchain & ONX Chain?**](./01-foundations/01_what_is_blockchain_and_oenexa.md).
+- **New to blockchain & ONXC?** Begin with [**Chapter 1: How a Blockchain Works — Deep End-to-End Architecture & ONX Protocol**](./01-foundations/01_what_is_blockchain_and_oenexa.md).
 - **Deploying or integrating right away?** Explore [**node/README.md**](./node/README.md) or [**api/README.md**](./api/README.md).
