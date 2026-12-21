@@ -1,4 +1,5 @@
-import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
+import React, { Suspense, lazy, useCallback, useEffect, useMemo } from 'react'
+import { BrowserRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { MotionConfig, motion } from 'motion/react'
 import './styles/index.css'
 import type { DocMeta } from './utils/docPaths'
@@ -40,21 +41,9 @@ export function parseInitialDocParam(search: string, pathname: string): string |
   return null
 }
 
-export function App() {
-  const [locationState, setLocationState] = useState<{ pathname: string; hash: string }>(() => {
-    if (typeof window === 'undefined') return { pathname: '/', hash: '' }
-    const redirected = resolveLegacyRedirect(
-      window.location.search,
-      window.location.pathname,
-      window.location.hash,
-    )
-    if (redirected) {
-      window.history.replaceState({}, '', redirected)
-      const [p, h] = redirected.split('#')
-      return { pathname: p || '/', hash: h ? `#${h}` : '' }
-    }
-    return { pathname: window.location.pathname, hash: window.location.hash }
-  })
+function AppShell() {
+  const location = useLocation()
+  const routerNavigate = useNavigate()
 
   const {
     theme,
@@ -100,23 +89,11 @@ export function App() {
   }, [scale])
 
   useEffect(() => {
-    const handlePopState = () => {
-      const redirected = resolveLegacyRedirect(
-        window.location.search,
-        window.location.pathname,
-        window.location.hash
-      )
-      if (redirected) {
-        window.history.replaceState({}, '', redirected)
-        const [p, h] = redirected.split('#')
-        setLocationState({ pathname: p || '/', hash: h ? `#${h}` : '' })
-        return
-      }
-      setLocationState({ pathname: window.location.pathname, hash: window.location.hash })
+    const redirected = resolveLegacyRedirect(location.search, location.pathname, location.hash)
+    if (redirected) {
+      routerNavigate(redirected, { replace: true })
     }
-    window.addEventListener('popstate', handlePopState)
-    return () => window.removeEventListener('popstate', handlePopState)
-  }, [])
+  }, [location.search, location.pathname, location.hash, routerNavigate])
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -129,30 +106,30 @@ export function App() {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [setSearchOpen])
 
-  const navigate = useCallback((rawTarget: string) => {
-    if (typeof window === 'undefined') return
-    const [rawPath, rawHash] = rawTarget.split('#')
-    const pathname = rawPath || '/'
-    const hash = rawHash ? `#${rawHash}` : ''
-    const nextUrl = `${pathname}${hash}`
-    window.history.pushState({}, '', nextUrl)
-    setLocationState({ pathname, hash })
-    setMobileNavOpen(false)
-    if (!hash) {
-      window.scrollTo({ top: 0, behavior: 'smooth' })
-    }
-  }, [])
+  const navigate = useCallback(
+    (rawTarget: string) => {
+      const [rawPath, rawHash] = rawTarget.split('#')
+      const pathname = rawPath || '/'
+      const hash = rawHash ? `#${rawHash}` : ''
+      routerNavigate(`${pathname}${hash}`)
+      setMobileNavOpen(false)
+      if (!hash && typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+      }
+    },
+    [routerNavigate, setMobileNavOpen],
+  )
 
   const selectDoc = useCallback(
     (docPath: string, anchor?: string) => {
       navigate(docPathToRoute(docPath, anchor))
     },
-    [navigate]
+    [navigate],
   )
 
   const parsedRoute = useMemo(
-    () => parseRoute(locationState.pathname, locationState.hash, index?.docs ?? []),
-    [locationState.pathname, locationState.hash, index]
+    () => parseRoute(location.pathname, location.hash, index?.docs ?? []),
+    [location.pathname, location.hash, index],
   )
 
   const activeDoc = useMemo<DocMeta | null>(() => {
@@ -188,13 +165,13 @@ export function App() {
       : null
 
   useEffect(() => {
-    if (!activeDocPath || !docQuery.data || !locationState.hash) return
-    const id = locationState.hash.replace(/^#/, '')
+    if (!activeDocPath || !docQuery.data || !location.hash) return
+    const id = location.hash.replace(/^#/, '')
     const timer = setTimeout(() => {
       document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }, 80)
     return () => clearTimeout(timer)
-  }, [activeDocPath, docQuery.data, locationState.hash])
+  }, [activeDocPath, docQuery.data, location.hash])
 
   useEffect(() => {
     if (!activeDoc) {
@@ -323,123 +300,165 @@ export function App() {
           </div>
         )}
 
-        {index && parsedRoute.kind === 'home' && (
-          <motion.div
-            key="home"
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.16 }}
-          >
-            <HomeLanding
-              index={index}
-              completedPaths={completedPaths}
-              lastDocPath={lastDocPath}
-              storageAvailable={storageAvailable}
-              onSelectDoc={(p) => selectDoc(p)}
-              onNavigate={navigate}
-            />
-          </motion.div>
-        )}
-
-        {parsedRoute.kind === 'labs' && (
-          <Suspense
-            fallback={
-              <div className="ac-loading">
-                <div className="ac-spinner" />
-                <span>Loading Interactive Visual Lab...</span>
-              </div>
+        <Routes>
+          <Route
+            path="/"
+            element={
+              index ? (
+                <motion.div
+                  key="home"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.16 }}
+                >
+                  <HomeLanding
+                    index={index}
+                    completedPaths={completedPaths}
+                    lastDocPath={lastDocPath}
+                    storageAvailable={storageAvailable}
+                    onSelectDoc={(p) => selectDoc(p)}
+                    onNavigate={navigate}
+                  />
+                </motion.div>
+              ) : null
             }
-          >
-            <LabsView
-              activeLabId={parsedRoute.labId}
-              onNavigate={navigate}
-              onSelectDoc={(p) => selectDoc(p)}
-            />
-          </Suspense>
-        )}
-
-        {index && parsedRoute.kind === 'reference-index' && (
-          <ReferenceIndexView
-            index={index}
-            onSelectDoc={(p) => selectDoc(p)}
-            onNavigate={navigate}
           />
-        )}
-
-        {isReaderView && activeDoc && index && (
-          <div className="ac-reader-shell">
-            <Sidebar
-              area={parsedRoute.kind === 'doc' && parsedRoute.area === 'reference' ? 'reference' : 'learn'}
-              sections={index.sections}
-              docs={index.docs}
-              activeDocPath={activeDoc.path}
-              completedPaths={completedPaths}
-              onSelectDoc={(p) => selectDoc(p)}
-              onNavigate={navigate}
-              mobileOpen={mobileNavOpen}
-              onCloseMobile={() => setMobileNavOpen(false)}
-              theme={theme}
-              onToggleTheme={toggleTheme}
-              scale={scale}
-              onCycleScale={cycleScale}
-            />
-
-            <div style={{ minWidth: 0 }}>
-              <MobileOutline
-                headings={activeDoc.headings}
-                isCompleted={isCompleted(activeDoc.path)}
-                onToggleComplete={() => toggleComplete(activeDoc.path)}
-                onSelectAnchor={scrollToAnchor}
-              />
-
+          <Route
+            path="/labs"
+            element={
               <Suspense
                 fallback={
                   <div className="ac-loading">
                     <div className="ac-spinner" />
-                    <span>Loading lesson renderer...</span>
+                    <span>Loading Interactive Visual Lab...</span>
                   </div>
                 }
               >
-                <MarkdownViewer
-                  doc={activeDoc}
-                  markdown={markdown}
-                  loading={docLoading}
-                  error={docError}
-                  prevDoc={prevDoc}
-                  nextDoc={nextDoc}
-                  theme={theme}
-                  isCompleted={isCompleted(activeDoc.path)}
-                  onToggleComplete={() => toggleComplete(activeDoc.path)}
-                  onSelectDoc={selectDoc}
-                  onSelectAnchor={scrollToAnchor}
+                {parsedRoute.kind === 'labs' ? (
+                  <LabsView
+                    activeLabId={parsedRoute.labId}
+                    onNavigate={navigate}
+                    onSelectDoc={(p) => selectDoc(p)}
+                  />
+                ) : null}
+              </Suspense>
+            }
+          />
+          <Route
+            path="/labs/:labId"
+            element={
+              <Suspense
+                fallback={
+                  <div className="ac-loading">
+                    <div className="ac-spinner" />
+                    <span>Loading Interactive Visual Lab...</span>
+                  </div>
+                }
+              >
+                {parsedRoute.kind === 'labs' ? (
+                  <LabsView
+                    activeLabId={parsedRoute.labId}
+                    onNavigate={navigate}
+                    onSelectDoc={(p) => selectDoc(p)}
+                  />
+                ) : null}
+              </Suspense>
+            }
+          />
+          <Route
+            path="/reference"
+            element={
+              index ? (
+                <ReferenceIndexView
+                  index={index}
+                  onSelectDoc={(p) => selectDoc(p)}
                   onNavigate={navigate}
                 />
-              </Suspense>
-            </div>
+              ) : null
+            }
+          />
+          <Route
+            path="*"
+            element={
+              isReaderView && activeDoc && index ? (
+                <div className="ac-reader-shell">
+                  <Sidebar
+                    area={
+                      parsedRoute.kind === 'doc' && parsedRoute.area === 'reference'
+                        ? 'reference'
+                        : 'learn'
+                    }
+                    sections={index.sections}
+                    docs={index.docs}
+                    activeDocPath={activeDoc.path}
+                    completedPaths={completedPaths}
+                    onSelectDoc={(p) => selectDoc(p)}
+                    onNavigate={navigate}
+                    mobileOpen={mobileNavOpen}
+                    onCloseMobile={() => setMobileNavOpen(false)}
+                    theme={theme}
+                    onToggleTheme={toggleTheme}
+                    scale={scale}
+                    onCycleScale={cycleScale}
+                  />
 
-            <TableOfContents
-              headings={activeDoc.headings}
-              isCompleted={isCompleted(activeDoc.path)}
-              onToggleComplete={() => toggleComplete(activeDoc.path)}
-              onSelectAnchor={scrollToAnchor}
-            />
-          </div>
-        )}
+                  <div style={{ minWidth: 0 }}>
+                    <MobileOutline
+                      headings={activeDoc.headings}
+                      isCompleted={isCompleted(activeDoc.path)}
+                      onToggleComplete={() => toggleComplete(activeDoc.path)}
+                      onSelectAnchor={scrollToAnchor}
+                    />
 
-        {index && parsedRoute.kind === 'not-found' && (
-          <div className="ac-error-box" role="alert">
-            <strong>Route not found:</strong> <code>{parsedRoute.pathname}</code> is not an
-            indexed Academy lesson, lab, or reference document.{' '}
-            <button
-              type="button"
-              className="ac-btn primary"
-              style={{ marginLeft: '0.75rem' }}
-              onClick={() => navigate('/')}
-            >
-              Return to Academy Home
-            </button>
-          </div>
-        )}
+                    <Suspense
+                      fallback={
+                        <div className="ac-loading">
+                          <div className="ac-spinner" />
+                          <span>Loading lesson renderer...</span>
+                        </div>
+                      }
+                    >
+                      <MarkdownViewer
+                        doc={activeDoc}
+                        markdown={markdown}
+                        loading={docLoading}
+                        error={docError}
+                        prevDoc={prevDoc}
+                        nextDoc={nextDoc}
+                        theme={theme}
+                        isCompleted={isCompleted(activeDoc.path)}
+                        onToggleComplete={() => toggleComplete(activeDoc.path)}
+                        onSelectDoc={selectDoc}
+                        onSelectAnchor={scrollToAnchor}
+                        onNavigate={navigate}
+                      />
+                    </Suspense>
+                  </div>
+
+                  <TableOfContents
+                    headings={activeDoc.headings}
+                    isCompleted={isCompleted(activeDoc.path)}
+                    onToggleComplete={() => toggleComplete(activeDoc.path)}
+                    onSelectAnchor={scrollToAnchor}
+                  />
+                </div>
+              ) : index && parsedRoute.kind === 'not-found' ? (
+                <div className="ac-error-box" role="alert">
+                  <strong>Route not found:</strong> <code>{parsedRoute.pathname}</code> is not an
+                  indexed Academy lesson, lab, or reference document.{' '}
+                  <button
+                    type="button"
+                    className="ac-btn primary"
+                    style={{ marginLeft: '0.75rem' }}
+                    onClick={() => navigate('/')}
+                  >
+                    Return to Academy Home
+                  </button>
+                </div>
+              ) : null
+            }
+          />
+        </Routes>
       </main>
 
       <footer className="ac-footer">
@@ -454,6 +473,14 @@ export function App() {
       </footer>
     </div>
     </MotionConfig>
+  )
+}
+
+export function App() {
+  return (
+    <BrowserRouter>
+      <AppShell />
+    </BrowserRouter>
   )
 }
 
