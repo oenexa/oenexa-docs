@@ -137,4 +137,13 @@ There is no repository-wide quarantine marker for flaky tests.
 - The node `AUDIT.md` still describes pre-hardening CI (vet/test only). The
   current workflow includes race, six fuzz smoke jobs, gosec, govulncheck,
   secret checks, and Docker build/push. Treat `ci.yml` as authoritative.
-- This Academy portal (`oenexa-docs`) executes `npm test` (`vitest run` across [src/test/academy.test.tsx](../src/test/academy.test.tsx), validating docs indexing, UI rendering, KaTeX, and Mermaid parsing across every doc) plus `npm run build` (`tsc && vite build`).
+- This Academy portal (`oenexa-docs`) executes `npm test` (`vitest run` across [src/test/academy.test.tsx](../src/test/academy.test.tsx) and [src/test/enterpriseStack.test.tsx](../src/test/enterpriseStack.test.tsx), validating docs indexing, UI rendering, KaTeX, and Mermaid parsing across every doc), `npm run lint`, `npm run build` (`tsc && vite build`), and `npm run test:e2e` (`playwright test`).
+
+> **Key Takeaways**
+> - `oenexa-node` CI enforces `-race`, six fuzz smoke targets, `golangci-lint`, `gosec`, and `govulncheck` alongside `< 385`-line single-responsibility file caps.
+> - `oenexa-docs` CI validates every Mermaid diagram, KaTeX equation, WCAG 2.2 AA accessibility (`axe-core`), and multi-viewport responsiveness.
+
+## Next Steps
+
+- **Inspect test suites by layer:** See [Unit Tests](./unit/README.md), [Integration Tests](./integration/README.md), and [E2E Tests](./e2e/README.md).
+- **Review recorded node test evidence:** Open [Testing Evidence](../node/appendices/TESTING_EVIDENCE.md).

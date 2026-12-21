@@ -95,3 +95,12 @@ Export metric names include `onxc_chain_height`, `onxc_peer_count`,
 | `-32603` | Internal error (including VM reverts) |
 
 See the linked references for method-by-method details.
+
+> **Key Takeaways**
+> - `oenexa-node` exposes JSON-RPC 2.0, Rosetta 1.4.14, WebSocket (`/ws`), SSE (`/api/events`), and health probes on port `8545`, while Prometheus `/metrics` runs isolated on port `9090`.
+> - Static Bearer authentication uses constant-time comparison (`subtle.ConstantTimeCompare`), and rate limiting keys on `RemoteAddr` (`100 req/s`, burst `250`).
+
+## Next Steps
+
+- **Inspect every RPC method:** Read [JSON-RPC Reference](./JSON_RPC_REFERENCE.md) or [Rosetta Reference](./ROSETTA_REFERENCE.md).
+- **Run CLI commands locally:** Follow [CLI Reference](./CLI_REFERENCE.md) or [Lab 2: Querying JSON-RPC & Rosetta](../06-hands-on-guides/02_rpc_and_rosetta_api_guide.md).

@@ -95,3 +95,12 @@ ends with its own coverage checklist.
 When code changes, update the volume that owns the behavior, the source-anchor
 table in that volume, its coverage checklist, and this index if names or scope
 change. Never silently convert an **Open gap** into an **Implemented** claim.
+
+> **Key Takeaways**
+> - Every volume (`01`–`08`) and appendix (`ADR-001`–`008`, Threat Model, Runbooks) is anchored directly to Go source files in `oenexa-node`.
+> - Status labels distinguish **Implemented**, **Partial**, **Test-only**, and **Open gap** transparently for auditors and operators.
+
+## Next Steps
+
+- **Start the engineering deep dive:** Open [Volume 01: Overview, Vision & Fundamentals](./01_OVERVIEW_VISION_FUNDAMENTALS.md) or [Documentation Coverage Map](./DOCUMENTATION_COVERAGE.md).
+- **Explore architecture decisions & threat model:** Review [Appendices Index](./appendices/README.md).

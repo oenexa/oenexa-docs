@@ -21,3 +21,12 @@
 The main RPC server listens on `8545` by default. Prometheus metrics are on a
 separate server, normally `9090`, and are disabled unless enabled by CLI flag
 or config.
+
+> **Key Takeaways**
+> - Always monitor `/healthz`, `/livez`, and `/readyz` (`503 not ready` until height `> 0` and LevelDB stores are open).
+> - Keep port `9090` (`/metrics`) firewalled from public ingress; expose only authenticated/TLS-terminated RPC gateways.
+
+## Next Steps
+
+- **Deploy or back up a validator:** Read [Node Operations Guide](./NODE_OPERATIONS_GUIDE.md).
+- **Handle degraded service or upgrades:** Follow [RB-001 Service Degradation](../runbooks/RB-001-service-degradation.md) or [Upgrades Guide](./UPGRADES.md).

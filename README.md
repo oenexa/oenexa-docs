@@ -18,7 +18,7 @@ This repository is written from scratch for **students, first-time blockchain le
 
 ## Zero-to-Expert Study & Node Engineering Track
 
-This repository contains **exclusively** blockchain study materials and `oenexa-node` engineering documentation (`70` indexed documents), ordered cleanly from first principles to production validator engineering:
+This repository contains **exclusively** blockchain study materials and `oenexa-node` engineering documentation (`66` indexed documents), ordered cleanly from first principles to production validator engineering:
 
 | Level | Audience | Modules & Engineering Suites | Start Here |
 |:------|:---------|:-----------------------------|:-----------|
