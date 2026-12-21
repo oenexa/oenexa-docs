@@ -44,16 +44,31 @@ describe('OENEXA Academy Portal Suite', () => {
       expect(raw).not.toMatch(/Show Answer/i)
     }
 
-    const excluded = [
+    const misplacedPaths = [
       'planning/OENGO_DEVELOPMENT_PLAN.md',
       'planning/OENEXA_AI_SYSTEM_NOTE.md',
       'deployment/PRODUCTION_DEPLOYMENT_GUIDE.md',
       'deployment/ECOSYSTEM_DOCKER_GUIDE.md',
+      'deployment/INDEPENDENT_SERVICE_DEPLOYMENT_SOP.md',
       'architecture/OENEXA_ECOSYSTEM_MANIFEST.md',
       'architecture/OENEXA_AI_DEVELOPER_MANIFEST.md',
+      'architecture/AI_AGENT_DEVELOPER_REPO_MAPPING.md',
+      'architecture/OENEXA_DEVELOPER_AND_AI_AGENT_GOVERNANCE_STANDARD.md',
+      'STATUS.md',
+    ]
+    for (const p of misplacedPaths) {
+      expect(fs.existsSync(path.resolve(process.cwd(), p))).toBe(false)
+      expect(index.docs.some((d) => d.path === p)).toBe(false)
+    }
+
+    const excluded = [
       'EVENTS.md',
       'AGENTS.md',
       'ROADMAP.md',
+      'DEPLOYMENT.md',
+      'docs/status/ACADEMY_UI_UPGRADE_STATUS.md',
+      'security/threat-model.md',
+      'adr/0001-record-architecture-decisions.md',
     ]
     for (const p of excluded) {
       expect(index.docs.some((d) => d.path === p)).toBe(false)

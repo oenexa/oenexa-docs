@@ -1,9 +1,6 @@
-﻿# Events Specification: oenexa-docs
+﻿# Events Specification: `oenexa-docs` (`academy.oenexa.com`)
 
-> **Asynchronous Protocol:** CloudEvents v1.0 over Kafka / NATS  
-> **Schema Standard:** JSON Schema / Apache Avro  
+`oenexa-docs` is a static React/Vite/Nginx educational portal (`academy.oenexa.com`) serving compiled Markdown curriculum, reference documentation, and offline browser Visual Labs.
 
-## Emitted Events
-- \com.oenexa.oenexa.docs.state_changed.v1\
-
-Detailed schemas are maintained in [\/events/v1/\](file:///C:/workspace/oenexarepo/oenexa-docs/events/v1/).
+- **Asynchronous Event Broker:** None (no Kafka, NATS, or backend CloudEvents streams are emitted or consumed by this repository).
+- **Blockchain / Node Real-Time Subscriptions:** Real-time block and transaction streams (`subscribeBlocks`, `subscribeNewHeads`) belong to [`oenexa-node`](https://github.com/oenexa/oenexa-node) and are documented in [`api/JSON_RPC_REFERENCE.md`](./api/JSON_RPC_REFERENCE.md).

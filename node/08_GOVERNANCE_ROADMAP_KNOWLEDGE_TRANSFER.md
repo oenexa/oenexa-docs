@@ -291,7 +291,7 @@ Roadmap claims are classified only from evidence in this repository and directly
 - `oenexa-node/SECURITY.md` — supported-version statement.
 - `oenexa-node/.github/workflows/ci.yml` — executable CI/CD evidence.
 - `oenexa-node/adr/` — accepted ADRs.
-- `oenexa-docs/planning/OENGO_DEVELOPMENT_PLAN.md` — ecosystem/dApp plan, **not** a node protocol roadmap.
+- `oengo-api/docs/planning/OENGO_DEVELOPMENT_PLAN.md` — commerce/dApp plan housed in the `oengo-api` repository, **not** a node protocol roadmap.
 
 A checked box in a stale roadmap is **not** implementation evidence. For example, `ROADMAP.md:5` says ArgoCD GitOps is complete, but the node CI workflow deploys by `git reset --hard` plus `docker compose` on a VPS (`ci.yml:105-122`), and no ArgoCD application manifest exists in the node repository.
 
@@ -309,7 +309,7 @@ A checked box in a stale roadmap is **not** implementation evidence. For example
 | Post-quantum cryptography & ZK circuit audit readiness | **Tooling Implemented; External Gate Open** | Automated `internal/zk` R1CS soundness probes (`oenexa-node zk audit`), 2-party Groth16 `mpcsetup` tooling (`oenexa-node zk mpc`), and ML-DSA-65 `ceremony_manifest.json` gate (`require_audit_manifest`) are shipped; external independent human third-party circuit audit & public MPC ceremony execution remain required before setting `[zk] enabled = true` in production. |
 | Multi-region active-active read replica support | **Deferred** | `ROADMAP.md:11` lists it unchecked. Storage is local LevelDB via `internal/storage`; no replica topology code exists. |
 | Node protocol version 2 / version 3 | **Not implemented/no roadmap evidence** | `CHANGELOG.md` records `[1.0.0] - 2026-11-15` and `Unreleased`; `SECURITY.md:4-7` supports `1.0.x`. No grounded v2/v3 protocol definition exists. |
-| OENGo Phase 1–5 program | **Not implemented/no roadmap evidence for the node** | `oenexa-docs/planning/OENGO_DEVELOPMENT_PLAN.md:13-19` describes a commerce/dApp roadmap. It consumes node RPC methods but does not define node protocol phases. |
+| OENGo Phase 1–5 program | **Not implemented/no roadmap evidence for the node** | `oengo-api/docs/planning/OENGO_DEVELOPMENT_PLAN.md:13-19` describes a commerce/dApp roadmap. It consumes node RPC methods but does not define node protocol phases. |
 | Production proposal/veto ingress | **Not implemented/no roadmap evidence** | `manager.go:238-245` comment says P2P calls `AddProposal`, but all callers are tests. No topic, RPC method, or CLI command exists. |
 | Authenticated security-council veto | **Not implemented/no roadmap evidence** | `scheduler.go:16` names a council in an error; no role model or authorization check exists. |
 | Durable governance event store | **Not implemented/no roadmap evidence** | Only `vetoReasons` map and `log.Printf` exist (`scheduler.go:94,136-138`). |

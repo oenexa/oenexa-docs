@@ -1,11 +1,11 @@
-﻿# ADR-0001: Record Architecture Decisions in oenexa-docs
+﻿# ADR-0001: Record Architecture Decisions in `oenexa-docs`
 
 - **Status:** Accepted
-- **Deciders:** Enterprise Architecture Board, Domain Lead
+- **Deciders:** OENEXA Academy Maintainers
 - **Date:** 2026-11-15
 
 ## Context and Problem Statement
-We need an immutable, transparent method to record architectural and design decisions for oenexa-docs.
+We need a transparent, version-controlled way to record architectural and UI/build decisions for the `oenexa-docs` (`academy.oenexa.com`) documentation portal separately from ONX Chain protocol decisions.
 
 ## Decision Outcome
-We will use Architectural Decision Records (ADRs) following the MADR format within the \/adr/\ directory of this repository.
+Portal-specific ADRs for `oenexa-docs` live in `adr/` following MADR format. Protocol and runtime ADRs for the ONX Chain full node remain in `node/appendices/ADR/` and in [`oenexa-node/docs/adr/`](https://github.com/oenexa/oenexa-node).
