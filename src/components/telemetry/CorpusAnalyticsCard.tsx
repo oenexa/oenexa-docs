@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react'
+import { Cell, Pie, PieChart, Tooltip } from 'recharts'
 import type { DocsIndex, SectionSummary } from '../../utils/docPaths'
 
 export interface CorpusAnalyticsCardProps {
@@ -67,7 +68,7 @@ export const CorpusAnalyticsCard: React.FC<CorpusAnalyticsCardProps> = ({
 }) => {
   const [activeDomainId, setActiveDomainId] = useState<string>('all')
 
-  const { totalWords, totalMinutes, sectionStats, domainStats, donutSegments } = useMemo(() => {
+  const { totalWords, totalMinutes, sectionStats, domainStats } = useMemo(() => {
     const wordsSum = index.docs.reduce((acc, d) => acc + d.wordCount, 0)
     const minsSum = index.docs.reduce((acc, d) => acc + d.readingMinutes, 0)
     const secStats = buildSectionStats(index.sections, index.docs)
@@ -86,21 +87,11 @@ export const CorpusAnalyticsCard: React.FC<CorpusAnalyticsCardProps> = ({
       }
     })
 
-    const circumference = 2 * Math.PI * 52
-    let offset = 0
-    const segs = dStats.map((d) => {
-      const len = index.totalDocs > 0 ? (d.docCount / index.totalDocs) * circumference : 0
-      const seg = { ...d, dasharray: `${len.toFixed(2)} ${circumference.toFixed(2)}`, dashoffset: -offset }
-      offset += len
-      return seg
-    })
-
     return {
       totalWords: wordsSum,
       totalMinutes: minsSum,
       sectionStats: secStats,
       domainStats: dStats,
-      donutSegments: segs,
     }
   }, [index])
 
@@ -133,32 +124,67 @@ export const CorpusAnalyticsCard: React.FC<CorpusAnalyticsCardProps> = ({
       </div>
 
       <div className="ac-corpus-overview">
-        <svg viewBox="0 0 140 140" className="ac-donut-svg" aria-label="Documentation domain split">
-          <circle cx="70" cy="70" r="52" className="ac-donut-track" strokeWidth="14" fill="none" />
-          {donutSegments.map((seg) => (
-            <circle
-              key={seg.id}
-              cx="70"
-              cy="70"
-              r="52"
-              fill="none"
-              stroke={seg.color}
-              strokeWidth={activeDomainId === seg.id ? 17 : 14}
-              strokeOpacity={activeDomainId === 'all' || activeDomainId === seg.id ? 1 : 0.35}
-              strokeDasharray={seg.dasharray}
-              strokeDashoffset={seg.dashoffset}
-              transform="rotate(-90 70 70)"
-              style={{ cursor: 'pointer', transition: 'all 0.2s ease' }}
-              onClick={() => setActiveDomainId((prev) => (prev === seg.id ? 'all' : seg.id))}
+        <div
+          className="ac-donut-svg"
+          role="img"
+          aria-label="Documentation domain split"
+          style={{ position: 'relative', width: 140, height: 140 }}
+        >
+          <PieChart width={140} height={140}>
+            <Pie
+              data={domainStats}
+              dataKey="docCount"
+              nameKey="label"
+              cx="50%"
+              cy="50%"
+              innerRadius={45}
+              outerRadius={60}
+              paddingAngle={2}
+              stroke="none"
+              isAnimationActive={false}
+              onClick={(_entry, idx) => {
+                const seg = domainStats[idx]
+                if (seg) setActiveDomainId((prev) => (prev === seg.id ? 'all' : seg.id))
+              }}
+            >
+              {domainStats.map((seg) => (
+                <Cell
+                  key={seg.id}
+                  fill={seg.color}
+                  fillOpacity={activeDomainId === 'all' || activeDomainId === seg.id ? 1 : 0.35}
+                  style={{ cursor: 'pointer' }}
+                />
+              ))}
+            </Pie>
+            <Tooltip
+              formatter={(value) => [`${String(value ?? 0)} docs`, 'Track']}
+              contentStyle={{
+                background: 'var(--bg-elevated, #0e111b)',
+                border: '1px solid var(--border, #1b2133)',
+                borderRadius: 8,
+                fontSize: 12,
+              }}
             />
-          ))}
-          <text x="70" y="66" textAnchor="middle" className="ac-donut-val">
-            {index.totalDocs}
-          </text>
-          <text x="70" y="84" textAnchor="middle" className="ac-donut-sub">
-            DOCS
-          </text>
-        </svg>
+          </PieChart>
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              pointerEvents: 'none',
+            }}
+          >
+            <span className="ac-donut-val" style={{ fontSize: '1.25rem', fontWeight: 700 }}>
+              {index.totalDocs}
+            </span>
+            <span className="ac-donut-sub" style={{ fontSize: '0.65rem', letterSpacing: '0.08em' }}>
+              DOCS
+            </span>
+          </div>
+        </div>
 
         <div className="ac-domain-legend">
           <button

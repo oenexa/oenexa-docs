@@ -1,7 +1,10 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
+import { MotionConfig, motion } from 'motion/react'
 import './styles/index.css'
-import type { DocMeta, DocsIndex } from './utils/docPaths'
+import type { DocMeta } from './utils/docPaths'
 import { useLearningProgress } from './utils/progress'
+import { useAcademyStore } from './store/academyStore'
+import { useDocMarkdownQuery, useDocsIndexQuery } from './hooks/useAcademyQueries'
 import {
   docPathToRoute,
   getRouteMeta,
@@ -10,7 +13,7 @@ import {
   parseRoute,
   resolveLegacyRedirect,
 } from './utils/routes'
-import { Header, type AcademyTheme, type ReaderScale } from './components/Header'
+import { Header } from './components/Header'
 import { HomeLanding } from './components/HomeLanding'
 import { ReferenceIndexView } from './components/ReferenceIndexView'
 import { SearchDialog } from './components/SearchDialog'
@@ -37,35 +40,13 @@ export function parseInitialDocParam(search: string, pathname: string): string |
   return null
 }
 
-function readStoredString(key: string): string | null {
-  try {
-    return typeof window !== 'undefined' && window.localStorage
-      ? window.localStorage.getItem(key)
-      : null
-  } catch {
-    return null
-  }
-}
-
-function writeStoredString(key: string, val: string): void {
-  try {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      window.localStorage.setItem(key, val)
-    }
-  } catch {
-    // Storage unavailable in restricted browser context
-  }
-}
-
 export function App() {
-  const [index, setIndex] = useState<DocsIndex | null>(null)
-  const [indexError, setIndexError] = useState<string | null>(null)
   const [locationState, setLocationState] = useState<{ pathname: string; hash: string }>(() => {
     if (typeof window === 'undefined') return { pathname: '/', hash: '' }
     const redirected = resolveLegacyRedirect(
       window.location.search,
       window.location.pathname,
-      window.location.hash
+      window.location.hash,
     )
     if (redirected) {
       window.history.replaceState({}, '', redirected)
@@ -75,22 +56,27 @@ export function App() {
     return { pathname: window.location.pathname, hash: window.location.hash }
   })
 
-  const [markdown, setMarkdown] = useState<string>('')
-  const [docLoading, setDocLoading] = useState<boolean>(false)
-  const [docError, setDocError] = useState<string | null>(null)
-  const [mobileNavOpen, setMobileNavOpen] = useState<boolean>(false)
-  const [searchOpen, setSearchOpen] = useState<boolean>(false)
-  const [readProgress, setReadProgress] = useState<number>(0)
+  const {
+    theme,
+    scale,
+    mobileNavOpen,
+    searchOpen,
+    readProgress,
+    toggleTheme,
+    setScale,
+    setMobileNavOpen,
+    toggleMobileNav,
+    setSearchOpen,
+    setReadProgress,
+  } = useAcademyStore()
 
-  const [theme, setTheme] = useState<AcademyTheme>(() => {
-    const saved = readStoredString('oenexa_academy_theme')
-    return saved === 'light' ? 'light' : 'dark'
-  })
-
-  const [scale, setScale] = useState<ReaderScale>(() => {
-    const saved = readStoredString('oenexa_academy_scale')
-    return saved === 'sm' || saved === 'lg' ? saved : 'md'
-  })
+  const docsIndexQuery = useDocsIndexQuery()
+  const index = docsIndexQuery.data ?? null
+  const indexError = docsIndexQuery.error
+    ? docsIndexQuery.error instanceof Error
+      ? docsIndexQuery.error.message
+      : String(docsIndexQuery.error)
+    : null
 
   const {
     completedPaths,
@@ -105,33 +91,13 @@ export function App() {
     if (typeof document !== 'undefined') {
       document.documentElement.setAttribute('data-theme', theme)
     }
-    writeStoredString('oenexa_academy_theme', theme)
   }, [theme])
 
   useEffect(() => {
     if (typeof document !== 'undefined') {
       document.documentElement.setAttribute('data-scale', scale)
     }
-    writeStoredString('oenexa_academy_scale', scale)
   }, [scale])
-
-  useEffect(() => {
-    let active = true
-    fetch('/docs-index.json')
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`)
-        return res.json()
-      })
-      .then((data: DocsIndex) => {
-        if (active) setIndex(data)
-      })
-      .catch((err) => {
-        if (active) setIndexError(err instanceof Error ? err.message : String(err))
-      })
-    return () => {
-      active = false
-    }
-  }, [])
 
   useEffect(() => {
     const handlePopState = () => {
@@ -156,12 +122,12 @@ export function App() {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
-        setSearchOpen((prev) => !prev)
+        setSearchOpen(!useAcademyStore.getState().searchOpen)
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [])
+  }, [setSearchOpen])
 
   const navigate = useCallback((rawTarget: string) => {
     if (typeof window === 'undefined') return
@@ -210,41 +176,25 @@ export function App() {
     }
   }, [activeDoc, recordVisit])
 
+  const activeDocPath = parsedRoute.kind === 'doc' ? parsedRoute.docPath : null
+  const docQuery = useDocMarkdownQuery(activeDocPath)
+  const markdown = activeDocPath ? (docQuery.data ?? '') : ''
+  const docLoading = Boolean(activeDocPath) && docQuery.isPending
+  const docError =
+    activeDocPath && docQuery.error
+      ? docQuery.error instanceof Error
+        ? `Failed to fetch ${activeDocPath} (${docQuery.error.message})`
+        : String(docQuery.error)
+      : null
+
   useEffect(() => {
-    const activePath = parsedRoute.kind === 'doc' ? parsedRoute.docPath : null
-    if (!activePath) {
-      setMarkdown('')
-      setDocError(null)
-      return
-    }
-    let active = true
-    setDocLoading(true)
-    setDocError(null)
-    fetch(`/raw/${activePath}`)
-      .then((res) => {
-        if (!res.ok) throw new Error(`Failed to fetch ${activePath} (HTTP ${res.status})`)
-        return res.text()
-      })
-      .then((text) => {
-        if (!active) return
-        setMarkdown(text)
-        setDocLoading(false)
-        if (locationState.hash) {
-          const id = locationState.hash.replace(/^#/, '')
-          setTimeout(() => {
-            document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-          }, 80)
-        }
-      })
-      .catch((err) => {
-        if (!active) return
-        setDocError(err instanceof Error ? err.message : String(err))
-        setDocLoading(false)
-      })
-    return () => {
-      active = false
-    }
-  }, [parsedRoute, locationState.hash])
+    if (!activeDocPath || !docQuery.data || !locationState.hash) return
+    const id = locationState.hash.replace(/^#/, '')
+    const timer = setTimeout(() => {
+      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, 80)
+    return () => clearTimeout(timer)
+  }, [activeDocPath, docQuery.data, locationState.hash])
 
   useEffect(() => {
     if (!activeDoc) {
@@ -289,7 +239,7 @@ export function App() {
   }, [index, activeDoc])
 
   const cycleScale = () => {
-    setScale((prev) => (prev === 'sm' ? 'md' : prev === 'md' ? 'lg' : 'sm'))
+    setScale(scale === 'sm' ? 'md' : scale === 'md' ? 'lg' : 'sm')
   }
 
   const activeArea =
@@ -305,6 +255,7 @@ export function App() {
   const isReaderView = parsedRoute.kind === 'doc' && activeDoc !== null
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="ac-shell">
       <a href="#main-content" className="ac-skip-link">
         Skip to main content
@@ -324,9 +275,9 @@ export function App() {
         onNavigate={navigate}
         onOpenSearch={() => setSearchOpen(true)}
         mobileNavOpen={mobileNavOpen}
-        onToggleMobileNav={() => setMobileNavOpen((prev) => !prev)}
+        onToggleMobileNav={toggleMobileNav}
         theme={theme}
-        onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+        onToggleTheme={toggleTheme}
         scale={scale}
         onCycleScale={cycleScale}
       />
@@ -365,7 +316,7 @@ export function App() {
               mobileOpen={mobileNavOpen}
               onCloseMobile={() => setMobileNavOpen(false)}
               theme={theme}
-              onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+              onToggleTheme={toggleTheme}
               scale={scale}
               onCycleScale={cycleScale}
             />
@@ -373,14 +324,21 @@ export function App() {
         )}
 
         {index && parsedRoute.kind === 'home' && (
-          <HomeLanding
-            index={index}
-            completedPaths={completedPaths}
-            lastDocPath={lastDocPath}
-            storageAvailable={storageAvailable}
-            onSelectDoc={(p) => selectDoc(p)}
-            onNavigate={navigate}
-          />
+          <motion.div
+            key="home"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.16 }}
+          >
+            <HomeLanding
+              index={index}
+              completedPaths={completedPaths}
+              lastDocPath={lastDocPath}
+              storageAvailable={storageAvailable}
+              onSelectDoc={(p) => selectDoc(p)}
+              onNavigate={navigate}
+            />
+          </motion.div>
         )}
 
         {parsedRoute.kind === 'labs' && (
@@ -421,7 +379,7 @@ export function App() {
               mobileOpen={mobileNavOpen}
               onCloseMobile={() => setMobileNavOpen(false)}
               theme={theme}
-              onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+              onToggleTheme={toggleTheme}
               scale={scale}
               onCycleScale={cycleScale}
             />
@@ -495,6 +453,7 @@ export function App() {
         </div>
       </footer>
     </div>
+    </MotionConfig>
   )
 }
 

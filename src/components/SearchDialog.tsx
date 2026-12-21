@@ -1,7 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
+import * as RadixDialog from '@radix-ui/react-dialog'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { Search, X } from 'lucide-react'
 import type { DocMeta } from '../utils/docPaths'
 import { docPathToRoute } from '../utils/routes'
-import { CloseIcon, SearchIcon } from './Icons'
+import { academySearchSchema, type AcademySearchFormValues } from '../schemas/search'
 
 export interface SearchResultItem {
   doc: DocMeta
@@ -27,7 +31,7 @@ function highlightMatch(text: string, query: string): React.ReactNode {
       </mark>
     ) : (
       <React.Fragment key={idx}>{part}</React.Fragment>
-    )
+    ),
   )
 }
 
@@ -37,9 +41,21 @@ export const SearchDialog: React.FC<SearchDialogProps> = ({
   onClose,
   onSelectResult,
 }) => {
-  const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
-  const inputRef = useRef<HTMLInputElement>(null)
+  const inputRef = useRef<HTMLInputElement | null>(null)
+
+  const {
+    register,
+    watch,
+    formState: { errors },
+  } = useForm<AcademySearchFormValues>({
+    resolver: zodResolver(academySearchSchema),
+    mode: 'onChange',
+    defaultValues: { query: '' },
+  })
+
+  const query = watch('query') ?? ''
+  const queryReg = register('query')
 
   useEffect(() => {
     if (open) {
@@ -115,14 +131,7 @@ export const SearchDialog: React.FC<SearchDialogProps> = ({
     setActiveIndex(0)
   }, [query])
 
-  if (!open) return null
-
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') {
-      e.preventDefault()
-      onClose()
-      return
-    }
     if (e.key === 'ArrowDown' && flat.length > 0) {
       e.preventDefault()
       setActiveIndex((prev) => (prev + 1) % flat.length)
@@ -146,94 +155,116 @@ export const SearchDialog: React.FC<SearchDialogProps> = ({
   let runningFlatIdx = -1
 
   return (
-    <div
-      className="ac-search-modal-backdrop"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Search documentation"
-      onClick={onClose}
-      onKeyDown={handleKeyDown}
-    >
-      <div className="ac-search-modal" onClick={(e) => e.stopPropagation()}>
-        <div className="ac-search-modal-head">
-          <SearchIcon size={18} />
-          <input
-            ref={inputRef}
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search chapters, RPC methods, BFT, ML-DSA-65, runbooks..."
-            className="ac-search-modal-input"
-            aria-label="Search Academy and Reference documentation"
-          />
-          <button
-            type="button"
-            className="ac-icon-btn"
-            onClick={onClose}
-            aria-label="Close search dialog"
-          >
-            <CloseIcon size={18} />
-          </button>
-        </div>
+    <RadixDialog.Root open={open} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
+      <RadixDialog.Portal>
+        <RadixDialog.Overlay className="ac-search-modal-backdrop" onClick={onClose} />
+        <RadixDialog.Content
+          className="ac-search-modal"
+          aria-label="Search documentation"
+          aria-labelledby={undefined}
+          aria-describedby={undefined}
+          onKeyDown={handleKeyDown}
+          style={{
+            position: 'fixed',
+            top: '12vh',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 1001,
+          }}
+        >
+          <RadixDialog.Title className="sr-only" style={{ display: 'none' }}>
+            Search documentation
+          </RadixDialog.Title>
+          <div className="ac-search-modal-head">
+            <Search size={18} aria-hidden="true" />
+            <input
+              {...queryReg}
+              ref={(el) => {
+                queryReg.ref(el)
+                inputRef.current = el
+              }}
+              type="search"
+              placeholder="Search chapters, RPC methods, BFT, ML-DSA-65, runbooks..."
+              className="ac-search-modal-input"
+              aria-label="Search Academy and Reference documentation"
+              aria-invalid={Boolean(errors.query)}
+            />
+            <button
+              type="button"
+              className="ac-icon-btn"
+              onClick={onClose}
+              aria-label="Close search dialog"
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+          </div>
 
-        <div className="ac-search-results">
-          {groups.length > 0 ? (
-            groups.map((grp) => (
-              <div key={grp.sectionLabel}>
-                <h3 className="ac-search-group-label">{grp.sectionLabel}</h3>
-                <div role="listbox" aria-label={grp.sectionLabel}>
-                  {grp.items.map((item) => {
-                    runningFlatIdx += 1
-                    const idx = runningFlatIdx
-                    const isActive = idx === activeIndex
-                    const route = docPathToRoute(item.doc.path, item.matchedHeading?.id)
-                    return (
-                      <button
-                        key={item.doc.path}
-                        type="button"
-                        role="option"
-                        aria-selected={isActive}
-                        className={`ac-search-item ${isActive ? 'active' : ''}`}
-                        onClick={() => {
-                          onSelectResult(item.doc.path, item.matchedHeading?.id)
-                          onClose()
-                        }}
-                      >
-                        <div className="ac-search-item-top">
-                          <span className="ac-search-item-title">
-                            {highlightMatch(item.doc.title, query)}
-                          </span>
-                          {item.doc.docKind && <span className="ac-chip">{item.doc.docKind}</span>}
-                        </div>
-                        {item.matchedHeading && (
-                          <div className="ac-search-item-meta">
-                            <span>Heading: {highlightMatch(item.matchedHeading.text, query)}</span>
-                          </div>
-                        )}
-                        <div className="ac-search-item-meta">
-                          <span>{highlightMatch(route, query)}</span>
-                          <span>
-                            {item.doc.path} · {item.doc.visuals.diagrams} diag · {item.doc.visuals.tables} tbl
-                          </span>
-                        </div>
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            ))
-          ) : (
-            <div className="ac-search-empty">
-              No matching documents found for &ldquo;{query}&rdquo;.
+          {errors.query && (
+            <div className="ac-search-empty" role="alert">
+              {errors.query.message}
             </div>
           )}
-        </div>
 
-        <div className="ac-search-footer">
-          <span>Use Arrow keys to select, Enter to jump to route</span>
-          <span>Esc to close</span>
-        </div>
-      </div>
-    </div>
+          <div className="ac-search-results">
+            {groups.length > 0 ? (
+              groups.map((grp) => (
+                <div key={grp.sectionLabel}>
+                  <h3 className="ac-search-group-label">{grp.sectionLabel}</h3>
+                  <div role="listbox" aria-label={grp.sectionLabel}>
+                    {grp.items.map((item) => {
+                      runningFlatIdx += 1
+                      const idx = runningFlatIdx
+                      const isActive = idx === activeIndex
+                      const route = docPathToRoute(item.doc.path, item.matchedHeading?.id)
+                      return (
+                        <button
+                          key={item.doc.path}
+                          type="button"
+                          role="option"
+                          aria-selected={isActive}
+                          className={`ac-search-item ${isActive ? 'active' : ''}`}
+                          onClick={() => {
+                            onSelectResult(item.doc.path, item.matchedHeading?.id)
+                            onClose()
+                          }}
+                        >
+                          <div className="ac-search-item-top">
+                            <span className="ac-search-item-title">
+                              {highlightMatch(item.doc.title, query)}
+                            </span>
+                            {item.doc.docKind && <span className="ac-chip">{item.doc.docKind}</span>}
+                          </div>
+                          {item.matchedHeading && (
+                            <div className="ac-search-item-meta">
+                              <span>Heading: {highlightMatch(item.matchedHeading.text, query)}</span>
+                            </div>
+                          )}
+                          <div className="ac-search-item-meta">
+                            <span>{highlightMatch(route, query)}</span>
+                            <span>
+                              {item.doc.path} · {item.doc.visuals.diagrams} diag ·{' '}
+                              {item.doc.visuals.tables} tbl
+                            </span>
+                          </div>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              ))
+            ) : (
+              <div className="ac-search-empty">
+                No matching documents found for &ldquo;{query}&rdquo;.
+              </div>
+            )}
+          </div>
+
+          <div className="ac-search-footer">
+            <span>Use Arrow keys to select, Enter to jump to route</span>
+            <span>Esc to close</span>
+          </div>
+        </RadixDialog.Content>
+      </RadixDialog.Portal>
+    </RadixDialog.Root>
   )
 }
