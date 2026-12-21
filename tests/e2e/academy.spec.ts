@@ -71,7 +71,7 @@ test.describe('OENEXA Academy E2E, Axe & Multi-Viewport Verification', () => {
       })
     ).toBeVisible()
     await expect(page.getByLabel('Your learning progress')).toBeVisible()
-    await expect(page.getByLabel('Academy index statistics').getByText('70')).toBeVisible()
+    await expect(page.getByLabel('Academy index statistics').getByText('66')).toBeVisible()
     await expect(page.getByRole('heading', { name: /11-Stage Blockchain Developer Path/i })).toBeVisible()
     await expect(page.getByRole('heading', { name: /Seven Interactive Visual Labs/i })).toBeVisible()
 
@@ -80,6 +80,11 @@ test.describe('OENEXA Academy E2E, Axe & Multi-Viewport Verification', () => {
       /mermaid|cytoscape|katex|MarkdownViewer|cynefin/i.test(u)
     )
     expect(heavyOnHome).toEqual([])
+
+    // Switch Workbench tabs smoothly on Home
+    await page.getByRole('tab', { name: /2\. Crypto & Consensus Math/i }).click()
+    await expect(page.getByLabel('Interactive Mathematical Foundations Workbench')).toBeVisible()
+    await page.getByRole('tab', { name: /1\. ONX System Pipeline/i }).click()
 
     await assertNoSeriousA11y(page, 'home-1440')
     await captureAcrossViewports(page, 'home')
@@ -106,8 +111,11 @@ test.describe('OENEXA Academy E2E, Axe & Multi-Viewport Verification', () => {
     const toc = page.getByRole('complementary', { name: 'On this page' })
     await expect(toc).toBeVisible()
 
-    // Mermaid SVG renders inside diagram card
-    await expect(page.locator('.ac-diagram-canvas svg').first()).toBeVisible({ timeout: 15000 })
+    // Mermaid SVG renders inside diagram card at readable scale (never crushed to 44px height)
+    const firstSvg = page.locator('.ac-diagram-canvas svg').first()
+    await expect(firstSvg).toBeVisible({ timeout: 15000 })
+    const svgBox = await firstSvg.boundingBox()
+    expect(svgBox && svgBox.height >= 60).toBe(true)
     expect(await page.locator('.katex').count()).toBeGreaterThan(0)
 
     // Complete chapter toggles button and saves progress to Home
@@ -190,6 +198,15 @@ test.describe('OENEXA Academy E2E, Axe & Multi-Viewport Verification', () => {
       page.getByRole('heading', { level: 1, name: /Lab 05: BFT Quorum, Finality & Slashing/i })
     ).toBeVisible()
     await assertNoSeriousA11y(page, 'lab-bft-1440')
+
+    // Reference Hub renders clean filtered categories and compact ADR grid
+    await page.goto('/reference', { waitUntil: 'networkidle' })
+    await expect(
+      page.getByRole('heading', { level: 1, name: /oenexa-node, APIs, Operations, Runbooks & Glossary/i })
+    ).toBeVisible()
+    await page.getByRole('tab', { name: /ADRs \(001–008\)/i }).click()
+    await expect(page.locator('.ac-adr-card').first()).toBeVisible()
+    await assertNoSeriousA11y(page, 'reference-1440')
 
     expect(errors).toEqual([])
   })

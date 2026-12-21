@@ -211,7 +211,7 @@ function renderKatexSafe(tex: string, displayMode: boolean): string {
       output: 'html',
     })
     return displayMode
-      ? `<figure class="ac-math-block"><div class="ac-math-head"><span class="ac-math-badge">EQUATION</span><button type="button" class="ac-tool-btn" data-copy-tex="${encodeBase64Utf8(trimmed)}">Copy LaTeX</button></div><div class="ac-math-body" tabindex="0" role="region" aria-label="Scrollable equation">${rendered}</div></figure>\n`
+      ? `<figure class="ac-math-block"><div class="ac-math-head"><span class="ac-math-badge">EQ</span><button type="button" class="ac-tool-btn" data-copy-tex="${encodeBase64Utf8(trimmed)}">Copy LaTeX</button></div><div class="ac-math-body" tabindex="0" role="region" aria-label="Scrollable equation">${rendered}</div></figure>\n`
       : `<span class="ac-math-inline">${rendered}</span>`
   } catch {
     return tex
@@ -279,8 +279,9 @@ export function getMermaidConfig(theme: 'dark' | 'light') {
     fontFamily: "'Inter', system-ui, sans-serif",
     flowchart: {
       useMaxWidth: true,
+      wrappingWidth: 165,
       curve: 'basis' as const,
-      padding: 10,
+      padding: 12,
       nodeSpacing: 26,
       rankSpacing: 34,
     },

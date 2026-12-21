@@ -37,10 +37,6 @@ const ALLOWED_DIR_PREFIXES = [
 
 const ALLOWED_EXACT_PATHS = new Set([
   'docs/GLOSSARY.md',
-  'docs/API.md',
-  'docs/ARCHITECTURE.md',
-  'docs/OPERATIONS.md',
-  'docs/RUNBOOK.md',
   'architecture/NODE_RUNTIME_ARCHITECTURE.md',
 ])
 
@@ -52,20 +48,34 @@ export function isBlockchainNodeDoc(relPath) {
 }
 
 const SECTION_RULES = [
-  { id: 'overview', label: 'Academy Overview', order: 0, match: (p) => p === 'README.md' || p === 'docs/GLOSSARY.md' },
-  { id: 'roadmap-foundations', label: 'Module 0–1 · Foundations', order: 1, match: (p) => p.startsWith('00-developer-roadmap/') || p.startsWith('01-foundations/') },
-  { id: 'cryptography', label: 'Module 2 · Cryptography', order: 2, match: (p) => p.startsWith('02-cryptography/') },
-  { id: 'tx-state', label: 'Module 3 · Transactions & State', order: 3, match: (p) => p.startsWith('03-transactions-and-state/') },
-  { id: 'consensus', label: 'Module 4 · Consensus & Validators', order: 4, match: (p) => p.startsWith('04-consensus-and-validators/') },
+  { id: 'overview', label: 'Start & Roadmap', order: 0, match: (p) => p === 'README.md' || p.startsWith('00-developer-roadmap/') },
+  { id: 'foundations', label: 'Module 1 · Blockchain & ONXC', order: 1, match: (p) => p.startsWith('01-foundations/') },
+  { id: 'cryptography', label: 'Module 2 · Cryptography & Math', order: 2, match: (p) => p.startsWith('02-cryptography/') },
+  { id: 'tx-state', label: 'Module 3 · Transactions & Trie', order: 3, match: (p) => p.startsWith('03-transactions-and-state/') },
+  { id: 'consensus', label: 'Module 4 · Consensus & Staking', order: 4, match: (p) => p.startsWith('04-consensus-and-validators/') },
   { id: 'privacy-contracts', label: 'Module 5 · Privacy, VM & Scaling', order: 5, match: (p) => p.startsWith('05-privacy-contracts-and-scaling/') },
-  { id: 'labs-mastery', label: 'Module 6–7 · Labs & Mastery', order: 6, match: (p) => p.startsWith('06-hands-on-guides/') || p.startsWith('07-developer-mastery/') },
-  { id: 'node-suite', label: 'Node Engineering Suite', order: 7, match: (p) => p.startsWith('node/') },
-  { id: 'api-contracts', label: 'API, CLI & Rosetta', order: 8, match: (p) => p === 'docs/API.md' || p.startsWith('api/') },
-  { id: 'architecture-node', label: 'Node Architecture', order: 9, match: (p) => p === 'docs/ARCHITECTURE.md' || p === 'architecture/NODE_RUNTIME_ARCHITECTURE.md' },
+  { id: 'hands-on-labs', label: 'Module 6 · Node & API Labs', order: 6, match: (p) => p.startsWith('06-hands-on-guides/') },
+  { id: 'developer-mastery', label: 'Module 7 · Developer Mastery', order: 7, match: (p) => p.startsWith('07-developer-mastery/') },
+  { id: 'glossary', label: 'Glossary & Terminology', order: 8, match: (p) => p === 'docs/GLOSSARY.md' },
   {
-    id: 'ops-testing',
-    label: 'Operations, Runbooks & Tests',
-    order: 10,
+    id: 'architecture-node',
+    label: 'System Architecture',
+    order: 9,
+    match: (p) => p === 'architecture/NODE_RUNTIME_ARCHITECTURE.md' || p === 'node/README.md' || p === 'node/DOCUMENTATION_COVERAGE.md',
+  },
+  { id: 'node-volumes', label: 'Node Engineering Volumes (01–08)', order: 10, match: (p) => /^node\/0[1-8]_/.test(p) },
+  { id: 'adr-records', label: 'Architecture Decisions (ADRs)', order: 11, match: (p) => p.startsWith('node/appendices/ADR/') },
+  { id: 'api-contracts', label: 'API, RPC, Rosetta & CLI', order: 12, match: (p) => p.startsWith('api/') },
+  {
+    id: 'testing-qa',
+    label: 'Verification & Test Evidence',
+    order: 14,
+    match: (p) => p.startsWith('tests/') || p === 'node/appendices/TESTING_EVIDENCE.md',
+  },
+  {
+    id: 'ops-security',
+    label: 'Operations, Security & Runbooks',
+    order: 13,
     match: () => true,
   },
 ]
@@ -99,20 +109,23 @@ export function classifyDocKind(relPath) {
   if (relPath.startsWith('node/appendices/ADR/')) {
     return { docKind: 'Architecture Decision', audience: 'Architects & Auditors' }
   }
-  if (relPath === 'node/appendices/RECOVERY_AND_RUNBOOKS.md' || relPath === 'docs/RUNBOOK.md' || relPath.startsWith('runbooks/')) {
+  if (relPath === 'node/appendices/RECOVERY_AND_RUNBOOKS.md' || relPath.startsWith('runbooks/')) {
     return { docKind: 'Incident Runbook', audience: 'Operators & SRE' }
   }
   if (relPath === 'node/appendices/TESTING_EVIDENCE.md' || relPath.startsWith('tests/')) {
     return { docKind: 'Verification & QA', audience: 'QA, Engineers & Auditors' }
   }
-  if (relPath === 'docs/API.md' || relPath.startsWith('api/')) {
+  if (relPath.startsWith('api/')) {
     return { docKind: 'API & CLI Reference', audience: 'Developers & Integrators' }
   }
-  if (relPath === 'docs/ARCHITECTURE.md' || relPath.startsWith('architecture/')) {
+  if (relPath.startsWith('architecture/') || relPath === 'node/README.md' || relPath === 'node/DOCUMENTATION_COVERAGE.md') {
     return { docKind: 'System Architecture', audience: 'Engineers & Architects' }
   }
-  if (relPath === 'docs/OPERATIONS.md' || relPath.startsWith('operations/')) {
+  if (relPath.startsWith('operations/')) {
     return { docKind: 'Operations Guide', audience: 'Operators & SRE' }
+  }
+  if (relPath === 'node/appendices/THREAT_MODEL.md') {
+    return { docKind: 'Security & Threat Model', audience: 'Security Auditors & Engineers' }
   }
   if (relPath.startsWith('node/')) {
     return { docKind: 'Engineering Reference', audience: 'Core Engineers & Auditors' }
@@ -126,7 +139,7 @@ export function classifyDoc(relPath) {
       return { id: rule.id, label: rule.label, order: rule.order }
     }
   }
-  return { id: 'ops-security', label: 'Operations, Deployment & Security', order: 10 }
+  return { id: 'ops-security', label: 'Operations, Security & Runbooks', order: 13 }
 }
 
 function titleFromPath(relPath) {

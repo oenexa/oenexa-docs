@@ -1,7 +1,7 @@
-import React from 'react'
+import React, { useMemo, useState } from 'react'
 import type { DocsIndex } from '../utils/docPaths'
 import { docPathToRoute, isReferenceDoc } from '../utils/routes'
-import { ArrowRightIcon, BookIcon, ServerIcon } from './Icons'
+import { ArrowRightIcon, BookIcon, SearchIcon, ServerIcon } from './Icons'
 
 export interface ReferenceIndexViewProps {
   index: DocsIndex
@@ -9,21 +9,60 @@ export interface ReferenceIndexViewProps {
   onNavigate: (path: string) => void
 }
 
+const REFERENCE_FILTERS: Array<{ id: string; label: string; sectionIds?: string[] }> = [
+  { id: 'all', label: 'All Reference' },
+  { id: 'glossary', label: 'Glossary', sectionIds: ['glossary'] },
+  { id: 'architecture-node', label: 'Architecture', sectionIds: ['architecture-node'] },
+  { id: 'node-volumes', label: 'Node Volumes (01–08)', sectionIds: ['node-volumes'] },
+  { id: 'adr-records', label: 'ADRs (001–008)', sectionIds: ['adr-records'] },
+  { id: 'api-contracts', label: 'API & CLI', sectionIds: ['api-contracts'] },
+  { id: 'ops-security', label: 'Ops & Security', sectionIds: ['ops-security'] },
+  { id: 'testing-qa', label: 'Testing & QA', sectionIds: ['testing-qa'] },
+]
+
 export const ReferenceIndexView: React.FC<ReferenceIndexViewProps> = ({
   index,
   onSelectDoc,
   onNavigate,
 }) => {
-  const referenceDocs = index.docs.filter((d) => isReferenceDoc(d.path))
-  const glossaryDoc = referenceDocs.find((d) => d.path === 'docs/GLOSSARY.md')
-  const adrDocs = referenceDocs.filter((d) => d.path.startsWith('node/appendices/ADR/'))
+  const [selectedFilter, setSelectedFilter] = useState<string>('all')
+  const [query, setQuery] = useState<string>('')
 
-  const refSections = index.sections
-    .map((sec) => ({
-      ...sec,
-      docs: referenceDocs.filter((d) => d.sectionId === sec.id),
-    }))
-    .filter((sec) => sec.docs.length > 0)
+  const referenceDocs = useMemo(
+    () => index.docs.filter((d) => isReferenceDoc(d.path)),
+    [index.docs]
+  )
+  const glossaryDoc = useMemo(
+    () => referenceDocs.find((d) => d.path === 'docs/GLOSSARY.md'),
+    [referenceDocs]
+  )
+  const adrCount = useMemo(
+    () => referenceDocs.filter((d) => d.path.startsWith('node/appendices/ADR/ADR-')).length,
+    [referenceDocs]
+  )
+
+  const filteredSections = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    const filterRule = REFERENCE_FILTERS.find((f) => f.id === selectedFilter)
+    const allowedSet = filterRule?.sectionIds ? new Set(filterRule.sectionIds) : null
+
+    return index.sections
+      .filter((sec) => !allowedSet || allowedSet.has(sec.id))
+      .map((sec) => {
+        const docs = referenceDocs.filter((d) => {
+          if (d.sectionId !== sec.id) return false
+          if (!q) return true
+          return (
+            d.title.toLowerCase().includes(q) ||
+            d.path.toLowerCase().includes(q) ||
+            (d.docKind ?? '').toLowerCase().includes(q) ||
+            d.excerpt.toLowerCase().includes(q)
+          )
+        })
+        return { ...sec, docs }
+      })
+      .filter((sec) => sec.docs.length > 0)
+  }, [index.sections, referenceDocs, selectedFilter, query])
 
   return (
     <div className="ac-home">
@@ -33,10 +72,9 @@ export const ReferenceIndexView: React.FC<ReferenceIndexViewProps> = ({
           oenexa-node, APIs, Operations, Runbooks &amp; Glossary
         </h1>
         <p className="ac-hero-desc">
-          Separated cleanly from the beginner curriculum: explore {referenceDocs.length}{' '}
-          code-backed technical specifications covering JSON-RPC 2.0, Rosetta 1.4.14, CLI
-          references, node internals, deployment operations, incident runbooks, {adrDocs.length}{' '}
-          architecture decision records, and the A-to-Z protocol glossary.
+          Cleanly organized across {referenceDocs.length} code-backed engineering references: runtime
+          architecture, 8 core node volumes, JSON-RPC 2.0, Rosetta 1.4.14, CLI commands, operations,
+          incident runbooks, {adrCount} architecture decisions, and the A-to-Z glossary.
         </p>
 
         <div className="ac-hero-cta-row">
@@ -52,15 +90,25 @@ export const ReferenceIndexView: React.FC<ReferenceIndexViewProps> = ({
             <span>Open A-to-Z Glossary</span>
           </a>
           <a
-            href="/reference/node/README"
+            href="/reference/architecture/NODE_RUNTIME_ARCHITECTURE"
             className="ac-btn secondary"
             onClick={(e) => {
               e.preventDefault()
-              onSelectDoc('node/README.md')
+              onSelectDoc('architecture/NODE_RUNTIME_ARCHITECTURE.md')
             }}
           >
             <ServerIcon size={17} />
-            <span>Browse Node Suite</span>
+            <span>Runtime Architecture</span>
+          </a>
+          <a
+            href="/reference/api/JSON_RPC_REFERENCE"
+            className="ac-btn secondary"
+            onClick={(e) => {
+              e.preventDefault()
+              onSelectDoc('api/JSON_RPC_REFERENCE.md')
+            }}
+          >
+            <span>JSON-RPC 2.0 API</span>
           </a>
           <a
             href="/learn/foundations/01_what_is_blockchain_and_oenexa"
@@ -70,7 +118,7 @@ export const ReferenceIndexView: React.FC<ReferenceIndexViewProps> = ({
               onNavigate('/learn/foundations/01_what_is_blockchain_and_oenexa')
             }}
           >
-            <span>Switch to Beginner Curriculum</span>
+            <span>Beginner Curriculum</span>
             <ArrowRightIcon size={16} />
           </a>
         </div>
@@ -99,49 +147,91 @@ export const ReferenceIndexView: React.FC<ReferenceIndexViewProps> = ({
         </section>
       )}
 
-      {refSections.map((section) => (
-        <section key={section.id} className="ac-section-block">
-          <div className="ac-section-head">
-            <div>
-              <span className="ac-section-kicker">REFERENCE SECTION · {section.docs.length} DOCS</span>
-              <h2 className="ac-section-heading">{section.label}</h2>
-            </div>
-          </div>
+      <section className="ac-ref-controls" aria-label="Filter engineering references">
+        <div className="ac-seg-tabs" role="tablist" aria-label="Reference categories">
+          {REFERENCE_FILTERS.map((flt) => (
+            <button
+              key={flt.id}
+              type="button"
+              role="tab"
+              aria-selected={selectedFilter === flt.id}
+              className={`ac-seg-btn ${selectedFilter === flt.id ? 'active' : ''}`}
+              onClick={() => setSelectedFilter(flt.id)}
+            >
+              {flt.label}
+            </button>
+          ))}
+        </div>
 
-          <div className="ac-card-grid">
-            {section.docs.map((doc) => {
-              const route = docPathToRoute(doc.path)
-              return (
-                <a
-                  key={doc.path}
-                  href={route}
-                  className="ac-card"
-                  onClick={(e) => {
-                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
-                    e.preventDefault()
-                    onSelectDoc(doc.path)
-                  }}
-                >
-                  <div>
-                    <div className="ac-stage-top" style={{ marginBottom: '0.5rem' }}>
-                      <span className="ac-chip">{doc.docKind || 'Reference'}</span>
-                      <span className="ac-stage-num">{doc.readingMinutes} min</span>
-                    </div>
-                    <h3 className="ac-card-title">{doc.title}</h3>
-                    <p className="ac-card-desc" style={{ marginTop: '0.45rem' }}>
-                      {doc.excerpt || doc.path}
-                    </p>
-                  </div>
-                  <div className="ac-stage-foot">
-                    <span>{doc.path}</span>
-                    <span>Open →</span>
-                  </div>
-                </a>
-              )
-            })}
-          </div>
-        </section>
-      ))}
+        <label className="ac-ref-search-wrap">
+          <SearchIcon size={16} />
+          <input
+            type="search"
+            className="ac-ref-search-input"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={`Filter ${referenceDocs.length} reference docs by title or path...`}
+            aria-label="Filter engineering reference documents"
+          />
+        </label>
+      </section>
+
+      {filteredSections.length === 0 ? (
+        <div className="ac-deck-card">
+          <p className="ac-card-desc">No reference documents match "{query}". Clear the search or choose All Reference.</p>
+        </div>
+      ) : (
+        filteredSections.map((section) => {
+          const isAdrSection = section.id === 'adr-records'
+          return (
+            <section key={section.id} className="ac-section-block" aria-label={section.label}>
+              <div className="ac-section-head">
+                <div>
+                  <span className="ac-section-kicker">
+                    REFERENCE TRACK · {section.docs.length} DOCS
+                  </span>
+                  <h2 className="ac-section-heading">{section.label}</h2>
+                </div>
+              </div>
+
+              <div className={isAdrSection ? 'ac-adr-grid' : 'ac-card-grid'}>
+                {section.docs.map((doc) => {
+                  const route = docPathToRoute(doc.path)
+                  return (
+                    <a
+                      key={doc.path}
+                      href={route}
+                      className={isAdrSection ? 'ac-adr-card' : 'ac-card'}
+                      onClick={(e) => {
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+                        e.preventDefault()
+                        onSelectDoc(doc.path)
+                      }}
+                    >
+                      <div>
+                        <div className="ac-stage-top" style={{ marginBottom: '0.45rem' }}>
+                          <span className="ac-chip">{doc.docKind || 'Reference'}</span>
+                          <span className="ac-stage-num">{doc.readingMinutes} min</span>
+                        </div>
+                        <h3 className="ac-card-title">{doc.title}</h3>
+                        {!isAdrSection && (
+                          <p className="ac-card-desc" style={{ marginTop: '0.45rem' }}>
+                            {doc.excerpt || doc.path}
+                          </p>
+                        )}
+                      </div>
+                      <div className="ac-stage-foot">
+                        <span>{doc.path}</span>
+                        <span>Open →</span>
+                      </div>
+                    </a>
+                  )
+                })}
+              </div>
+            </section>
+          )
+        })
+      )}
     </div>
   )
 }

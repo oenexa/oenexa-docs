@@ -180,13 +180,13 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
               `<span class="ac-diagram-subtitle">${escapeHtml(info.subtitle)}</span>` +
               `</div>` +
               `<div class="ac-diagram-tools">` +
-              `<button type="button" class="ac-tool-btn active" data-diagram-action="fit" title="Auto-fit inside viewport">Fit</button>` +
+              `<button type="button" class="ac-tool-btn active" data-diagram-action="fit" title="Auto-fit readable width">Fit</button>` +
               `<button type="button" class="ac-tool-btn" data-diagram-action="zoom-out" title="Zoom out">−</button>` +
               `<span class="ac-diagram-zoom" data-zoom-label="true">Fit</span>` +
               `<button type="button" class="ac-tool-btn" data-diagram-action="zoom-in" title="Zoom in">+</button>` +
               `<button type="button" class="ac-tool-btn" data-diagram-action="reset" title="Actual 1:1 size">1:1</button>` +
               `<button type="button" class="ac-tool-btn" data-diagram-action="source" title="Toggle Mermaid source">{ }</button>` +
-              `<button type="button" class="ac-tool-btn" data-diagram-action="download" title="Download SVG">${SVG_ICON_HTML.download}<span>SVG</span></button>` +
+              `<button type="button" class="ac-tool-btn" data-diagram-action="download" title="Download SVG">${SVG_ICON_HTML.download}</button>` +
               `<button type="button" class="ac-tool-btn ac-tool-primary" data-diagram-action="expand" title="Inspect fullscreen">${SVG_ICON_HTML.expand}<span>Expand</span></button>` +
               `</div>` +
               `</figcaption>` +
@@ -228,12 +228,12 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
                 `<tr>${row.map((cell) => `<td>${formatTableCellVisual(this.parser.parseInline(cell.tokens))}</td>`).join('')}</tr>`
             )
             .join('')
-          const showFilter = token.rows.length >= 4
-          const filterInput = showFilter
+          const showControls = token.rows.length >= 4
+          const filterInput = showControls
             ? `<input type="search" class="ac-table-filter" data-table-filter="true" placeholder="Filter ${token.rows.length} rows..." aria-label="Filter table rows" />`
             : ''
           return (
-            `<div class="ac-table-card">` +
+            `<div class="ac-table-card ${showControls ? '' : 'ac-table-simple'}">` +
             `<div class="ac-table-bar">` +
             `<div class="ac-table-meta"><span class="ac-table-badge">DATA TABLE</span>` +
             `<span class="ac-table-count">${token.rows.length} rows • ${token.header.length} cols</span></div>` +
@@ -609,15 +609,28 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
       </nav>
 
       {!loading && !error && (
-        <>
+        <div className="ac-article-topbar">
           <div className="ac-doc-summary" aria-label="Document visual summary">
             <div className="ac-doc-badges">
-              {doc.docKind && <span className="ac-chip accent">{doc.docKind}</span>}
-              {doc.audience && <span className="ac-chip">{doc.audience}</span>}
-              <span className="ac-chip">{doc.readingMinutes} min · {doc.wordCount.toLocaleString()} words</span>
-              {visualStats.diagrams > 0 && <span className="ac-chip">{visualStats.diagrams} diagrams</span>}
-              {visualStats.equations > 0 && <span className="ac-chip">{visualStats.equations} equations</span>}
-              {visualStats.tables > 0 && <span className="ac-chip">{visualStats.tables} tables</span>}
+              {doc.docKind && <span className="ac-meta-kicker">{doc.docKind}</span>}
+              {doc.audience && <span className="ac-meta-dot" aria-hidden="true">·</span>}
+              {doc.audience && <span className="ac-meta-text">{doc.audience}</span>}
+              <span className="ac-meta-dot" aria-hidden="true">·</span>
+              <span className="ac-meta-text">
+                {doc.readingMinutes} min · {doc.wordCount.toLocaleString()} words
+              </span>
+              {visualStats.diagrams > 0 && (
+                <>
+                  <span className="ac-meta-dot" aria-hidden="true">·</span>
+                  <span className="ac-meta-text">{visualStats.diagrams} diagrams</span>
+                </>
+              )}
+              {visualStats.tables > 0 && (
+                <>
+                  <span className="ac-meta-dot" aria-hidden="true">·</span>
+                  <span className="ac-meta-text">{visualStats.tables} tables</span>
+                </>
+              )}
             </div>
             {isCompleted && (
               <span className="ac-chip accent">
@@ -651,7 +664,7 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
               </a>
             </div>
           )}
-        </>
+        </div>
       )}
 
       {loading && (

@@ -117,23 +117,27 @@ const SLUG_TO_MODULE_PREFIX: Record<string, string> = Object.fromEntries(
 
 const SPECIAL_REFERENCE_SLUGS: Record<string, string> = {
   'docs/GLOSSARY.md': 'glossary',
-  'docs/API.md': 'api-overview',
-  'docs/ARCHITECTURE.md': 'architecture-overview',
-  'docs/OPERATIONS.md': 'operations-overview',
-  'docs/RUNBOOK.md': 'runbook-overview',
 }
 
 const LEGACY_ROOT_DOC_ALIASES: Record<string, string> = {
   'GLOSSARY.md': 'docs/GLOSSARY.md',
-  'API.md': 'docs/API.md',
-  'ARCHITECTURE.md': 'docs/ARCHITECTURE.md',
-  'OPERATIONS.md': 'docs/OPERATIONS.md',
-  'RUNBOOK.md': 'docs/RUNBOOK.md',
+  'API.md': 'api/README.md',
+  'docs/API.md': 'api/README.md',
+  'ARCHITECTURE.md': 'architecture/NODE_RUNTIME_ARCHITECTURE.md',
+  'docs/ARCHITECTURE.md': 'architecture/NODE_RUNTIME_ARCHITECTURE.md',
+  'OPERATIONS.md': 'operations/NODE_OPERATIONS_GUIDE.md',
+  'docs/OPERATIONS.md': 'operations/NODE_OPERATIONS_GUIDE.md',
+  'RUNBOOK.md': 'runbooks/RB-001-service-degradation.md',
+  'docs/RUNBOOK.md': 'runbooks/RB-001-service-degradation.md',
 }
 
-const REFERENCE_SLUG_TO_PATH: Record<string, string> = Object.fromEntries(
-  Object.entries(SPECIAL_REFERENCE_SLUGS).map(([k, v]) => [v, k])
-)
+const REFERENCE_SLUG_TO_PATH: Record<string, string> = {
+  glossary: 'docs/GLOSSARY.md',
+  'api-overview': 'api/README.md',
+  'architecture-overview': 'architecture/NODE_RUNTIME_ARCHITECTURE.md',
+  'operations-overview': 'operations/NODE_OPERATIONS_GUIDE.md',
+  'runbook-overview': 'runbooks/RB-001-service-degradation.md',
+}
 
 export function isCurriculumDoc(docPath: string): boolean {
   if (docPath === 'README.md') return true

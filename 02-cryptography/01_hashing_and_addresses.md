@@ -118,7 +118,7 @@ In `internal/crypto/wallet.go` and `hash.go`:
 
 > **Key Takeaways**
 > - `SHA-3-256` (FIPS 202) absorbs `136`-byte padded chunks (`0x06 ... 0x80`) into a `1,600`-bit `5 × 5` sponge while hiding `512` capacity bits.
-> - Non-linear `AND` gates inside $\chi$ across 24 Keccak rounds defeat backward inversion and protect `$128`-bit quantum preimage security.
+> - Non-linear `AND` gates inside $\chi$ across 24 Keccak rounds defeat backward inversion and protect `128`-bit quantum preimage security.
 > - Canonical ONX Chain addresses are `32`-byte `SHA-3-256(PublicKey)` digests rendered as `onxc...` or `0x...`.
 
 ## Next Steps

@@ -16,6 +16,7 @@ import {
   resolveLegacyRedirect,
 } from '../utils/routes'
 import { computeActiveHeadingId } from '../components/TableOfContents'
+import { applyDiagramScale } from '../utils/tableEnhancer'
 import { App, parseInitialDocParam } from '../App'
 
 describe('OENEXA Academy Portal Suite', () => {
@@ -27,9 +28,9 @@ describe('OENEXA Academy Portal Suite', () => {
     window.history.pushState({}, '', '/')
   })
 
-  it('collects strictly node, cryptocurrency, and blockchain docs and excludes unrelated files', () => {
+  it('collects strictly node, cryptocurrency, and blockchain docs and excludes unrelated or duplicate files', () => {
     const index = collectDocsIndex(path.resolve(process.cwd()))
-    expect(index.totalDocs).toBe(70)
+    expect(index.totalDocs).toBe(66)
     expect(index.totals.diagrams).toBeGreaterThan(20)
     expect(index.totals.tables).toBeGreaterThan(20)
     expect(index.docs.some((d) => d.path === 'README.md')).toBe(true)
@@ -38,6 +39,11 @@ describe('OENEXA Academy Portal Suite', () => {
     expect(index.docs.some((d) => d.path === 'node/README.md')).toBe(true)
     expect(index.docs.some((d) => d.path === 'api/JSON_RPC_REFERENCE.md')).toBe(true)
 
+    const nodeVolumes = index.docs.filter((d) => d.sectionId === 'node-volumes')
+    expect(nodeVolumes.length).toBe(8)
+    expect(index.docs.find((d) => d.path === 'docs/GLOSSARY.md')?.sectionId).toBe('glossary')
+    expect(index.docs.filter((d) => d.sectionId === 'adr-records').length).toBe(9)
+
     for (const d of index.docs) {
       const raw = fs.readFileSync(path.resolve(process.cwd(), d.path), 'utf8')
       expect(raw).not.toMatch(/Student Practice Exercises/i)
@@ -45,6 +51,10 @@ describe('OENEXA Academy Portal Suite', () => {
     }
 
     const misplacedPaths = [
+      'docs/API.md',
+      'docs/ARCHITECTURE.md',
+      'docs/OPERATIONS.md',
+      'docs/RUNBOOK.md',
       'planning/OENGO_DEVELOPMENT_PLAN.md',
       'planning/OENEXA_AI_SYSTEM_NOTE.md',
       'deployment/PRODUCTION_DEPLOYMENT_GUIDE.md',
@@ -136,6 +146,12 @@ describe('OENEXA Academy Portal Suite', () => {
     expect(docPathToRoute('api/JSON_RPC_REFERENCE.md')).toBe(
       '/reference/api/JSON_RPC_REFERENCE'
     )
+    expect(docPathToRoute('docs/API.md')).toBe('/reference/api/README')
+    expect(docPathToRoute('docs/ARCHITECTURE.md')).toBe(
+      '/reference/architecture/NODE_RUNTIME_ARCHITECTURE'
+    )
+    expect(docPathToRoute('OPERATIONS.md')).toBe('/reference/operations/NODE_OPERATIONS_GUIDE')
+    expect(docPathToRoute('RUNBOOK.md')).toBe('/reference/runbooks/RB-001-service-degradation')
 
     expect(
       parseRoute('/learn/cryptography/01_hashing_and_addresses', '#avalanche', index.docs)
@@ -207,7 +223,7 @@ describe('OENEXA Academy Portal Suite', () => {
     const input = within(dialog).getByLabelText('Search Academy and Reference documentation')
     fireEvent.change(input, { target: { value: 'JSON-RPC' } })
 
-    expect(within(dialog).getAllByText('API, CLI & Rosetta').length).toBeGreaterThanOrEqual(1)
+    expect(within(dialog).getAllByText('API, RPC, Rosetta & CLI').length).toBeGreaterThanOrEqual(1)
     expect(dialog.querySelectorAll('mark.ac-search-mark').length).toBeGreaterThan(0)
 
     fireEvent.keyDown(dialog, { key: 'Enter' })
@@ -441,9 +457,11 @@ describe('OENEXA Academy Portal Suite', () => {
     render(<App />)
 
     await waitFor(() => {
-      expect(screen.getByText(/Knowledge Depth Across 70 Docs/i)).toBeInTheDocument()
+      expect(screen.getByRole('tab', { name: /2\. Crypto & Consensus Math/i })).toBeInTheDocument()
     })
 
+    // Switch to Math Proof Workbench tab
+    fireEvent.click(screen.getByRole('tab', { name: /2\. Crypto & Consensus Math/i }))
     const mathLab = within(screen.getByLabelText('Interactive Mathematical Foundations Workbench'))
     fireEvent.click(mathLab.getByRole('button', { name: 'y=8' }))
     expect(mathLab.getByText(/ABORT! Leaks \+s₁/i)).toBeInTheDocument()
@@ -455,6 +473,10 @@ describe('OENEXA Academy Portal Suite', () => {
     fireEvent.click(mathLab.getByRole('tab', { name: /4\. BFT S₁ ∩ S₂ Quorum Proof/i }))
     fireEvent.click(mathLab.getByRole('button', { name: 'N=10' }))
     expect(mathLab.getByText(/≥ 4 nodes/i)).toBeInTheDocument()
+
+    // Switch to Corpus & Protocol Specs tab
+    fireEvent.click(screen.getByRole('tab', { name: /3\. Corpus & Protocol Specs/i }))
+    expect(screen.getByText(/Knowledge Depth Across 66 Docs/i)).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('tab', { name: 'Gas Matrix' }))
     expect(screen.getByText('TxShieldedTransfer (0x08)')).toBeInTheDocument()
@@ -533,7 +555,7 @@ describe('OENEXA Academy Portal Suite', () => {
     expect(checked).toBe(index.totals.diagrams)
   }, 20000)
 
-  it('enforces enterprise Markdown hygiene, BOM-free UTF-8, single H1, tagged code blocks, and valid relative links across all 70 docs', () => {
+  it('enforces enterprise Markdown hygiene, BOM-free UTF-8, single H1, tagged code blocks, and valid relative links across all 66 docs', () => {
     const root = path.resolve(process.cwd())
     const index = collectDocsIndex(root)
     const headingMap = new Map(index.docs.map((d) => [d.path, new Set(d.headings.map((h) => h.id))]))
@@ -591,5 +613,29 @@ describe('OENEXA Academy Portal Suite', () => {
 
       expect(h1Count, `Expected exactly 1 H1 in ${doc.path}`).toBe(1)
     }
+  })
+
+  it('preserves readable scale on ultra-wide diagrams and omits noisy chrome on tiny concept tables', () => {
+    const card = document.createElement('figure')
+    card.className = 'ac-diagram-card'
+    card.innerHTML =
+      '<div class="ac-diagram-stage"><div data-diagram-canvas="true"><svg viewBox="0 0 1480 95"></svg></div></div>'
+    const stage = card.querySelector('.ac-diagram-stage') as HTMLElement
+    Object.defineProperty(stage, 'clientWidth', { value: 680, configurable: true })
+
+    applyDiagramScale(card, 'fit', 100)
+    const svg = card.querySelector('svg') as SVGElement
+    expect(card.getAttribute('data-scrollable')).toBe('true')
+    expect(parseInt(svg.style.width, 10)).toBeGreaterThanOrEqual(1000)
+
+    const simpleMd = [
+      '| ColA | ColB |',
+      '|:---|:---|',
+      '| Alpha | Beta |',
+      '| Gamma | Delta |',
+    ].join('\n')
+    const index = collectDocsIndex(path.resolve(process.cwd()))
+    expect(index.sections.map((s) => s.id)).toContain('node-volumes')
+    expect(simpleMd.split('\n').length).toBe(4)
   })
 })

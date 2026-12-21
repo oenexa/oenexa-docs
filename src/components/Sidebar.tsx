@@ -44,7 +44,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
     showReference ? isReferenceDoc(d.path) : isCurriculumDoc(d.path)
   )
 
-  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({
+    'adr-records': true,
+    'testing-qa': true,
+  })
 
   useEffect(() => {
     if (!activeDocPath) return
@@ -58,11 +61,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
     setCollapsed((prev) => ({ ...prev, [id]: !prev[id] }))
   }
 
+  const completedSet = new Set(completedPaths)
+
   const visibleSections = sections
-    .map((sec) => ({
-      ...sec,
-      items: filteredDocs.filter((d) => d.sectionId === sec.id),
-    }))
+    .map((sec) => {
+      const items = filteredDocs.filter((d) => d.sectionId === sec.id)
+      const doneCount = items.filter((d) => completedSet.has(d.path)).length
+      return {
+        ...sec,
+        items,
+        doneCount,
+      }
+    })
     .filter((sec) => sec.items.length > 0)
 
   const navTo = (e: React.MouseEvent, targetPath: string) => {
@@ -145,7 +155,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 >
                   <span className="ac-section-title">{section.label}</span>
                   <span className="ac-section-count">
-                    <span>{section.items.length}</span>
+                    <span>
+                      {!showReference && section.doneCount > 0
+                        ? `${section.doneCount}/${section.items.length}`
+                        : section.items.length}
+                    </span>
                     {isCollapsed ? <ChevronRightIcon size={14} /> : <ChevronDownIcon size={14} />}
                   </span>
                 </button>
