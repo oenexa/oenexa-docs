@@ -35,7 +35,9 @@ Every JSON-RPC call sends an HTTP `POST` with `Content-Type: application/json`:
 | `onxc_gasPrice`              | `null`              | Current `base_fee` in `nano-ONXC/gas`.                                                                             |
 | `onxc_feeEstimate`           | `null`              | `base_fee` + `transfer_ultra_low_nano_onxc`, `transfer_standard_nano_onxc`, `transfer_fast_nano_onxc`.             |
 | `onxc_getShieldedBalance`    | `null`              | `shielded_balance_nano_onxc`, `tree_leaf_count`, `tree_root`.                                                      |
+| `onxc_getShieldedWitness`    | `[commitmentHex]`   | Depth-`32` Merkle inclusion proof (`path`, `index`, `root`) for shielded Groth16 proving.                          |
 | `onxc_getTurnstileStatus`    | `null`              | Transparent supply, shielded supply, total supply, and `invariant_preserved`.                                      |
+| `onxc_getQuantumSecurityReport` | `null`           | `ML-DSA-65`/`ML-KEM-768` algorithm status, ZK verifier fail-closed state, and consensus summary (`onxc_getConsensusStatus` alias). |
 | `onxc_getCirculatingSupply`  | `null`              | Current circulating supply & `100,000,000 ONXC` cap (`ticker: "ONXC"`).                                            |
 | `onxc_getTotalSupply`        | `null`              | Total emitted, shielded pool, and hard cap metrics.                                                                |
 | `onxc_getTokenomics`         | `null`              | Current `BlockReward`, Halving Era, countdown, genesis allocations, and APY.                                       |
@@ -43,7 +45,7 @@ Every JSON-RPC call sends an HTTP `POST` with `Content-Type: application/json`:
 | `onxc_getDelegations`        | `[addressHex]`      | Delegations belonging to `addressHex`.                                                                             |
 | `onxc_getTotalDelegated`     | `[]`                | `total_delegated` (`nano-ONXC`) and `total_delegated_onxc`.                                                        |
 
-> **Web3 Client Compatibility:** Standard tools that expect `eth_*` RPC calls can also call `net_version`, `web3_clientVersion`, `eth_chainId`, `eth_blockNumber`, `eth_getBlockByNumber`, `eth_getBalance`, `eth_getTransactionCount`, `eth_sendRawTransaction`, `eth_call`, `eth_getTransactionReceipt`, `eth_getTransactionByHash`, and `eth_gasPrice`.
+> **Real-Time Event Streaming & Web3 Compatibility:** Subscribe to live block headers without polling via `GET /ws` (WebSocket JSON-RPC `eth_subscribe` / `newHeads`) or `GET /api/events` (Server-Sent Events, `max 128` subscribers), and call `net_version`, `web3_clientVersion`, `eth_chainId`, `eth_blockNumber`, `eth_getBlockByNumber`, `eth_getBalance`, `eth_getTransactionCount`, `eth_sendRawTransaction`, `eth_call`, `eth_getTransactionReceipt`, `eth_getTransactionByHash`, and `eth_gasPrice` for Web3-compatible tooling.
 >
 > These aliases are partial, not full Ethereum compatibility: `eth_getBalance`
 > and `eth_gasPrice` return objects, `eth_blockNumber` returns a decimal

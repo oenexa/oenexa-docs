@@ -63,13 +63,31 @@ describe('OENEXA Academy Portal Suite', () => {
 
     const excluded = [
       'AGENTS.md',
-      'docs/ROADMAP.md',
-      'docs/status/ACADEMY_UI_UPGRADE_STATUS.md',
-      'security/threat-model.md',
+      'CLAUDE.md',
+      'GEMINI.md',
+      '.github/PULL_REQUEST_TEMPLATE.md',
     ]
     for (const p of excluded) {
       expect(index.docs.some((d) => d.path === p)).toBe(false)
     }
+
+    // Guarantee zero stray unindexed non-agent markdown files remain in oenexa-docs
+    const indexedSet = new Set(index.docs.map((d) => d.path))
+    const unindexedMd: string[] = []
+    const walkRepo = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        if (entry.isDirectory()) {
+          if (['.git', '.github', '.agents', 'node_modules', 'dist', 'test-results'].includes(entry.name)) continue
+          walkRepo(path.join(dir, entry.name))
+        } else if (entry.isFile() && entry.name.toLowerCase().endsWith('.md')) {
+          const rel = path.relative(process.cwd(), path.join(dir, entry.name)).replace(/\\/g, '/')
+          if (['AGENTS.md', 'CLAUDE.md', 'GEMINI.md'].includes(rel)) continue
+          if (!indexedSet.has(rel)) unindexedMd.push(rel)
+        }
+      }
+    }
+    walkRepo(process.cwd())
+    expect(unindexedMd).toEqual([])
   })
 
   it('resolves relative doc, anchor, visual-lab, and external links accurately', () => {

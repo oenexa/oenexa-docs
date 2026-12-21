@@ -44,14 +44,14 @@ Every directory inside `oenexa-node` follows **strict Layer-1 blockchain-only bo
 | `internal/mempool`                     | Priority Waiting Room & Flood Caps      | Max-heap by `GasPrice` desc + `Timestamp` asc; `DefaultMaxSize = 100k`, `MaxSenderQueueLen = 10k`.                           |
 | `internal/mpt`                         | Authenticated Account State Tree        | `256`-bit Sparse Merkle Trie, `zeroHash` compression, `"t:"` DB prefix, order-independent `StateRoot`.                       |
 | `internal/state`                       | Transaction Execution & Block Processor | Balance updates, `Nonce` verification, `BaseFee` burn, `PriorityTip` payout, atomic state commits.                           |
-| `internal/shielded`                    | Dual-Pool Privacy Engine                | `Note`, `"OENEXA_NOTE_CM"`, `"OENEXA_NULLIFIER"`, `NullifierSet`, `ML-KEM-768`, `ViewingKey`, `Turnstile`.                   |
+| `internal/shielded` & `zk`               | Dual-Pool Privacy & Groth16 SNARKs      | `Note`, `"OENEXA_NOTE_CM"`, `"OENEXA_NULLIFIER"`, `NullifierSet`, `ML-KEM-768`, `Turnstile`, BN254 `gnark` circuits (`ShieldCircuit`, `UnshieldCircuit`, `ShieldedTransferCircuit`, `RollupTxStepCircuit`), `zk audit`/`mpcsetup` & fail-closed default (`[zk] enabled = false`). |
 | `internal/vm`                          | Sandboxed Smart Contract Runtime        | Pure-Go `wazero` WebAssembly, compiled module cache, `ExecutionContext` (`ReadOnly` + GasLimit), 8 `env.onxc_*` ABI calls.   |
 | `internal/consensus`                   | BFT Engine, Staking & Slashing          | `StepPropose -> Prevote -> Precommit -> Commit`, `LocalSigner` anti-slashing, `10%` equivocation slash, `DelegationManager`. |
-| `internal/storage`                     | Persistent Key-Value Storage            | LevelDB `BlockStore` & `StateStore` with atomic write batches (`NewBatch() -> Write()`).                                     |
-| `internal/p2p`                         | Peer Mesh & Anti-Spam                   | `libp2p` host, mDNS discovery, 5 gossip topics (`/oenexa/tx`, `block`, `vote`, `syncreq`, `syncres`), peer reputation.       |
-| `internal/sync`                        | Automatic Block Catch-Up                | `Syncer` polling every `5s` in `64`-block verified batches.                                                                  |
-| `internal/rpc` & `rosetta`             | External APIs                           | JSON-RPC 2.0 (`onxc_*` + `eth_*`), Rosetta v1.4.14 REST + air-gapped construction.                                           |
-| `internal/rollup`, `oracle`, `upgrade` | L2 Bridge, Valuation & Upgrades         | L2 batch sequencer, median `ONXC-*` oracles, `SHA-3-256`-verified binary upgrades + `Scheduler`.                             |
+| `internal/storage`                     | Persistent Key-Value Storage            | LevelDB `BlockStore` & `StateStore` with atomic write batches (`NewBatch() -> Write()`), `archive`/`pruned` pruning, offline backup/restore/verify/reindex. |
+| `internal/p2p`                         | Peer Mesh, DHT & Anti-Spam              | `libp2p` host, mDNS discovery, optional Kademlia XOR DHT (`/oenexa/dht/1.0.0`), 5 gossip topics (`/oenexa/tx`, `block`, `vote`, `syncreq`, `syncres`), WAN NAT/relay & `/24` Sybil gater. |
+| `internal/sync`                        | Block Catch-Up & State Snapshots        | `Syncer` polling every `5s` in `64`-block verified batches plus `/oenexa/snapshot/1.0.0` fast-sync with `SetPrunedBelow` integrity markers. |
+| `internal/rpc` & `rosetta`             | External APIs & Streaming               | JSON-RPC 2.0 (`39` method names / `26` handlers across `onxc_*` & `eth_*`), `/ws` WebSocket (`newHeads`/`eth_subscribe`), `/api/events` SSE (`128` subscribers max), Rosetta v1.4.14 + air-gapped construction. |
+| `internal/rollup`, `oracle`, `upgrade` | L2 Bridge, Valuation & Signed Upgrades  | L2 batch sequencer (`ChallengeBatchWithProof` & `RollupTxStepCircuit`), median `ONXC-*` oracles, `SHA-3-256` (`.sha3sum`) + `ML-DSA-65` (`.sig`) verified binary upgrades + `Scheduler`. |
 
 ---
 
@@ -70,4 +70,5 @@ Trace what happens inside the core engine during a single `2`-second block tick:
 
 ## Next Steps
 
-- **Move to Stage 11 (Final Project):** Build your own chain in [**Stage 11: Build Your Own Blockchain**](./08_build_your_own_blockchain.md), or read the exhaustive [**Node Engineering Suite**](../node/README.md).
+- **Move to Stage 11 (Final Project):** Build your own chain in [**Stage 11: Build Your Own Blockchain**](./08_build_your_own_blockchain.md).
+- **Inspect production engineering specs:** Explore [**Runtime Architecture**](../architecture/NODE_RUNTIME_ARCHITECTURE.md), [**API Reference**](../api/README.md), and the exhaustive [**Node Engineering Suite**](../node/README.md).

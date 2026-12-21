@@ -16,6 +16,19 @@ This repository is written from scratch for **students, first-time blockchain le
 
 ---
 
+## Zero-to-Expert Study & Node Engineering Track
+
+This repository contains **exclusively** blockchain study materials and `oenexa-node` engineering documentation (`70` indexed documents), ordered cleanly from first principles to production validator engineering:
+
+| Level | Audience | Modules & Engineering Suites | Start Here |
+|:------|:---------|:-----------------------------|:-----------|
+| **1. Beginner (Zero → Core)** | Students & newcomers | Modules 1–3: Blockchain basics, ONXC tokenomics, Math deep dive, SHA-3, ML-DSA-65, Transactions & Sparse Merkle Tries | [**Chapter 1**](./01-foundations/01_what_is_blockchain_and_oenexa.md) |
+| **2. Protocol & Lab Builder** | Developers & protocol learners | Modules 4–6: BFT consensus, Staking/Slashing, Turnstile/Groth16 privacy, `OenexaVM` WASM, P2P/Rollups/Oracles, CLI & RPC Labs | [**Chapter 8**](./04-consensus-and-validators/01_bft_consensus_and_finality.md) · [**Lab 1**](./06-hands-on-guides/01_run_a_node_and_cli_tutorial.md) |
+| **3. Advanced → Expert Dev** | Contract, dApp & core devs | Stages 1 & 3–11: Go/WASM stack, UTXO vs Account, EVM/Solidity bridge, Security, DeFi AMMs, `oenexa-node` internals & Build Your Own Blockchain | [**Stage 1**](./00-developer-roadmap/01_programming_languages_and_oenexa_depth.md) · [**Stage 11**](./07-developer-mastery/08_build_your_own_blockchain.md) |
+| **4. Core Engineer & Auditor** | Node maintainers, SREs & auditors | Authoritative `oenexa-node` Runtime Architecture, 20-part Node Engineering Volumes (`01`–`08` + ADRs `001`–`008` + Threat Model), API/Rosetta/CLI, Operations & Tests | [**Node Architecture**](./architecture/NODE_RUNTIME_ARCHITECTURE.md) · [**Node Suite**](./node/README.md) |
+
+---
+
 ## Interactive Visual Learning Studio (Open in Any Browser!)
 
 Launch **[`visual-lab/index.html`](./visual-lab/index.html)** directly in Chrome, Edge, Firefox, or Safari (works 100% offline with real `SHA-3-256` math!):
