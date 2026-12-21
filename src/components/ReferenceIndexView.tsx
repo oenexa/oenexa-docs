@@ -15,7 +15,7 @@ export const ReferenceIndexView: React.FC<ReferenceIndexViewProps> = ({
   onNavigate,
 }) => {
   const referenceDocs = index.docs.filter((d) => isReferenceDoc(d.path))
-  const glossaryDoc = referenceDocs.find((d) => d.path === 'GLOSSARY.md')
+  const glossaryDoc = referenceDocs.find((d) => d.path === 'docs/GLOSSARY.md')
   const adrDocs = referenceDocs.filter((d) => d.path.startsWith('node/appendices/ADR/'))
 
   const refSections = index.sections
@@ -45,7 +45,7 @@ export const ReferenceIndexView: React.FC<ReferenceIndexViewProps> = ({
             className="ac-btn primary"
             onClick={(e) => {
               e.preventDefault()
-              onSelectDoc('GLOSSARY.md')
+              onSelectDoc('docs/GLOSSARY.md')
             }}
           >
             <BookIcon size={17} />
@@ -88,7 +88,7 @@ export const ReferenceIndexView: React.FC<ReferenceIndexViewProps> = ({
               className="ac-btn secondary"
               onClick={(e) => {
                 e.preventDefault()
-                onSelectDoc('GLOSSARY.md')
+                onSelectDoc('docs/GLOSSARY.md')
               }}
             >
               <span>Open Full Glossary</span>

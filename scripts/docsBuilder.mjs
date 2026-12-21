@@ -17,11 +17,6 @@ const IGNORED_DIRS = new Set([
 
 const ALLOWED_ROOT_DOCS = new Set([
   'README.md',
-  'GLOSSARY.md',
-  'API.md',
-  'ARCHITECTURE.md',
-  'OPERATIONS.md',
-  'RUNBOOK.md',
 ])
 
 const ALLOWED_DIR_PREFIXES = [
@@ -41,6 +36,11 @@ const ALLOWED_DIR_PREFIXES = [
 ]
 
 const ALLOWED_EXACT_PATHS = new Set([
+  'docs/GLOSSARY.md',
+  'docs/API.md',
+  'docs/ARCHITECTURE.md',
+  'docs/OPERATIONS.md',
+  'docs/RUNBOOK.md',
   'architecture/NODE_RUNTIME_ARCHITECTURE.md',
 ])
 
@@ -52,7 +52,7 @@ export function isBlockchainNodeDoc(relPath) {
 }
 
 const SECTION_RULES = [
-  { id: 'overview', label: 'Academy Overview', order: 0, match: (p) => p === 'README.md' || p === 'GLOSSARY.md' },
+  { id: 'overview', label: 'Academy Overview', order: 0, match: (p) => p === 'README.md' || p === 'docs/GLOSSARY.md' },
   { id: 'roadmap-foundations', label: 'Module 0–1 · Foundations', order: 1, match: (p) => p.startsWith('00-developer-roadmap/') || p.startsWith('01-foundations/') },
   { id: 'cryptography', label: 'Module 2 · Cryptography', order: 2, match: (p) => p.startsWith('02-cryptography/') },
   { id: 'tx-state', label: 'Module 3 · Transactions & State', order: 3, match: (p) => p.startsWith('03-transactions-and-state/') },
@@ -60,8 +60,8 @@ const SECTION_RULES = [
   { id: 'privacy-contracts', label: 'Module 5 · Privacy, VM & Scaling', order: 5, match: (p) => p.startsWith('05-privacy-contracts-and-scaling/') },
   { id: 'labs-mastery', label: 'Module 6–7 · Labs & Mastery', order: 6, match: (p) => p.startsWith('06-hands-on-guides/') || p.startsWith('07-developer-mastery/') },
   { id: 'node-suite', label: 'Node Engineering Suite', order: 7, match: (p) => p.startsWith('node/') },
-  { id: 'api-contracts', label: 'API, CLI & Rosetta', order: 8, match: (p) => p === 'API.md' || p.startsWith('api/') },
-  { id: 'architecture-node', label: 'Node Architecture', order: 9, match: (p) => p === 'ARCHITECTURE.md' || p === 'architecture/NODE_RUNTIME_ARCHITECTURE.md' },
+  { id: 'api-contracts', label: 'API, CLI & Rosetta', order: 8, match: (p) => p === 'docs/API.md' || p.startsWith('api/') },
+  { id: 'architecture-node', label: 'Node Architecture', order: 9, match: (p) => p === 'docs/ARCHITECTURE.md' || p === 'architecture/NODE_RUNTIME_ARCHITECTURE.md' },
   {
     id: 'ops-testing',
     label: 'Operations, Runbooks & Tests',
@@ -86,7 +86,7 @@ export function slugifyHeading(text) {
 
 export function classifyDocKind(relPath) {
   if (relPath === 'README.md') return { docKind: 'Academy Overview', audience: 'All Readers' }
-  if (relPath === 'GLOSSARY.md') return { docKind: 'Glossary', audience: 'All Readers' }
+  if (relPath === 'docs/GLOSSARY.md') return { docKind: 'Glossary', audience: 'All Readers' }
   if (relPath.startsWith('06-hands-on-guides/')) {
     return { docKind: 'Hands-On Lab', audience: 'Developers & Node Operators' }
   }
@@ -99,19 +99,19 @@ export function classifyDocKind(relPath) {
   if (relPath.startsWith('node/appendices/ADR/')) {
     return { docKind: 'Architecture Decision', audience: 'Architects & Auditors' }
   }
-  if (relPath === 'node/appendices/RECOVERY_AND_RUNBOOKS.md' || relPath === 'RUNBOOK.md' || relPath.startsWith('runbooks/')) {
+  if (relPath === 'node/appendices/RECOVERY_AND_RUNBOOKS.md' || relPath === 'docs/RUNBOOK.md' || relPath.startsWith('runbooks/')) {
     return { docKind: 'Incident Runbook', audience: 'Operators & SRE' }
   }
   if (relPath === 'node/appendices/TESTING_EVIDENCE.md' || relPath.startsWith('tests/')) {
     return { docKind: 'Verification & QA', audience: 'QA, Engineers & Auditors' }
   }
-  if (relPath === 'API.md' || relPath.startsWith('api/')) {
+  if (relPath === 'docs/API.md' || relPath.startsWith('api/')) {
     return { docKind: 'API & CLI Reference', audience: 'Developers & Integrators' }
   }
-  if (relPath === 'ARCHITECTURE.md' || relPath.startsWith('architecture/')) {
+  if (relPath === 'docs/ARCHITECTURE.md' || relPath.startsWith('architecture/')) {
     return { docKind: 'System Architecture', audience: 'Engineers & Architects' }
   }
-  if (relPath === 'OPERATIONS.md' || relPath.startsWith('operations/')) {
+  if (relPath === 'docs/OPERATIONS.md' || relPath.startsWith('operations/')) {
     return { docKind: 'Operations Guide', audience: 'Operators & SRE' }
   }
   if (relPath.startsWith('node/')) {

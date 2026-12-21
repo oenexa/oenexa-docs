@@ -4,7 +4,7 @@
     "title": "OENEXA Node API",
     "version": "1.0.0",
     "summary": "JSON-RPC 2.0, Rosetta 1.4.14, health, status, and Prometheus metrics surfaces exposed by oenexa-node.",
-    "description": "This specification documents the current oenexa-node implementation. It supersedes the older REST/gRPC and JWT description in the top-level API.md. Human-readable details are in ../JSON_RPC_REFERENCE.md, ../ROSETTA_REFERENCE.md, and ../CLI_REFERENCE.md."
+    "description": "This specification documents the current oenexa-node implementation. It supersedes the older REST/gRPC and JWT description in docs/API.md. Human-readable details are in ../JSON_RPC_REFERENCE.md, ../ROSETTA_REFERENCE.md, and ../CLI_REFERENCE.md."
   },
   "servers": [
     {

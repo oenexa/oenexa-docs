@@ -34,7 +34,7 @@ describe('OENEXA Academy Portal Suite', () => {
     expect(index.totals.tables).toBeGreaterThan(20)
     expect(index.docs.some((d) => d.path === 'README.md')).toBe(true)
     expect(index.docs.some((d) => d.path === '02-cryptography/00_mathematical_foundations_deep_dive.md')).toBe(true)
-    expect(index.docs.some((d) => d.path === 'GLOSSARY.md')).toBe(true)
+    expect(index.docs.some((d) => d.path === 'docs/GLOSSARY.md')).toBe(true)
     expect(index.docs.some((d) => d.path === 'node/README.md')).toBe(true)
     expect(index.docs.some((d) => d.path === 'api/JSON_RPC_REFERENCE.md')).toBe(true)
 
@@ -62,10 +62,10 @@ describe('OENEXA Academy Portal Suite', () => {
     }
 
     const excluded = [
-      'EVENTS.md',
+      'docs/EVENTS.md',
       'AGENTS.md',
-      'ROADMAP.md',
-      'DEPLOYMENT.md',
+      'docs/ROADMAP.md',
+      'docs/DEPLOYMENT.md',
       'docs/status/ACADEMY_UI_UPGRADE_STATUS.md',
       'security/threat-model.md',
       'adr/0001-record-architecture-decisions.md',
@@ -111,6 +111,9 @@ describe('OENEXA Academy Portal Suite', () => {
 
     expect(docPathToRoute('01-foundations/01_what_is_blockchain_and_oenexa.md')).toBe(
       '/learn/foundations/01_what_is_blockchain_and_oenexa'
+    )
+    expect(docPathToRoute('docs/GLOSSARY.md', 'sparse-merkle-trie')).toBe(
+      '/reference/glossary#sparse-merkle-trie'
     )
     expect(docPathToRoute('GLOSSARY.md', 'sparse-merkle-trie')).toBe(
       '/reference/glossary#sparse-merkle-trie'

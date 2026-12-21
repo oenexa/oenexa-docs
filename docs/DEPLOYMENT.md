@@ -6,7 +6,7 @@
 - CI/CD workflows: `.github/workflows/ci-pipeline.yml` (Node 24 Vitest + TypeScript/Vite build + directory/OpenAPI/Kustomize checks) and `.github/workflows/ci-cd.yml` (builds `ghcr.io/oenexa/oenexa-docs:latest` and rolls `/opt/oenexa/services/oenexa-docs` via SSH when `vars.ENABLE_VPS_DEPLOY == 'true'`).
 
 ## 2. Node Documentation Context (`oenexa-node`)
-Node deployment procedures and manifests for the blockchain daemon itself live in the separate [`oenexa-node`](https://github.com/oenexa/oenexa-node) repository and are explained in the [Node Operations Guide](./operations/NODE_OPERATIONS_GUIDE.md).
+Node deployment procedures and manifests for the blockchain daemon itself live in the separate [`oenexa-node`](https://github.com/oenexa/oenexa-node) repository and are explained in the [Node Operations Guide](../operations/NODE_OPERATIONS_GUIDE.md).
 
 ## Deployment assets in oenexa-node
 
@@ -25,6 +25,6 @@ The current repository does **not** define an ArgoCD pipeline or Cosign signing
 for node releases. Do not assume those controls exist; verify deployment and
 image provenance separately.
 
-See [Upgrade Operations](./operations/UPGRADES.md) before replacing a validator
-binary, and [RB-001](./runbooks/RB-001-service-degradation.md) for degraded
+See [Upgrade Operations](../operations/UPGRADES.md) before replacing a validator
+binary, and [RB-001](../runbooks/RB-001-service-degradation.md) for degraded
 deployments.

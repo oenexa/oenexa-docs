@@ -14,10 +14,10 @@
 
 | Document | Use When | Link |
 | :--- | :--- | :--- |
-| **RB-001: Service Degradation** | Node height stalled, `/readyz` returning `503`, `peer_count = 0`, or HTTP `429`/`401` errors | [`runbooks/RB-001-service-degradation.md`](./runbooks/RB-001-service-degradation.md) |
-| **Extended Recovery Runbooks** | Lost keystore, compromised validator key, DB corruption, RPC abuse, bad upgrade | [`node/appendices/RECOVERY_AND_RUNBOOKS.md`](./node/appendices/RECOVERY_AND_RUNBOOKS.md) |
-| **Upgrade Operations** | Rolling upgrades, `ML-DSA-65` `.sig` verification, rollback | [`operations/UPGRADES.md`](./operations/UPGRADES.md) |
-| **Observability Guide** | Interpreting `onxc_*` Prometheus alerts and `slog` JSON logs | [`operations/OBSERVABILITY.md`](./operations/OBSERVABILITY.md) |
+| **RB-001: Service Degradation** | Node height stalled, `/readyz` returning `503`, `peer_count = 0`, or HTTP `429`/`401` errors | [`runbooks/RB-001-service-degradation.md`](../runbooks/RB-001-service-degradation.md) |
+| **Extended Recovery Runbooks** | Lost keystore, compromised validator key, DB corruption, RPC abuse, bad upgrade | [`node/appendices/RECOVERY_AND_RUNBOOKS.md`](../node/appendices/RECOVERY_AND_RUNBOOKS.md) |
+| **Upgrade Operations** | Rolling upgrades, `ML-DSA-65` `.sig` verification, rollback | [`operations/UPGRADES.md`](../operations/UPGRADES.md) |
+| **Observability Guide** | Interpreting `onxc_*` Prometheus alerts and `slog` JSON logs | [`operations/OBSERVABILITY.md`](../operations/OBSERVABILITY.md) |
 
 ## First Five Triage Commands
 
@@ -38,5 +38,5 @@ curl -fsS http://127.0.0.1:9090/metrics | grep '^onxc_'
 
 ## Next Steps
 
-- **Run active incident triage:** Open [`runbooks/RB-001-service-degradation.md`](./runbooks/RB-001-service-degradation.md).
-- **Backup/restore verification:** Review [`operations/NODE_OPERATIONS_GUIDE.md`](./operations/NODE_OPERATIONS_GUIDE.md).
+- **Run active incident triage:** Open [`runbooks/RB-001-service-degradation.md`](../runbooks/RB-001-service-degradation.md).
+- **Backup/restore verification:** Review [`operations/NODE_OPERATIONS_GUIDE.md`](../operations/NODE_OPERATIONS_GUIDE.md).

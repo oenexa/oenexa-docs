@@ -21,11 +21,11 @@
 
 | Guide | What It Covers | Link |
 | :--- | :--- | :--- |
-| **API Overview & Headers** | Auth, CORS, `4 MiB` body / `100`-entry batch limits, security headers | [`api/README.md`](./api/README.md) |
-| **JSON-RPC 2.0 Reference** | All `onxc_*` & `eth_*` methods, `/ws`, `/api/events`, and live examples | [`api/JSON_RPC_REFERENCE.md`](./api/JSON_RPC_REFERENCE.md) |
-| **Rosetta 1.4.14 Reference** | Exchange Data & offline Construction workflow across all `16` endpoints | [`api/ROSETTA_REFERENCE.md`](./api/ROSETTA_REFERENCE.md) |
-| **CLI Reference** | `oenexa-node`, `oenexa-cli`, `zk`, `release`, `db`, `healthcheck`, `loadtest`, `onx-bench` | [`api/CLI_REFERENCE.md`](./api/CLI_REFERENCE.md) |
-| **OpenAPI 3.1 Schema** | Machine-readable schema for REST/HTTP routes | [`api/v1/openapi.json`](./api/v1/openapi.json) |
+| **API Overview & Headers** | Auth, CORS, `4 MiB` body / `100`-entry batch limits, security headers | [`api/README.md`](../api/README.md) |
+| **JSON-RPC 2.0 Reference** | All `onxc_*` & `eth_*` methods, `/ws`, `/api/events`, and live examples | [`api/JSON_RPC_REFERENCE.md`](../api/JSON_RPC_REFERENCE.md) |
+| **Rosetta 1.4.14 Reference** | Exchange Data & offline Construction workflow across all `16` endpoints | [`api/ROSETTA_REFERENCE.md`](../api/ROSETTA_REFERENCE.md) |
+| **CLI Reference** | `oenexa-node`, `oenexa-cli`, `zk`, `release`, `db`, `healthcheck`, `loadtest`, `onx-bench` | [`api/CLI_REFERENCE.md`](../api/CLI_REFERENCE.md) |
+| **OpenAPI 3.1 Schema** | Machine-readable schema for REST/HTTP routes | [`api/v1/openapi.json`](../api/v1/openapi.json) |
 
 ## Quick Verification Command
 
@@ -41,5 +41,5 @@ curl -fsS -X POST http://127.0.0.1:8545/ \
 
 ## Next Steps
 
-- **Full API contract:** Continue to [`api/README.md`](./api/README.md) or browse method schemas in [`api/JSON_RPC_REFERENCE.md`](./api/JSON_RPC_REFERENCE.md).
-- **Hands-on RPC & Rosetta tutorial:** Try [`06-hands-on-guides/02_rpc_and_rosetta_api_guide.md`](./06-hands-on-guides/02_rpc_and_rosetta_api_guide.md).
+- **Full API contract:** Continue to [`api/README.md`](../api/README.md) or browse method schemas in [`api/JSON_RPC_REFERENCE.md`](../api/JSON_RPC_REFERENCE.md).
+- **Hands-on RPC & Rosetta tutorial:** Try [`06-hands-on-guides/02_rpc_and_rosetta_api_guide.md`](../06-hands-on-guides/02_rpc_and_rosetta_api_guide.md).

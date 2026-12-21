@@ -116,11 +116,19 @@ const SLUG_TO_MODULE_PREFIX: Record<string, string> = Object.fromEntries(
 )
 
 const SPECIAL_REFERENCE_SLUGS: Record<string, string> = {
-  'GLOSSARY.md': 'glossary',
-  'API.md': 'api-overview',
-  'ARCHITECTURE.md': 'architecture-overview',
-  'OPERATIONS.md': 'operations-overview',
-  'RUNBOOK.md': 'runbook-overview',
+  'docs/GLOSSARY.md': 'glossary',
+  'docs/API.md': 'api-overview',
+  'docs/ARCHITECTURE.md': 'architecture-overview',
+  'docs/OPERATIONS.md': 'operations-overview',
+  'docs/RUNBOOK.md': 'runbook-overview',
+}
+
+const LEGACY_ROOT_DOC_ALIASES: Record<string, string> = {
+  'GLOSSARY.md': 'docs/GLOSSARY.md',
+  'API.md': 'docs/API.md',
+  'ARCHITECTURE.md': 'docs/ARCHITECTURE.md',
+  'OPERATIONS.md': 'docs/OPERATIONS.md',
+  'RUNBOOK.md': 'docs/RUNBOOK.md',
 }
 
 const REFERENCE_SLUG_TO_PATH: Record<string, string> = Object.fromEntries(
@@ -137,23 +145,24 @@ export function isReferenceDoc(docPath: string): boolean {
 }
 
 export function docPathToRoute(docPath: string, anchor?: string): string {
+  const normalizedDocPath = LEGACY_ROOT_DOC_ALIASES[docPath] ?? docPath
   const hash = anchor ? `#${anchor.replace(/^#/, '')}` : ''
-  if (docPath === 'README.md') {
+  if (normalizedDocPath === 'README.md') {
     return `/learn/overview/academy-guide${hash}`
   }
 
-  const parts = docPath.split('/')
+  const parts = normalizedDocPath.split('/')
   if (parts.length === 2 && MODULE_PREFIX_TO_SLUG[parts[0]]) {
     const modSlug = MODULE_PREFIX_TO_SLUG[parts[0]]
     const chSlug = parts[1].replace(/\.md$/i, '')
     return `/learn/${modSlug}/${chSlug}${hash}`
   }
 
-  if (SPECIAL_REFERENCE_SLUGS[docPath]) {
-    return `/reference/${SPECIAL_REFERENCE_SLUGS[docPath]}${hash}`
+  if (SPECIAL_REFERENCE_SLUGS[normalizedDocPath]) {
+    return `/reference/${SPECIAL_REFERENCE_SLUGS[normalizedDocPath]}${hash}`
   }
 
-  return `/reference/${docPath.replace(/\.md$/i, '')}${hash}`
+  return `/reference/${normalizedDocPath.replace(/\.md$/i, '')}${hash}`
 }
 
 export function normalizeLabId(raw?: string | null): LabId {

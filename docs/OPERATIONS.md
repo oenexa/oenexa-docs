@@ -8,11 +8,11 @@ Production node reliability centers on three runtime rules: persistent LevelDB v
 
 | Guide | Scope | Link |
 | :--- | :--- | :--- |
-| **Operations Index** | Scope, probe summary, and operator entry map | [`operations/README.md`](./operations/README.md) |
-| **Node Operations Guide** | Build steps, TOML/CLI flag precedence, keystores, backups, pruning, graceful shutdown, Docker/K8s/systemd | [`operations/NODE_OPERATIONS_GUIDE.md`](./operations/NODE_OPERATIONS_GUIDE.md) |
-| **Upgrade Operations** | Release polling, `ML-DSA-65` release verification (`oenexa-node release sign/verify`), timelock scheduler & rollback | [`operations/UPGRADES.md`](./operations/UPGRADES.md) |
-| **Observability** | Probes (`/healthz`, `/livez`, `/readyz`), `/api/status`, Prometheus `onxc_*` metrics, and `slog` logging | [`operations/OBSERVABILITY.md`](./operations/OBSERVABILITY.md) |
-| **Incident Runbook (RB-001)** | Immediate triage, restart, DB verification, and escalation | [`runbooks/RB-001-service-degradation.md`](./runbooks/RB-001-service-degradation.md) |
+| **Operations Index** | Scope, probe summary, and operator entry map | [`operations/README.md`](../operations/README.md) |
+| **Node Operations Guide** | Build steps, TOML/CLI flag precedence, keystores, backups, pruning, graceful shutdown, Docker/K8s/systemd | [`operations/NODE_OPERATIONS_GUIDE.md`](../operations/NODE_OPERATIONS_GUIDE.md) |
+| **Upgrade Operations** | Release polling, `ML-DSA-65` release verification (`oenexa-node release sign/verify`), timelock scheduler & rollback | [`operations/UPGRADES.md`](../operations/UPGRADES.md) |
+| **Observability** | Probes (`/healthz`, `/livez`, `/readyz`), `/api/status`, Prometheus `onxc_*` metrics, and `slog` logging | [`operations/OBSERVABILITY.md`](../operations/OBSERVABILITY.md) |
+| **Incident Runbook (RB-001)** | Immediate triage, restart, DB verification, and escalation | [`runbooks/RB-001-service-degradation.md`](../runbooks/RB-001-service-degradation.md) |
 
 ## Health & Readiness Endpoints
 
@@ -29,5 +29,5 @@ Production node reliability centers on three runtime rules: persistent LevelDB v
 
 ## Next Steps
 
-- **Full operator runthrough:** Start with [`operations/NODE_OPERATIONS_GUIDE.md`](./operations/NODE_OPERATIONS_GUIDE.md).
-- **Pre-production & security checklists:** Review [`node/appendices/CHECKLISTS.md`](./node/appendices/CHECKLISTS.md).
+- **Full operator runthrough:** Start with [`operations/NODE_OPERATIONS_GUIDE.md`](../operations/NODE_OPERATIONS_GUIDE.md).
+- **Pre-production & security checklists:** Review [`node/appendices/CHECKLISTS.md`](../node/appendices/CHECKLISTS.md).

@@ -37,13 +37,13 @@ flowchart LR
 
 | Document | Depth & Focus | Link |
 | :--- | :--- | :--- |
-| **Node Runtime Architecture** | Startup order, package table, request paths, security boundaries, and open gaps | [`architecture/NODE_RUNTIME_ARCHITECTURE.md`](./architecture/NODE_RUNTIME_ARCHITECTURE.md) |
-| **Node Architecture Catalog** | Exhaustive package-by-package, message, config, and dependency catalog | [`node/04_NODE_ARCHITECTURE_CATALOG.md`](./node/04_NODE_ARCHITECTURE_CATALOG.md) |
-| **System Diagrams Atlas** | Interactive Mermaid context, sequence, data-flow, LevelDB ERD, and network diagrams | [`node/appendices/DIAGRAMS.md`](./node/appendices/DIAGRAMS.md) |
-| **API Reference** | External JSON-RPC 2.0, Rosetta, CLI, and OpenAPI specifications | [`api/README.md`](./api/README.md) |
-| **Operations & Testing** | Deployment runbooks, upgrades, observability, chaos/soak, and CI suites | [`operations/README.md`](./operations/README.md) · [`tests/README.md`](./tests/README.md) |
+| **Node Runtime Architecture** | Startup order, package table, request paths, security boundaries, and open gaps | [`architecture/NODE_RUNTIME_ARCHITECTURE.md`](../architecture/NODE_RUNTIME_ARCHITECTURE.md) |
+| **Node Architecture Catalog** | Exhaustive package-by-package, message, config, and dependency catalog | [`node/04_NODE_ARCHITECTURE_CATALOG.md`](../node/04_NODE_ARCHITECTURE_CATALOG.md) |
+| **System Diagrams Atlas** | Interactive Mermaid context, sequence, data-flow, LevelDB ERD, and network diagrams | [`node/appendices/DIAGRAMS.md`](../node/appendices/DIAGRAMS.md) |
+| **API Reference** | External JSON-RPC 2.0, Rosetta, CLI, and OpenAPI specifications | [`api/README.md`](../api/README.md) |
+| **Operations & Testing** | Deployment runbooks, upgrades, observability, chaos/soak, and CI suites | [`operations/README.md`](../operations/README.md) · [`tests/README.md`](../tests/README.md) |
 
 ## Next Steps
 
-- **Read the runtime architecture spec:** [`architecture/NODE_RUNTIME_ARCHITECTURE.md`](./architecture/NODE_RUNTIME_ARCHITECTURE.md).
-- **Inspect retrospective ADRs:** [`node/appendices/ADR/README.md`](./node/appendices/ADR/README.md).
+- **Read the runtime architecture spec:** [`architecture/NODE_RUNTIME_ARCHITECTURE.md`](../architecture/NODE_RUNTIME_ARCHITECTURE.md).
+- **Inspect retrospective ADRs:** [`node/appendices/ADR/README.md`](../node/appendices/ADR/README.md).

@@ -1,6 +1,6 @@
 # A-to-Z Blockchain & ONXC Student Glossary
 
-Plain-language definitions and exact protocol parameters for every core term used across **ONX Chain**, **ONXC**, **`oenexa-node`**, and the interactive [**Visual Learning Studio**](./visual-lab/index.html). Use each table's **Filter** or column headers to jump quickly to any term.
+Plain-language definitions and exact protocol parameters for every core term used across **ONX Chain**, **ONXC**, **`oenexa-node`**, and the interactive [**Visual Learning Studio**](../visual-lab/index.html). Use each table's **Filter** or column headers to jump quickly to any term.
 
 ---
 
@@ -74,5 +74,5 @@ Plain-language definitions and exact protocol parameters for every core term use
 
 ## Next Steps
 
-- **Put these terms in action:** Open [**Lab 1: Running Your First OENEXA Node**](./06-hands-on-guides/01_run_a_node_and_cli_tutorial.md) or [**Visual Learning Studio**](./visual-lab/index.html).
-- **Trace math proofs in depth:** Read [**Mathematical Foundations (Deep Guide)**](./02-cryptography/00_mathematical_foundations_deep_dive.md).
+- **Put these terms in action:** Open [**Lab 1: Running Your First OENEXA Node**](../06-hands-on-guides/01_run_a_node_and_cli_tutorial.md) or [**Visual Learning Studio**](../visual-lab/index.html).
+- **Trace math proofs in depth:** Read [**Mathematical Foundations (Deep Guide)**](../02-cryptography/00_mathematical_foundations_deep_dive.md).

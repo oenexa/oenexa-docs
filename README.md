@@ -109,7 +109,7 @@ flowchart LR
 ### Module 6: Hands-On Student Labs & Reference
 13. [**Lab 1: Running Your First OENEXA Node & Using the CLI**](./06-hands-on-guides/01_run_a_node_and_cli_tutorial.md)
 14. [**Lab 2: Querying JSON-RPC (onxc_*) & Exchange Rosetta API**](./06-hands-on-guides/02_rpc_and_rosetta_api_guide.md)
-15. [**A-to-Z Blockchain & ONXC Student Glossary**](./GLOSSARY.md)
+15. [**A-to-Z Blockchain & ONXC Student Glossary**](./docs/GLOSSARY.md)
 
 ---
 

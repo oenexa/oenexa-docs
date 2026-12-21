@@ -18,6 +18,6 @@ Thank you for contributing to the OENEXA ecosystem.
 - CI workflow at `.github/workflows/ci-pipeline.yml`.
 
 For node code changes, run the commands in
-[`tests/README.md`](./tests/README.md) in the `oenexa-node` repository. Those
+[`tests/README.md`](../tests/README.md) in the `oenexa-node` repository. Those
 include `go test`, race testing with CGO enabled, and the six CI fuzz smoke
 targets.

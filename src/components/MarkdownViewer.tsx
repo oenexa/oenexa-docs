@@ -322,7 +322,7 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
   useEffect(() => {
     const el = containerRef.current
     if (!el || !sanitizedHtml || loading || error) return
-    if (showCurriculumLayers && doc.path !== 'GLOSSARY.md') {
+    if (showCurriculumLayers && doc.path !== 'docs/GLOSSARY.md') {
       annotateGlossaryTermsInContainer(el)
     }
     return wireInteractiveTables(el)
