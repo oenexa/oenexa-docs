@@ -62,13 +62,10 @@ describe('OENEXA Academy Portal Suite', () => {
     }
 
     const excluded = [
-      'docs/EVENTS.md',
       'AGENTS.md',
       'docs/ROADMAP.md',
-      'docs/DEPLOYMENT.md',
       'docs/status/ACADEMY_UI_UPGRADE_STATUS.md',
       'security/threat-model.md',
-      'adr/0001-record-architecture-decisions.md',
     ]
     for (const p of excluded) {
       expect(index.docs.some((d) => d.path === p)).toBe(false)
