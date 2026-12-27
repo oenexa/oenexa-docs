@@ -7,7 +7,7 @@ in `C:\workspace\oenexarepo\oenexa-node`. Companion documentation under
 `oenexa-docs/api\`, `architecture\`, `operations\`, and `tests\` provides
 context; where older repository boilerplate conflicts with code, code wins.
 
-Document date: 2026-11-30.
+Document date: 2026-12-27 (`feat/mainnet-production-readiness`).
 
 ## Reading conventions
 
@@ -19,9 +19,7 @@ Document date: 2026-11-30.
   capability. Planned or aspirational controls are never described as deployed.
 - Source anchors are paths relative to the `oenexa-node` repository root, with
   symbol names preferred over line numbers.
-- The intentional `oenexa-node` → `oenexa-explore` rename references in shipped
-  configuration and release URLs are preserved verbatim; they are not
-  documentation errors to "fix".
+- Canonical repository and container image coordinates are `https://github.com/oenexa/oenexa-node` and `ghcr.io/oenexa/oenexa-node`.
 
 ## Appendix index
 
@@ -32,7 +30,7 @@ Document date: 2026-11-30.
 | [`RECOVERY_AND_RUNBOOKS.md`](./RECOVERY_AND_RUNBOOKS.md) | RB-001-style degradation procedure plus stalled chain, no peers, bad upgrade, corrupted LevelDB, lost keystore, compromised validator key, and RPC abuse procedures. Explicitly states what DB backups exclude. |
 | [`CHECKLISTS.md`](./CHECKLISTS.md) | Pre-production, startup, validator onboarding, upgrade, rollback, incident, security-review, and decommissioning checklists. |
 | [`TESTING_EVIDENCE.md`](./TESTING_EVIDENCE.md) | Exact CI and local commands, expected outputs and artifacts, race prerequisites, six fuzz targets, and absent evidence. |
-| [`ADR/`](./ADR/README.md) | Eight retrospective, code-backed architecture decision records with honest statuses. |
+| [`ADR/`](./ADR/README.md) | Nine retrospective, code-backed architecture decision records (`ADR-001`–`ADR-009`) with honest statuses. |
 
 ## ADR index
 
@@ -46,6 +44,7 @@ Document date: 2026-11-30.
 | [ADR-006](./ADR/ADR-006-wasm-wazero-metering.md) | wazero WASM with deterministic metering | Accepted with gaps |
 | [ADR-007](./ADR/ADR-007-upgrade-timelock-and-checksum.md) | Upgrade timelock and checksum verification | Accepted with gaps |
 | [ADR-008](./ADR/ADR-008-separate-metrics-server.md) | Separate metrics HTTP server | Accepted with gaps |
+| [ADR-009](./ADR/ADR-009-canonical-onxtx01-codec-sdks-and-commit-certs.md) | Canonical `ONXTX01` codec, SDKs & `CommitVotes` | Accepted (pending external audit) |
 
 ## What is deliberately not asserted
 

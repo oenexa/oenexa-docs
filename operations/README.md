@@ -4,9 +4,10 @@
 
 | Document | Contents |
 |:--|:--|
-| [`NODE_OPERATIONS_GUIDE.md`](./NODE_OPERATIONS_GUIDE.md) | Build, configuration, startup, CLI precedence, keystores, backups, restart/shutdown, and deployment assets |
+| [`MAINNET_UPGRADE_RELEASE_NOTE.md`](./MAINNET_UPGRADE_RELEASE_NOTE.md) | Complete `2026-12-27` cross-repo mainnet production-readiness upgrade summary, architecture map & release gates |
+| [`NODE_OPERATIONS_GUIDE.md`](./NODE_OPERATIONS_GUIDE.md) | Build, `config validate`, startup, CLI precedence, keystores, streaming DR backups, pruned restarts, and deployment assets |
 | [`UPGRADES.md`](./UPGRADES.md) | Release polling, checksum verification, auto-apply control, on-chain scheduler, timelock, and operational upgrade procedure |
-| [`OBSERVABILITY.md`](./OBSERVABILITY.md) | Health/readiness probes, `/api/status`, Prometheus metrics, logging, and alert guidance |
+| [`OBSERVABILITY.md`](./OBSERVABILITY.md) | Health/readiness probes, `/api/status`, Prometheus metrics, 7 shipped alert rules, and logging |
 | [`../runbooks/RB-001-service-degradation.md`](../runbooks/RB-001-service-degradation.md) | Incident triage for degraded or stalled node service |
 
 ## Probes & Operational Defaults
@@ -28,5 +29,6 @@ or config.
 
 ## Next Steps
 
+- **Read the latest release summary:** Open [Mainnet Production-Readiness Upgrade Release Note (2026-12-27)](./MAINNET_UPGRADE_RELEASE_NOTE.md).
 - **Deploy or back up a validator:** Read [Node Operations Guide](./NODE_OPERATIONS_GUIDE.md).
 - **Handle degraded service or upgrades:** Follow [RB-001 Service Degradation](../runbooks/RB-001-service-degradation.md) or [Upgrades Guide](./UPGRADES.md).

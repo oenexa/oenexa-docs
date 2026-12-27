@@ -30,19 +30,22 @@ describe('OENEXA Academy Portal Suite', () => {
 
   it('collects strictly node, cryptocurrency, and blockchain docs and excludes unrelated or duplicate files', () => {
     const index = collectDocsIndex(path.resolve(process.cwd()))
-    expect(index.totalDocs).toBe(66)
+    expect(index.totalDocs).toBe(70)
     expect(index.totals.diagrams).toBeGreaterThan(20)
     expect(index.totals.tables).toBeGreaterThan(20)
     expect(index.docs.some((d) => d.path === 'README.md')).toBe(true)
     expect(index.docs.some((d) => d.path === '02-cryptography/00_mathematical_foundations_deep_dive.md')).toBe(true)
+    expect(index.docs.some((d) => d.path === '05-privacy-contracts-and-scaling/04_cross_chain_wrapped_onxc_and_dex.md')).toBe(true)
     expect(index.docs.some((d) => d.path === 'docs/GLOSSARY.md')).toBe(true)
     expect(index.docs.some((d) => d.path === 'node/README.md')).toBe(true)
     expect(index.docs.some((d) => d.path === 'api/JSON_RPC_REFERENCE.md')).toBe(true)
+    expect(index.docs.some((d) => d.path === 'api/SDK_AND_EXCHANGE_INTEGRATION.md')).toBe(true)
+    expect(index.docs.some((d) => d.path === 'operations/MAINNET_UPGRADE_RELEASE_NOTE.md')).toBe(true)
 
     const nodeVolumes = index.docs.filter((d) => d.sectionId === 'node-volumes')
     expect(nodeVolumes.length).toBe(8)
     expect(index.docs.find((d) => d.path === 'docs/GLOSSARY.md')?.sectionId).toBe('glossary')
-    expect(index.docs.filter((d) => d.sectionId === 'adr-records').length).toBe(9)
+    expect(index.docs.filter((d) => d.sectionId === 'adr-records').length).toBe(10)
 
     for (const d of index.docs) {
       const raw = fs.readFileSync(path.resolve(process.cwd(), d.path), 'utf8')
@@ -476,7 +479,7 @@ describe('OENEXA Academy Portal Suite', () => {
 
     // Switch to Corpus & Protocol Specs tab
     fireEvent.click(screen.getByRole('tab', { name: /3\. Corpus & Protocol Specs/i }))
-    expect(screen.getByText(/Knowledge Depth Across 66 Docs/i)).toBeInTheDocument()
+    expect(screen.getByText(/Knowledge Depth Across 70 Docs/i)).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('tab', { name: 'Gas Matrix' }))
     expect(screen.getByText('TxShieldedTransfer (0x08)')).toBeInTheDocument()
@@ -555,7 +558,7 @@ describe('OENEXA Academy Portal Suite', () => {
     expect(checked).toBe(index.totals.diagrams)
   }, 20000)
 
-  it('enforces enterprise Markdown hygiene, BOM-free UTF-8, single H1, tagged code blocks, and valid relative links across all 66 docs', () => {
+  it('enforces enterprise Markdown hygiene, BOM-free UTF-8, single H1, tagged code blocks, and valid relative links across all 70 docs', () => {
     const root = path.resolve(process.cwd())
     const index = collectDocsIndex(root)
     const headingMap = new Map(index.docs.map((d) => [d.path, new Set(d.headings.map((h) => h.id))]))

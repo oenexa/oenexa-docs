@@ -12,7 +12,7 @@ the control automatically. Terms:
 - **Not implemented / no code evidence** — do not mark complete as a code
   control.
 
-Document date: 2026-11-30.
+Document date: 2026-12-27 (`feat/mainnet-production-readiness`).
 
 ## 1. Pre-production checklist
 
@@ -24,25 +24,31 @@ Document date: 2026-11-30.
 - [ ] Data directory, `blocks_dir`, and `state_dir` are on persistent storage
       with free space monitored. LevelDB is embedded; there is no external
       database service. `internal/config/config.go` (`StorageConfig`).
-- [ ] RPC bind is loopback or behind an enforced gateway/firewall. The shipped
-      `configs/mainnet.toml` sets `0.0.0.0:8545`, CORS `["*"]`, and no
-      `auth_token`; do not expose it directly. `internal/rpc/server.go`.
-- [ ] If RPC must be authenticated, `auth_token` is set to a long random value
+- [ ] Pre-flight configuration validation passes with zero errors:
+      `oenexa-node config validate --config configs/mainnet.toml`.
+      `internal/config/validate.go`.
+- [ ] RPC bind is loopback (`127.0.0.1:8545` in hardened `configs/mainnet.toml`,
+      `cors_origins = []`) and exposed only behind Caddy TLS reverse proxy
+      (`oenexa-infra/caddy/Caddyfile` direct proxy for `rpc/node/chain.oenexa.com`).
+      `internal/rpc/server.go`.
+- [ ] If RPC must be authenticated, `auth_token` (and optional separate
+      `admin_token` for administrative diagnostics) is set to a long random value
       and distributed through the operator secret channel. This is static
-      Bearer auth, not JWT. `internal/rpc/server.go` (`authorized`).
-- [ ] Metrics are either disabled or bound to a private interface. The metrics
-      server has no auth/rate wrapper; shipped config uses `0.0.0.0:9090`, while
-      `docker-compose.prod.yml` publishes it on loopback.
-      `internal/metrics/metrics.go`, `configs/mainnet.toml`.
+      Bearer auth, not JWT. `internal/rpc/server_security.go`.
+- [ ] Metrics are either disabled or bound to loopback (`127.0.0.1:9090` in
+      hardened `configs/mainnet.toml` and `docker-compose.prod.yml`) with
+      `/metrics*` blocked on Caddy public ingress and all 7 alert rules active in
+      `monitoring/prometheus/rules.yaml`. `internal/metrics/metrics.go`.
 - [ ] Bootstrap peers are full libp2p multiaddrs such as
-      `/ip4/<host>/tcp/8765/p2p/<PeerID>`. Shipped mainnet entries are
-      `host:port` strings and are a known gap. `configs/mainnet.toml`,
-      `internal/config/config.go` (`P2PConfig`).
+      `/dns4/seed1.oenexa.com/tcp/8765/p2p/<PeerID>`. Shipped `configs/mainnet.toml`
+      uses `bootstrap_peers = []` until genesis seed peers are provisioned; bare
+      `host:port` placeholders are rejected by `oenexa-node config validate`.
+      `configs/mainnet.toml`, `internal/config/validate.go`.
 - [ ] `external_addr`, `max_peers`, `enable_nat`, and optional `enable_dht` (`/oenexa/dht/1.0.0`) settings are reviewed for the target node role.
       `internal/node/init_network.go`, `internal/config/config.go` (`P2PConfig`).
-- [ ] Release URL, `auto_apply`, and `min_activation_delay` are reviewed. Keep
-      the intentional `oenexa-explore` rename references untouched.
-      `configs/mainnet.toml`.
+- [ ] Release URL (`https://api.github.com/repos/oenexa/oenexa-node/releases/latest`),
+      `auto_apply = false`, `min_activation_delay`, and `[zk] enabled = false` +
+      `require_audit_manifest = true` are verified. `configs/mainnet.toml`.
 
 ### Build and supply chain
 
@@ -62,9 +68,11 @@ Document date: 2026-11-30.
 
 ### Evidence and recovery readiness
 
-- [ ] Backup procedure is tested: `oenexa-node db backup --out <dir>` produces
-      `blocks.backup` and `state.backup`; it excludes keystore, config files,
-      and `validator_hwm.json`. `internal/node/maintenance.go`.
+- [ ] Streaming backup and restore pre-verification tested:
+      `oenexa-node db backup --out <dir>` produces `blocks.backup` and
+      `state.backup` (excluding keystore, config files, and `validator_hwm.json`);
+      `EnsureHWMFloor` enforces a monotonic anti-slashing floor after restore.
+      `internal/node/maintenance.go`, `internal/consensus/signer.go`.
 - [ ] Independent backup exists for keystore/recovery phrase, TOML config, and
       `validator_hwm.json`. `internal/keystore/keystore.go`,
       `internal/consensus/signer.go`.

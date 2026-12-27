@@ -10,6 +10,7 @@ Plain-language definitions and exact protocol parameters for every core term use
 |:---|:---|:---|
 | **BFT (Byzantine Fault Tolerance)** | Quorum $Q = \lfloor 2N/3 \rfloor + 1$ | Consensus protocol ensuring all honest validators agree on the exact same finalized block even if up to $f = \lfloor (N-1)/3 \rfloor$ validators crash or act dishonestly. |
 | **Block** | `2s` interval • `MaxTx = 10,000` | Numbered batch of verified transactions plus signed header (`Height`, `PrevHash`, `TxRoot`, `StateRoot`, `BaseFee`, `GasUsed`, proposer `Signature`). |
+| **CommitVotes (Quorum Certificate)** | `> 2/3` precommit ML-DSA-65 sigs | Cryptographic finality proof attached to committed blocks and verified during block and snapshot synchronization (`internal/consensus/commit_cert.go`). |
 | **Consensus Loop** | 4 steps • `4s` round timeout | Ordered round loop (`StepPropose` $\to$ `StepPrevote` $\to$ `StepPrecommit` $\to$ `StepCommit`) achieving deterministic instant finality. |
 | **Delegation** | Min `0.001 ONXC` • `500 bps` default fee | Locking ONXC (`1,000,000 nano-ONXC` minimum) behind an active validator to earn pro-rata rewards minus validator commission (`5%` default). |
 | **Equivocation** | Conflicting votes at `(height, round)` | Cheating offense where a validator signs two differing block hashes for the same height and round — punished automatically by **`10%` stake slashing** (`val.Stake / 10`). |
@@ -48,7 +49,8 @@ Plain-language definitions and exact protocol parameters for every core term use
 | **Mempool** | `100k` global cap • `10k` per sender | Priority max-heap sorting verified pending transactions by highest `GasPrice` first and earliest `Timestamp` on ties. |
 | **nano-ONXC** | $1\text{ ONXC} = 10^9\text{ nano-ONXC}$ | Exact indivisible `uint64` integer accounting unit preventing floating-point (`float64`) consensus rounding mismatches across CPUs. |
 | **Nonce** | Sequential counter (`0, 1, 2...`) | Per-account monotonic integer preventing duplicate transaction replay attacks. |
-| **ONXC** | `100,000,000 ONXC` Hard Cap | Native currency of ONX Chain (**Open Network for the Next Generation Coin**) with `9` decimal precision. |
+| **ONXC** | `100,000,000 ONXC` Hard Cap | Native currency of ONX Chain (**Open Network for the Next Generation Coin**) with `9` decimal precision (`99,999,999.969 ONXC` exact integer-shift gross ceiling). |
+| **ONXTX01** | Canonical big-endian binary codec | Cross-language transaction wire format shared byte-for-byte between Go (`pkg/sdk`) and TypeScript (`@oenexa/onx-sdk`), accepted alongside legacy `gob`. |
 | **Priority Tip** | Optional gas fee above `BaseFee` | Extra fee paid directly to the proposing validator pool without altering coin supply. |
 | **Sparse Merkle Trie (SMT)** | `256`-bit key tree • `"t:"` prefix | Fixed binary state tree compressing empty slots with `zeroHash` so `StateRoot` stays order-independent and inclusion/non-membership proofs fit in `~1 KB`. |
 | **StateRoot** | `32`-byte trie root hash | Single deterministic hash committed in every block header authenticating all account balances, nonces, and contract storage roots. |
@@ -67,6 +69,7 @@ Plain-language definitions and exact protocol parameters for every core term use
 | **Oracle** | Multi-reporter median (`ONXC-USD`) | Price feed aggregation filtering outlier/offline feeds using Byzantine-resistant median calculation. |
 | **Rosetta API (`v1.4.14`)** | REST Data & Construction endpoints | Universal exchange and custody integration API enabling offline signing in air-gapped vaults (`CurrencySymbol = "ONXC"`, `CurrencyDecimals = 9`). |
 | **Viewing Key** | `SHA-3-256("OENEXA_VIEWING_KEY" \|\| sk)` | Read-only audit key permitting selective decryption/inspection of incoming shielded notes without revealing private spending authority. |
+| **Wrapped ONXC (`wONXC`)** | `18` decimals (`10^9` exact scale) | Dedicated role-separated ERC-20 bridge token (`WrappedONXC.sol`) with replay protection, per-tx/24h rate caps, and dust-rejecting burns (`amountWei % 1e9 == 0`). |
 
 > **Key Takeaways**
 > - All balance accounting on **ONX Chain** uses exact `uint64` integers in `nano-ONXC` ($10^9$ per `ONXC`) with zero floating-point rounding drift.

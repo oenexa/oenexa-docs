@@ -60,8 +60,8 @@ Exported `onxc_*` metrics:
 | `onxc_fee_burned_nano_onxc_total` | Cumulative burned fees |
 | `onxc_base_fee_nano_onxc` | Current base fee |
 | `onxc_block_production_duration_seconds` | Block production timing |
-| `onxc_rpc_requests_total{method}` | RPC requests by method |
-| `onxc_rpc_errors_total{method}` | RPC errors by method |
+| `onxc_rpc_requests_total{method}` | RPC requests by bounded known method label (`"unknown"` bucket for invalid names) |
+| `onxc_rpc_errors_total{method}` | RPC errors by bounded known method label |
 | `onxc_consensus_round` | Current consensus round |
 | `onxc_latest_block_timestamp_seconds` | Timestamp of latest block |
 
@@ -116,20 +116,23 @@ curl -fsS http://127.0.0.1:9090/metrics | grep '^onxc_'
 A plain `GET http://127.0.0.1:8545/` is not a valid JSON-RPC health check; the
 root endpoint is POST-only.
 
-## 5. Alert starting points
+## 5. Shipped Prometheus alert rules (`monitoring/prometheus/rules.yaml`)
 
-| Condition | Suggested signal |
-|:--|:--|
-| Node down | Prometheus `up == 0` for the node target |
-| Not ready | `/readyz` returns 503 repeatedly |
-| Chain stalled | `onxc_chain_height` unchanged for several block intervals |
-| No peers | `onxc_peer_count == 0` for an extended period |
-| RPC errors | `rate(onxc_rpc_errors_total[5m])` elevated |
-| Mempool pressure | `onxc_mempool_size` approaching configured capacity |
-| Consensus instability | `onxc_consensus_round` repeatedly elevated |
+`oenexa-node/monitoring/prometheus/rules.yaml` ships **7 production alert rules** backed strictly by exported `onxc_*` metrics:
+
+| Alert Name | Severity | PromQL Expression | For | Meaning |
+|:--|:--|:--|:--|:--|
+| `ServiceDown` | `critical` | `up{service="oenexa-node"} == 0` | `1m` | Prometheus target unreachable |
+| `BlockProductionStalled` | `critical` | `(time() - onxc_latest_block_timestamp_seconds) > 30` | `1m` | No new committed block for `> 30s` (target `2s`) |
+| `ConsensusRoundEscalation` | `warning` | `onxc_consensus_round >= 2` | `30s` | Proposer timeouts or network partition view-changes |
+| `LowPeerCount` | `warning` | `onxc_peer_count < 2` | `5m` | Eclipse or peer isolation risk |
+| `HighRPCErrorRatio` | `warning` | `(sum(rate(onxc_rpc_errors_total[5m])) / clamp_min(sum(rate(onxc_rpc_requests_total[5m])), 1e-6)) > 0.05 and sum(rate(onxc_rpc_requests_total[5m])) > 0.1` | `2m` | JSON-RPC error ratio `> 5%` |
+| `MempoolSaturation` | `warning` | `onxc_mempool_size > 80000` | `2m` | Mempool exceeded `80%` of `100,000` tx cap |
+| `SlowBlockProduction` | `warning` | `histogram_quantile(0.95, sum(rate(onxc_block_production_duration_seconds_bucket[5m])) by (le)) > 5` | `3m` | `p95` block interval exceeded `5s` |
 
 Tune thresholds per network; a validator with no peers and a fresh syncing node
-have different normal states.
+have different normal states. Public Caddy gateways (`oenexa-infra/caddy/Caddyfile`)
+block `/metrics*` and `/actuator/*` with HTTP `403`.
 
 > [!TIP]
 > Do not write alert rules targeting `http_requests_total{service="oenexa-node"}`; monitor `onxc_rpc_requests_total{method}` and `onxc_rpc_errors_total{method}` instead.

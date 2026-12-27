@@ -7,31 +7,34 @@ current code.
 
 | Document | Contents |
 |:--|:--|
-| [`JSON_RPC_REFERENCE.md`](./JSON_RPC_REFERENCE.md) | All JSON-RPC 2.0 methods, aliases, parameter and result shapes, error codes |
-| [`ROSETTA_REFERENCE.md`](./ROSETTA_REFERENCE.md) | Rosetta 1.4.14 endpoints, operation model, construction flow, errors |
-| [`CLI_REFERENCE.md`](./CLI_REFERENCE.md) | `oenexa-node`, `oenexa-cli`, `healthcheck`, and `loadtest` commands |
-| [`v1/openapi.json`](./v1/openapi.json) | Machine-readable OpenAPI 3.1 description of the HTTP surface |
+| [`JSON_RPC_REFERENCE.md`](./JSON_RPC_REFERENCE.md) | All 42 JSON-RPC 2.0 methods (29 handlers), aliases, exact `*_nano_str` fields, and error codes |
+| [`ROSETTA_REFERENCE.md`](./ROSETTA_REFERENCE.md) | Rosetta 1.4.14 endpoints, operation model, construction flow, conformance & errors |
+| [`SDK_AND_EXCHANGE_INTEGRATION.md`](./SDK_AND_EXCHANGE_INTEGRATION.md) | Canonical `ONXTX01` wire codec, Go SDK (`pkg/sdk`), TypeScript SDK (`@oenexa/onx-sdk`) & exchange listing guide |
+| [`CLI_REFERENCE.md`](./CLI_REFERENCE.md) | `oenexa-node` (incl. `config validate`), `oenexa-cli`, `healthcheck`, and `loadtest` commands |
+| [`v1/openapi.json`](./v1/openapi.json) | Machine-readable OpenAPI 3.1 description of the 42-method HTTP surface |
 
 ## HTTP surfaces
 
 | Surface | Default bind | Routes | Notes |
 |:--|:--|:--|:--|
-| Main RPC server | `127.0.0.1:8545` (`[rpc] listen_addr`; shipped mainnet config uses `0.0.0.0:8545`) | `POST /`, Rosetta routes (16 endpoints), `GET /ws`, `GET /api/events`, `GET /healthz`, `GET /livez`, `GET /readyz`, `GET\|HEAD\|OPTIONS /api/status` | Bearer auth and rate limiting apply to non-probe routes (`max 128` stream subscribers on `/ws` and `/api/events`) |
-| Metrics server | `0.0.0.0:9090` when `[metrics] enabled=true` or `--metrics` | `GET /metrics`, `GET /healthz`, `GET /livez` | Separate server; no auth/rate-limit wrapper |
+| Main RPC server | `127.0.0.1:8545` (`[rpc] listen_addr` in both defaults and hardened `configs/mainnet.toml`) | `POST /`, Rosetta routes (16 endpoints), `GET /ws`, `GET /api/events`, `GET /wasm/{asset}`, `GET /healthz`, `GET /livez`, `GET /readyz`, `GET\|HEAD\|OPTIONS /api/status` | Optional Bearer `auth_token` + `admin_token` coexistence; rate limiting applies to non-probe routes (`max 16` concurrent subscribers per IP on `/ws` and `/api/events`) |
+| Metrics server | `127.0.0.1:9090` in `configs/mainnet.toml` when `[metrics] enabled=true` or `--metrics` | `GET /metrics`, `GET /healthz`, `GET /livez` | Separate server; bounded Prometheus RPC method labels; no auth/rate-limit wrapper |
 
-Public gateways (`rpc.oenexa.com`, `node.oenexa.com`, `chain.oenexa.com`)
-forward to the main RPC port and block `/metrics*`.
+Public gateways (`rpc.oenexa.com`, `node.oenexa.com`, `chain.oenexa.com` via `oenexa-infra/caddy/Caddyfile`)
+reverse-proxy directly to `oenexa-node:8545` (preserving JSON-RPC `POST` bodies) and return `403` on `/metrics*` and `/actuator/*`.
 
 ## Authentication
 
-Authentication is an **optional static Bearer token**, not JWT:
+Authentication is an **optional static Bearer token** (plus optional separate `admin_token` / `admin_methods` scope), not JWT:
 
 ```toml
 [rpc]
-auth_token = "replace-with-a-long-random-token"
+auth_token  = "replace-with-a-long-random-token"
+admin_token = "replace-with-a-separate-admin-token"
 ```
 
-- Client sends `Authorization: Bearer <token>`.
+- Client sends `Authorization: Bearer <token>`. `auth_token` and `admin_token` coexist cleanly: administrative diagnostics require `admin_token` when configured.
+- Unknown transactions/receipts return explicit JSON-RPC 2.0 `"result": null`.
 - Comparison uses `subtle.ConstantTimeCompare`; wrong or missing token returns
   `401` with `WWW-Authenticate: Bearer`.
 - `OPTIONS` requests bypass auth for CORS preflight.
@@ -103,4 +106,5 @@ See the linked references for method-by-method details.
 ## Next Steps
 
 - **Inspect every RPC method:** Read [JSON-RPC Reference](./JSON_RPC_REFERENCE.md) or [Rosetta Reference](./ROSETTA_REFERENCE.md).
+- **Integrate Go or TypeScript SDKs:** Follow [SDKs, `ONXTX01` Codec & Exchange Listing Guide](./SDK_AND_EXCHANGE_INTEGRATION.md).
 - **Run CLI commands locally:** Follow [CLI Reference](./CLI_REFERENCE.md) or [Lab 2: Querying JSON-RPC & Rosetta](../06-hands-on-guides/02_rpc_and_rosetta_api_guide.md).

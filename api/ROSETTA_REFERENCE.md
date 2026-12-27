@@ -37,7 +37,10 @@ Rosetta errors are JSON objects:
 }
 ```
 
-HTTP status is `400` for codes below `100`, otherwise `500`.
+HTTP status is **`500`** for Rosetta v1.4.14 domain errors (carrying a structured
+JSON `Error` payload per Rosetta specification, verified by `internal/rosetta/conformance_v14_test.go`).
+Note: internal conformance tests pass, while official external Coinbase Rosetta CLI
+certification remains **`UNAVAILABLE / BLOCKED`**.
 
 | Code | Message | Retriable | Typical cause |
 |--:|:--|:--|:--|
@@ -104,8 +107,8 @@ Request:
 ```
 
 Returns `current_block_identifier`, `current_block_timestamp` (milliseconds),
-`genesis_block_identifier`, and `peers`. Peer IDs are synthetic labels of the
-form `peer-N`; they are not libp2p peer IDs.
+`genesis_block_identifier`, `oldest_block_identifier`, `sync_status`, and a
+non-null `peers` array populated with real sorted libp2p peer IDs (`SetPeerIDsFn`).
 
 ### `/network/options`
 
@@ -206,8 +209,8 @@ integration or signer.
 
 ### `/construction/metadata`
 
-Pass `options.from` from preprocess, and optionally
-`options.public_key`. Returns:
+Pass `options.from` from preprocess, and optionally `public_keys` (standard
+Rosetta v1.4.14 array) or `options.public_key`. Returns:
 
 - `metadata.nonce` — current account nonce;
 - `metadata.gas_price` — `max(tipBaseFee + 5, MinGasPrice)`;
@@ -217,11 +220,11 @@ Pass `options.from` from preprocess, and optionally
 
 ### `/construction/payloads`
 
-Requires operations and metadata (`nonce`, `gas_price`, optional `public_key`,
-optional `timestamp`). Builds a transfer transaction and returns:
+Requires operations and metadata (`nonce`, `gas_price`, optional `public_keys`
+array or `public_key`, optional `timestamp`). Builds a transfer transaction and returns:
 
-- `unsigned_transaction` — hex-encoded gob transaction;
-- `payloads[0].hex_bytes` — hex-encoded signing payload;
+- `unsigned_transaction` — hex-encoded transaction (`ONXTX01` / gob-compatible);
+- `payloads[0].hex_bytes` — hex-encoded canonical signing payload;
 - `payloads[0].signature_type` — `"dilithium"`.
 
 If a valid public key is supplied in metadata, the sender address is derived

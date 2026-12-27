@@ -174,9 +174,21 @@
         "tags": ["Operations"],
         "operationId": "wsNewHeads",
         "summary": "RFC 6455 WebSocket block subscription (eth_subscribe newHeads)",
+        "description": "Enforces a maximum of 16 concurrent subscribers per client IP.",
         "responses": {
           "101": { "description": "WebSocket protocol upgrade" },
           "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/wasm/{asset}": {
+      "get": {
+        "tags": ["Operations"],
+        "operationId": "wasmAssets",
+        "summary": "Serve browser ML-DSA-65 wallet WASM binary assets",
+        "security": [],
+        "responses": {
+          "200": { "description": "WASM or JS runtime asset" }
         }
       }
     },
@@ -218,7 +230,7 @@
       "bearerAuth": {
         "type": "http",
         "scheme": "bearer",
-        "description": "Optional static Bearer token configured with [rpc] auth_token. OPTIONS preflight and probe paths are exempt."
+        "description": "Optional static Bearer token configured with [rpc] auth_token (and optional separate [rpc] admin_token for admin methods). OPTIONS preflight and probe paths are exempt."
       }
     },
     "responses": {
@@ -232,7 +244,7 @@
         "description": "Per-IP token bucket exhausted (100 rps, burst 250)"
       },
       "RosettaError": {
-        "description": "Rosetta error object",
+        "description": "Rosetta v1.4.14 structured error object (returned with HTTP 500 for domain errors)",
         "content": {
           "application/json": { "schema": { "$ref": "#/components/schemas/RosettaError" } }
         }
@@ -247,7 +259,7 @@
           "id": { "description": "Echoed in the response", "oneOf": [{ "type": "integer" }, { "type": "string" }] },
           "method": {
             "type": "string",
-            "description": "Native or Web3-compatible method name",
+            "description": "Native or Web3-compatible method name (42 methods, 29 handlers)",
             "enum": [
               "onxc_chainInfo",
               "onxc_blockHeight",
@@ -259,6 +271,7 @@
               "onxc_getLatestBlocks",
               "onxc_getBalance",
               "eth_getBalance",
+              "onxc_getAddressTransactions",
               "onxc_getTransactionCount",
               "eth_getTransactionCount",
               "onxc_sendRawTransaction",
@@ -269,6 +282,8 @@
               "eth_getTransactionReceipt",
               "onxc_getTransactionByHash",
               "eth_getTransactionByHash",
+              "onxc_verifyPayment",
+              "onxc_verifyWalletBindingSignature",
               "onxc_getShieldedBalance",
               "onxc_getShieldedWitness",
               "onxc_getTurnstileStatus",
