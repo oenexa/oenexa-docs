@@ -1,7 +1,7 @@
 # JSON-RPC 2.0 Reference
 
 > [!NOTE]
-> **Audience & Service Endpoint:** Wallet, explorer, dApp, and exchange engineers connecting to `POST /` on the main RPC server (default `127.0.0.1:8545`; shipped mainnet config binds `0.0.0.0:8545`). Auth uses an optional static Bearer token (`[rpc] auth_token`); batch calls allow up to `100` requests (`4 MiB` max body). See [`README.md`](./README.md) for HTTP security headers and [`ROSETTA_REFERENCE.md`](./ROSETTA_REFERENCE.md) for exchange custody endpoints.
+> **Audience & Service Endpoint:** Wallet, explorer, dApp, and exchange engineers connecting to `POST /` on the main RPC server (default and hardened `configs/mainnet.toml` bind `127.0.0.1:8545`, `cors_origins = []`). Auth supports optional static Bearer `auth_token` and separate `admin_token`; batch calls allow up to `100` requests (`4 MiB` max body), and `/ws` + `/api/events` enforce `16` concurrent streams per IP. See [`README.md`](./README.md), [`ROSETTA_REFERENCE.md`](./ROSETTA_REFERENCE.md), and [`SDK_AND_EXCHANGE_INTEGRATION.md`](./SDK_AND_EXCHANGE_INTEGRATION.md).
 
 ## Request and response envelope
 
@@ -34,7 +34,11 @@ Error response:
 ### Units and naming conventions
 
 - Integer token amounts are **nano-ONXC** unless the field name ends in
-  `_onxc` or `_onxc_total`, in which case it is a floating-point ONXC value.
+  `_onxc` or `_onxc_total`. Because `MaxSupply = 10^17` exceeds JavaScript's
+  `Number.MAX_SAFE_INTEGER` ($2^{53}-1$), prefer exact string fields
+  (`balance_nano_str`, `circulating_supply_nano_str`, `transparent_supply_nano_str`,
+  `shielded_supply_nano_str`, `total_supply_nano_str`, `amount_nano_onxc`) in
+  exchanges, explorers, and TypeScript clients.
 - Gas prices are nano-ONXC per gas.
 - Hashes are 32-byte hex strings. Addresses are hex strings accepted by the
   node's address parser (`onxc...`, `0x...`, and right-aligned 20-byte forms).
@@ -45,7 +49,7 @@ Error response:
 
 ## Method index
 
-The implementation accepts **39 method names mapping to 26 handlers**.
+The implementation accepts **42 method names mapping to 29 handlers** (synchronized across `oenexa-node`, `oenexa-explorer`, and `oenexa-docs` OpenAPI 3.1 schemas).
 
 | Native method | Accepted aliases |
 |:--|:--|
@@ -55,11 +59,14 @@ The implementation accepts **39 method names mapping to 26 handlers**.
 | `onxc_blockByHash` | — |
 | `onxc_recentBlocks` | `onxc_getLatestBlocks` |
 | `onxc_getBalance` | `eth_getBalance` |
+| `onxc_getAddressTransactions` | — |
 | `onxc_getTransactionCount` | `eth_getTransactionCount` |
 | `onxc_sendRawTransaction` | `eth_sendRawTransaction` |
 | `onxc_call` | `eth_call` |
 | `onxc_getTransactionReceipt` | `eth_getTransactionReceipt` |
 | `onxc_getTransactionByHash` | `eth_getTransactionByHash` |
+| `onxc_verifyPayment` | — |
+| `onxc_verifyWalletBindingSignature` | — |
 | `onxc_getShieldedBalance` | — |
 | `onxc_getShieldedWitness` | — |
 | `onxc_getTurnstileStatus` | — |
@@ -180,10 +187,31 @@ Returns an object, **not** a hex quantity:
 ```json
 {
   "balance_nano_onxc": 1000000000,
+  "balance_nano_str": "1000000000",
   "balance_onxc": 1,
   "balance": 1000000000
 }
 ```
+
+### `onxc_getAddressTransactions`
+
+Params: `[addressHex, limit?]` (default `25`, max `100`). Returns newest
+finalized inbound, outbound, and self transactions for `addressHex` from the
+persistent LevelDB `atx:` index, including `direction`, `status`, `amount_nano_onxc`
+(exact string), `block_height`, `confirmations`, and optional payment memo metadata.
+
+### `onxc_verifyPayment`
+
+Params: `[{ "tx_hash", "expected_to", "min_amount_nano", "expected_memo_utf8"?, "expected_memo_hex"?, "min_confirmations"? }]`.
+Atomically verifies L1 payment finality and fails closed if the receipt is missing,
+execution reverted (`status != "0x1"`), recipient/amount/memo mismatches, or
+confirmations are below threshold.
+
+### `onxc_verifyWalletBindingSignature`
+
+Params: `[{ "publicKeyHex", "challengeMessage", "signatureHex" }]` (or positional
+3-element array). Verifies a domain-separated `OENEXA:WALLET_BINDING:v1:` proof-of-possession
+`ML-DSA-65` signature and returns `{ "valid", "canonicalAddress", "algorithm": "ML-DSA-65", "bindingVersion": "v1" }`.
 
 ### `onxc_getTransactionCount` / `eth_getTransactionCount`
 
@@ -191,8 +219,10 @@ Params: `[addressHex]`. Returns `{"nonce": <number>}`.
 
 ### `onxc_sendRawTransaction` / `eth_sendRawTransaction`
 
-Params: `[rawTxHex]`. The payload is hex-encoded gob-serialized
-`core.Transaction`, with optional `0x` prefix.
+Params: `[rawTxHex]`. The payload is hex-encoded canonical **`ONXTX01`** binary
+wire format (`internal/core/tx_codec.go`, emitted by Go `pkg/sdk` and TypeScript
+`@oenexa/onx-sdk`) or legacy `gob`-serialized `core.Transaction`, with optional
+`0x` prefix.
 
 The node decodes the transaction, validates it against state and the tip base
 fee, adds it to the mempool, and invokes the P2P broadcast hook. Returns
@@ -218,7 +248,7 @@ Returned by block and transaction-by-hash methods.
 
 ### `onxc_getTransactionByHash` / `eth_getTransactionByHash`
 
-Params: `[txHashHex]`. Returns `TxInfo` or `null`.
+Params: `[txHashHex]`. Returns `TxInfo` or explicit JSON-RPC 2.0 `"result": null` when unknown.
 
 This method does **not** provide `blockHash`, `blockNumber`, or an inclusion
 status field. Use `onxc_getTransactionReceipt` for inclusion and execution
@@ -309,7 +339,7 @@ Groth16 `TxUnshield` / `TxShieldedTransfer` proving:
 
 In addition to `POST /`, the main RPC HTTP listener exposes real-time block
 subscription endpoints (subject to Bearer auth when `auth_token` is configured;
-capped at `128` concurrent subscribers):
+capped at `16` concurrent subscribers per client IP):
 
 - **`GET /ws` (RFC 6455 WebSocket):** Send `{"jsonrpc":"2.0","id":1,"method":"eth_subscribe","params":["newHeads"]}` to receive `eth_subscription` notifications carrying newly committed `BlockInfo` headers.
 - **`GET /api/events` (Server-Sent Events):** Streams `event: block` payloads serialized as `BlockInfo` JSON with `Content-Type: text/event-stream`.
@@ -318,9 +348,9 @@ capped at `128` concurrent subscribers):
 
 Params: none. Returns:
 
-- `transparent_supply_nano_onxc`
-- `shielded_supply_nano_onxc`
-- `total_supply_nano_onxc`
+- `transparent_supply_nano_onxc` / `transparent_supply_nano_str`
+- `shielded_supply_nano_onxc` / `shielded_supply_nano_str`
+- `total_supply_nano_onxc` / `total_supply_nano_str`
 - `invariant_preserved` (boolean)
 - `status` (`"SECURE"`)
 
@@ -328,12 +358,13 @@ Params: none. Returns:
 
 ### `onxc_getCirculatingSupply` / `eth_circulatingSupply`
 
-Returns `height`, `circulating_supply_nano`, `circulating_supply_onxc`,
+Returns `height`, `circulating_supply_nano`, `circulating_supply_nano_str`,
+`gross_circulating_supply_nano`, `burned_fees_nano`, `circulating_supply_onxc`,
 `max_supply_onxc`, `ticker`, and `coin_name`.
 
 ### `onxc_getTotalSupply` / `eth_totalSupply`
 
-Returns `total_supply_nano`, `total_supply_onxc`, `max_supply_onxc`,
+Returns `total_supply_nano`, `total_supply_onxc`, `state_supply_nano`, `max_supply_onxc`,
 `shielded_supply_nano`, `ticker`, and `coin_name`.
 
 ### `onxc_getTokenomics`
@@ -348,7 +379,7 @@ Returns `height`, `current_block_reward`, `current_block_reward_onxc`,
 
 Returns `height`, `target_bonded_ratio` (`0.67`), `estimated_apy_at_50pct`,
 `estimated_apy_at_67pct`, `estimated_apy_at_80pct`, `active_validators`, and
-`unbonding_period_blocks` (`43200`).
+`unbonding_period_blocks` (`100` blocks per `consensus.DefaultUnbondingDelayBlocks`).
 
 ## Delegation endpoints (`DelegationManager`)
 

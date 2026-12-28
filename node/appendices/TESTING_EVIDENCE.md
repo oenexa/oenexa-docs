@@ -3,7 +3,7 @@
 This appendix records the exact verification commands that exist in the
 repository, what each one proves, and what artifacts or output to expect. It is
 evidence-oriented: a control is not described as tested unless a command or
-test file exists. Snapshot scope: current `oenexa-node` (`Go 1.27.5`, Phases `7.1–7.10`).
+test file exists. Snapshot scope: current `oenexa-node` (`Go 1.27.5`, `2026-12-27` `feat/mainnet-production-readiness`).
 
 Source of truth: `oenexa-node/.github/workflows/ci.yml`, `oenexa-node/Makefile`,
 `go.mod`, package tests, and the companion test documents under
@@ -87,9 +87,7 @@ ghcr.io/<repository>:latest
 ghcr.io/<repository>:<github.sha>
 ```
 
-Expected artifact: two registry tags. The repo's configured image name is
-`ghcr.io/oenexa/oenexa-explore` in `docker-compose.prod.yml`; the intentional
-rename reference is preserved.
+Expected artifact: two registry tags (`ghcr.io/oenexa/oenexa-node:latest` and `ghcr.io/oenexa/oenexa-node:<github.sha>`), matching `docker-compose.prod.yml` and `.github/workflows/release.yml`.
 
 ### 2.3 Deploy job
 
@@ -233,6 +231,20 @@ Representative in-process scenario evidence:
 | P2P gossip partition regression | `go test -mod=readonly -run TestChaos_TwoNodeGossipPartitionAndRecovery ./internal/p2p` | Passes two-host gossip partition/recovery assertions. |
 | Storage corruption regression | `go test -mod=readonly -run TestChaos_StateStoreCorruptedRecordsRecovery ./internal/storage` | Passes corrupted-record recovery assertions. |
 | Security regressions | `go test -mod=readonly ./internal/rpc ./internal/upgrade ./internal/vm ./internal/p2p ./internal/consensus` | Auth/rate-limit, upgrade checksum/timelock/veto, VM sandbox/host-function, P2P reputation/ban, and signer anti-equivocation tests pass. |
+| Mainnet hardening (`2026-12-27`) | `go test -mod=readonly ./internal/consensus ./internal/core ./internal/config ./internal/node ./internal/rosetta ./pkg/sdk` | `liveness_commit_cert_test.go` (`OENEXA_VOTE_V1` + `CommitVotes`), `tokenomics_property_test.go` (`99,999,999.969 ONXC`), `validate_test.go`, `dr_and_pruned_restart_test.go`, `conformance_v14_test.go`, and `pkg/sdk/sdk_test.go`. |
+| Cross-repo parity (`2026-12-27`) | `sdk/typescript`, `oenexa-explorer`, `oenexa-contracts`, `oenexa-liquidity` (`npm test`) | Shared `sdk/test-vectors/tx-vectors.json` parity, explorer `addressHistoryPrecision.test.ts` + 42-method OpenAPI parity, `WrappedONXC` + hardened AMM (`wrappedAndDex.test.ts`), and `BigInt` AMM invariants (`bigintInvariants.test.ts`). |
+
+### 6.1 Post-Hardening Benchmarks (`2026-12-27`, `docs/BENCHMARKS.md` §5)
+
+Measured on `windows/amd64` (`12th Gen Intel Core i9-12900H`, 20 logical CPUs, `go1.27.5`, `GOWORK=off`, `CGO_ENABLED=0`, single-host loopback `0ms` WAN RTT):
+
+| Benchmark | Measured Result | Memory / Allocs |
+|:--|:--|:--|
+| `core/BenchmarkTransactionComputeHash` | `5,739 ns/op` | `2,304 B/op`, `1 allocs/op` |
+| `crypto/BenchmarkMLDSASign` / `Verify` | `0.58 ms` sign / `80.6 µs` verify | `77.6 KB` / `41.4 KB` |
+| `state/BenchmarkTPS_ApplyBlock_500Tx` | `569,593 tx/s` (`0.88 ms / 500 tx`) | `1.53 MB/op`, `19,860 allocs/op` |
+| `consensus/BenchmarkBFT_ConsensusFinality_4Validators` | `17.29 ms/finality` (`1,446 tx/s`) | `6.83 MB/op`, `3,284 allocs/op` |
+| `storage/BenchmarkStorage_SnapshotExportVerify` | `88,596 accounts/s` (`1.13 ms/op`) | `974 KB/op`, `6,924 allocs/op` |
 
 These `TestChaos_*` names are in-process regression tests, not a formal chaos
 engineering program. Source anchors: `test/real_scenario_test.go`,

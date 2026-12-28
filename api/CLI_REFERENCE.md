@@ -2,7 +2,7 @@
 
 This document describes the executable commands shipped by `oenexa-node`:
 
-- `oenexa-node` — node lifecycle, wallet, database, transaction, query, and version commands.
+- `oenexa-node` — node lifecycle, `config validate`, wallet, database, transaction, query, `zk`, `release`, and version commands.
 - `oenexa-cli` — lightweight wallet and RPC utility.
 - `healthcheck` — container-oriented RPC liveness probe.
 - `loadtest` — transactional load generator.
@@ -149,6 +149,18 @@ Reproducible artifact checksum and detached ML-DSA-65 release signature tooling 
 | `verify` | `--file`, `[--sha3]`, `[--sig]`, `[--pubkey]` | Verify SHA-3-256 digest and ML-DSA-65 signature (or `upgrade.trusted_release_pubkeys`) |
 | `pubkey` | root `--datadir`, `--keystore` | Print the ML-DSA-65 maintainer public key hex |
 
+### `oenexa-node config validate`
+
+Parses and validates a TOML configuration file before startup (`internal/config/validate.go`):
+
+```bash
+oenexa-node config validate --config configs/mainnet.toml
+```
+
+- Rejects bare `host:port` bootstrap placeholders without verified `/p2p/<PeerID>` multiaddrs.
+- Validates network ID, listen addresses, validator public key mappings, and fail-closed `[zk]` invariants.
+- Automatically executed during `oenexa-node start` before opening databases or P2P listeners.
+
 ### `oenexa-node version`
 
 Prints the binary version, chain ID, ticker, and cryptography/privacy summary.
@@ -170,9 +182,9 @@ A small wallet utility for key management, balance checks, and transfers.
 
 | Command | Purpose |
 |:--|:--|
-| `keygen [--keystore P --password PW] [--backup --passphrase P]` | Generate an ML-DSA-65 wallet. With `--keystore`, write an encrypted keystore; without it, print the private key to stdout. `--backup` produces a checksummed recovery phrase. |
-| `recover --phrase K [--passphrase P] [--keystore P --password PW]` | Recover a wallet from a backup phrase and optionally save it to a keystore. |
-| `balance <address> [--rpc URL] [--rpc-token TOK]` | Query `onxc_getBalance`. |
+| `keygen [--keystore P --password PW] [--backup --passphrase P]` | Generate an ML-DSA-65 wallet. With `--keystore`, writes an encrypted keystore and **refuses to overwrite** an existing keystore file; `--backup` produces a checksummed recovery phrase. |
+| `recover --phrase K [--passphrase P] [--keystore P --password PW]` | Recover a wallet from a backup phrase; requires a password when writing `--keystore` and **refuses to overwrite** an existing file. |
+| `balance <address> [--rpc URL] [--rpc-token TOK]` | Query `onxc_getBalance` and format balances using exact integer `nano-ONXC` arithmetic (`whole` + 9-digit fractional remainder, zero `float64`). |
 | `info [--rpc URL] [--rpc-token TOK]` | Query `onxc_chainInfo`. |
 | `security [--rpc URL] [--rpc-token TOK]` | Query `onxc_getQuantumSecurityReport` for PQC & shielded-pool posture. |
 | `witness <idx\|cmHex> [--rpc URL] [--rpc-token TOK]` | Query `onxc_getShieldedWitness` for note Merkle path (`0`..`31`). |

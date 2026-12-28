@@ -92,21 +92,26 @@ Network profiles shipped in `configs/`:
 
 | File | Notes |
 |:--|:--|
-| `configs/mainnet.toml` | Public RPC `0.0.0.0:8545`, CORS `*`, no auth token, hourly upgrade check |
+| `configs/mainnet.toml` | Hardened loopback defaults (`127.0.0.1:8545`, `127.0.0.1:9090`), `cors_origins = []`, `bootstrap_peers = []`, `[zk] enabled = false`, `require_audit_manifest = true`, hourly upgrade check |
 | `configs/testnet.toml` | RPC `18545`, P2P `18765`, metrics `19090`, metrics enabled |
 | `configs/local-dev.toml` | `release_url = ""` disables upgrade polling |
 | `configs/docker-devnet.toml` | `release_url = ""` disables upgrade polling |
 
-Operational cautions:
+Operational pre-flight validation:
 
-- `configs/mainnet.toml` currently contains bootstrap entries in `host:port`
-  form. libp2p expects multiaddrs such as
-  `/ip4/<host>/tcp/<port>/p2p/<PeerID>`; replace them before relying on
-  automatic peering.
-- `configs/mainnet.toml` sets `cors_origins = ["*"]` and does not set
-  `auth_token`. Do not expose it directly to the internet. Terminate TLS and
-  enforce auth at a reverse proxy or set `[rpc] auth_token`.
-- The default RPC bind is loopback. Only widen it intentionally.
+```bash
+oenexa-node config validate --config configs/mainnet.toml
+```
+
+- `configs/mainnet.toml` ships with `bootstrap_peers = []` rather than bare
+  `host:port` placeholders; `config validate` and `start` reject any bootstrap
+  entry that is not a valid libp2p multiaddr containing `/p2p/<PeerID>`.
+- `configs/mainnet.toml` defaults RPC and metrics to loopback (`127.0.0.1`) and
+  `cors_origins = []`. Terminate TLS at Caddy (`oenexa-infra/caddy/Caddyfile`
+  direct proxy for `rpc/node/chain.oenexa.com`) and configure `[rpc] auth_token`
+  / `admin_token` before exposing RPC to external clients.
+- `[zk] enabled = false` and `require_audit_manifest = true` remain fail-closed
+  until external R1CS circuit audit and public MPC ceremony complete.
 
 ## 4. Keystore handling
 
@@ -159,8 +164,11 @@ What is **not** included:
 - config files
 - `validator_hwm.json` (validator signing high-water mark)
 
-Backups use a snapshot, SHA3-256 checksum trailer, `fsync`, and atomic rename.
-Restore verifies the checksum before a staged swap.
+Backups use a streaming LevelDB snapshot, SHA3-256 checksum trailer, `fsync`,
+and atomic rename. Restore pre-verifies checksums before a staged swap, pruned
+nodes restart cleanly (`internal/node/dr_and_pruned_restart_test.go`), and
+`EnsureHWMFloor` enforces a monotonic signing floor in `validator_hwm.json` to
+prevent validator double-signing after restoration.
 
 ## 6. Local development and testnets
 

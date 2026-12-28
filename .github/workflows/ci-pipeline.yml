@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Node.js 24
         uses: actions/setup-node@v4
@@ -32,20 +32,20 @@ jobs:
 
       - name: Validate Directory Standards
         run: |
-          for req in README.md CODEOWNERS docs/API.md docs/ARCHITECTURE.md docs/GLOSSARY.md docs/OPERATIONS.md docs/RUNBOOK.md; do
+          for req in README.md CODEOWNERS api/README.md api/v1/openapi.json architecture/NODE_RUNTIME_ARCHITECTURE.md docs/GLOSSARY.md operations/NODE_OPERATIONS_GUIDE.md operations/MAINNET_UPGRADE_RELEASE_NOTE.md runbooks/RB-001-service-degradation.md; do
             if [ ! -f "$req" ]; then
               echo "Error: Mandatory file $req is missing!"
               exit 1
             fi
           done
-          echo "All 12 mandatory enterprise files present."
+          echo "All mandatory OENEXA Academy documentation files present."
 
   test-and-build:
     name: Academy Unit Tests & Production Build
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Node.js 24
         uses: actions/setup-node@v4
@@ -55,6 +55,9 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Run Lint & Type Check
+        run: npm run lint && npm run typecheck
 
       - name: Run Unit Tests
         run: npm test
@@ -67,7 +70,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Run Trivy FS Vulnerability Scanner
         uses: aquasecurity/trivy-action@master
@@ -82,7 +85,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Validate Kustomize Build
         run: |

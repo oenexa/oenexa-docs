@@ -71,7 +71,7 @@ test.describe('OENEXA Academy E2E, Axe & Multi-Viewport Verification', () => {
       })
     ).toBeVisible()
     await expect(page.getByLabel('Your learning progress')).toBeVisible()
-    await expect(page.getByLabel('Academy index statistics').getByText('66')).toBeVisible()
+    await expect(page.getByLabel('Academy index statistics').getByText('70')).toBeVisible()
     await expect(page.getByRole('heading', { name: /11-Stage Blockchain Developer Path/i })).toBeVisible()
     await expect(page.getByRole('heading', { name: /Seven Interactive Visual Labs/i })).toBeVisible()
 
@@ -204,7 +204,7 @@ test.describe('OENEXA Academy E2E, Axe & Multi-Viewport Verification', () => {
     await expect(
       page.getByRole('heading', { level: 1, name: /oenexa-node, APIs, Operations, Runbooks & Glossary/i })
     ).toBeVisible()
-    await page.getByRole('tab', { name: /ADRs \(001–008\)/i }).click()
+    await page.getByRole('tab', { name: /ADRs \(001–009\)/i }).click()
     await expect(page.locator('.ac-adr-card').first()).toBeVisible()
     await assertNoSeriousA11y(page, 'reference-1440')
 

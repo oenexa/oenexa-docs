@@ -14,7 +14,7 @@ const REFERENCE_FILTERS: Array<{ id: string; label: string; sectionIds?: string[
   { id: 'glossary', label: 'Glossary', sectionIds: ['glossary'] },
   { id: 'architecture-node', label: 'Architecture', sectionIds: ['architecture-node'] },
   { id: 'node-volumes', label: 'Node Volumes (01–08)', sectionIds: ['node-volumes'] },
-  { id: 'adr-records', label: 'ADRs (001–008)', sectionIds: ['adr-records'] },
+  { id: 'adr-records', label: 'ADRs (001–009)', sectionIds: ['adr-records'] },
   { id: 'api-contracts', label: 'API & CLI', sectionIds: ['api-contracts'] },
   { id: 'ops-security', label: 'Ops & Security', sectionIds: ['ops-security'] },
   { id: 'testing-qa', label: 'Testing & QA', sectionIds: ['testing-qa'] },
@@ -109,6 +109,26 @@ export const ReferenceIndexView: React.FC<ReferenceIndexViewProps> = ({
             }}
           >
             <span>JSON-RPC 2.0 API</span>
+          </a>
+          <a
+            href="/reference/operations/MAINNET_UPGRADE_RELEASE_NOTE"
+            className="ac-btn secondary"
+            onClick={(e) => {
+              e.preventDefault()
+              onSelectDoc('operations/MAINNET_UPGRADE_RELEASE_NOTE.md')
+            }}
+          >
+            <span>2026-12-27 Upgrade Note</span>
+          </a>
+          <a
+            href="/reference/api/SDK_AND_EXCHANGE_INTEGRATION"
+            className="ac-btn secondary"
+            onClick={(e) => {
+              e.preventDefault()
+              onSelectDoc('api/SDK_AND_EXCHANGE_INTEGRATION.md')
+            }}
+          >
+            <span>Go &amp; TS SDKs</span>
           </a>
           <a
             href="/learn/foundations/01_what_is_blockchain_and_oenexa"

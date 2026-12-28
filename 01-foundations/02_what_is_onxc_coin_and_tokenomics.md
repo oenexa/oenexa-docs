@@ -109,6 +109,13 @@ $$\text{Total Minted Rewards} < 45,000,000 \times \left(1 + \frac{1}{2} + \frac{
 Add the `10,000,000 ONXC` Genesis Premine:
 $$\text{Total Supply} \le 10,000,000 + 90,000,000 = \mathbf{100,000,000\text{ ONXC}}$$
 
+### Exact Verified Integer-Shift Ceiling & Mainnet Genesis Split (`2026-12-27`)
+Because Go integer right-shift (`InitialBlockReward >> era`) drops sub-nano remainders across eras `0..31`, property-based invariant tests (`internal/core/tokenomics_property_test.go`) prove the exact cumulative issuance constants:
+- **Exact Max Block Rewards (`MaxEmissionNanoONXC`):** `89,999,999,969,000,000 nano-ONXC` (**`89,999,999.969 ONXC`**).
+- **Exact Max Gross Supply (`MaxGrossSupplyNanoONXC`):** `10,000,000 + 89,999,999.969 =` **`99,999,999.969 ONXC`** (`0.031 ONXC` unmintable integer dust, strictly `< 100,000,000 ONXC`), further reduced permanently by cumulative EIP-1559 burned base fees (`NetCirculatingSupply`).
+- **Zero Double Allocation (`core.NewMainnetGenesisConfig`):** The `3,000,000 ONXC` Liquidity Reserve is explicitly allocated **inside** the `10,000,000 ONXC` Genesis Premine (`5M` Treasury + `3M` Liquidity Reserve + `2M` Staking Bootstrap = `10M`).
+- **Exact `BigInt` String Fields:** RPC supply endpoints emit `balance_nano_str` and `circulating_supply_nano_str` so JavaScript/TypeScript explorers and exchanges never lose precision above $2^{53}-1$.
+
 ### Worked Trace of `CirculatingSupply(height)`
 - At `height = 0`: `10,000,000 + 0 = 10,000,000 ONXC` (`10%` of cap)
 - At `height = 1,000,000`: `10,000,000 + 45,000,000 = 55,000,000 ONXC` (`55%` of cap)

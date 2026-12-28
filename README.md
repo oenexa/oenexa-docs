@@ -14,18 +14,20 @@ This repository is written from scratch for **students, first-time blockchain le
 > - **ONXC** — **Open Network for the Next Generation Coin**, the native currency of ONX Chain.
 > - **nano-ONXC** — The smallest indivisible unit ($1\text{ ONXC} = 1,000,000,000\text{ nano-ONXC}$).
 
+> **Latest Release (`2026-12-27` — `feat/mainnet-production-readiness`):** Read the [**Mainnet Production-Readiness Upgrade Release Note**](./operations/MAINNET_UPGRADE_RELEASE_NOTE.md), the [**Go & TypeScript SDKs + Exchange Listing Guide**](./api/SDK_AND_EXCHANGE_INTEGRATION.md), and [**Chapter 13: Cross-Chain, Wrapped ONXC & Hardened DeFi Liquidity**](./05-privacy-contracts-and-scaling/04_cross_chain_wrapped_onxc_and_dex.md).
+
 ---
 
 ## Zero-to-Expert Study & Node Engineering Track
 
-This repository contains **exclusively** blockchain study materials and `oenexa-node` engineering documentation (`66` indexed documents), ordered cleanly from first principles to production validator engineering:
+This repository contains **exclusively** blockchain study materials and `oenexa-node` engineering documentation (`70` indexed documents), ordered cleanly from first principles to production validator engineering:
 
 | Level | Audience | Modules & Engineering Suites | Start Here |
 |:------|:---------|:-----------------------------|:-----------|
-| **1. Beginner (Zero → Core)** | Students & newcomers | Modules 1–3: Blockchain basics, ONXC tokenomics, Math deep dive, SHA-3, ML-DSA-65, Transactions & Sparse Merkle Tries | [**Chapter 1**](./01-foundations/01_what_is_blockchain_and_oenexa.md) |
-| **2. Protocol & Lab Builder** | Developers & protocol learners | Modules 4–6: BFT consensus, Staking/Slashing, Turnstile/Groth16 privacy, `OenexaVM` WASM, P2P/Rollups/Oracles, CLI & RPC Labs | [**Chapter 8**](./04-consensus-and-validators/01_bft_consensus_and_finality.md) · [**Lab 1**](./06-hands-on-guides/01_run_a_node_and_cli_tutorial.md) |
-| **3. Advanced → Expert Dev** | Contract, dApp & core devs | Stages 1 & 3–11: Go/WASM stack, UTXO vs Account, EVM/Solidity bridge, Security, DeFi AMMs, `oenexa-node` internals & Build Your Own Blockchain | [**Stage 1**](./00-developer-roadmap/01_programming_languages_and_oenexa_depth.md) · [**Stage 11**](./07-developer-mastery/08_build_your_own_blockchain.md) |
-| **4. Core Engineer & Auditor** | Node maintainers, SREs & auditors | Authoritative `oenexa-node` Runtime Architecture, 20-part Node Engineering Volumes (`01`–`08` + ADRs `001`–`008` + Threat Model), API/Rosetta/CLI, Operations & Tests | [**Node Architecture**](./architecture/NODE_RUNTIME_ARCHITECTURE.md) · [**Node Suite**](./node/README.md) |
+| **1. Beginner (Zero → Core)** | Students & newcomers | Modules 1–3: Blockchain basics, ONXC tokenomics (`99,999,999.969` cap + `5M/3M/2M` genesis), Math deep dive, SHA-3, ML-DSA-65, Transactions & Sparse Merkle Tries | [**Chapter 1**](./01-foundations/01_what_is_blockchain_and_oenexa.md) |
+| **2. Protocol & Lab Builder** | Developers & protocol learners | Modules 4–6: BFT `CommitVotes`, Staking/Slashing, Turnstile/Groth16 privacy, `OenexaVM` WASM, P2P/Rollups/Oracles, Cross-Chain `WrappedONXC` & DeFi AMMs, CLI & 42-Method RPC Labs | [**Chapter 8**](./04-consensus-and-validators/01_bft_consensus_and_finality.md) · [**Chapter 13**](./05-privacy-contracts-and-scaling/04_cross_chain_wrapped_onxc_and_dex.md) |
+| **3. Advanced → Expert Dev** | Contract, dApp & core devs | Stages 1 & 3–11: Go/WASM stack, `ONXTX01` Go/TS SDKs, UTXO vs Account, EVM/Solidity bridge, Security, BigInt DeFi AMMs, `oenexa-node` internals & Build Your Own Blockchain | [**Stage 1**](./00-developer-roadmap/01_programming_languages_and_oenexa_depth.md) · [**SDK & Exchange Guide**](./api/SDK_AND_EXCHANGE_INTEGRATION.md) |
+| **4. Core Engineer & Auditor** | Node maintainers, SREs & auditors | Authoritative `oenexa-node` Runtime Architecture, 20-part Node Volumes (`01`–`08` + ADRs `001`–`009` + Threat Model), 42-Method OpenAPI/Rosetta/CLI, 7 Prometheus Alerts & Release Note | [**Upgrade Note**](./operations/MAINNET_UPGRADE_RELEASE_NOTE.md) · [**Node Suite**](./node/README.md) |
 
 ---
 
@@ -118,6 +120,8 @@ flowchart LR
     *Vending machine model, `wazero` sandboxing, all 8 `env.onxc_*` host functions with a worked counter contract, out-of-gas atomic rollback, read-only `onxc_call`, and M-of-N `ML-DSA-65` multisig walkthrough.*
 12. [**Chapter 12: P2P Networking, Block Sync, Layer-2 Rollups, Oracles & Self-Upgrades**](./05-privacy-contracts-and-scaling/03_p2p_sync_rollups_oracles_and_upgrades.md)  
     *5 `libp2p` gossip topics, optional Kademlia DHT, `64`-block catch-up & snapshot fast-sync (`/oenexa/snapshot/1.0.0`), L2 rollup fraud proofs (`ChallengeBatchWithProof`) & `RollupTxStepCircuit`, median oracle outlier filtering (`ONXC-USD`), and `SHA-3-256` + `ML-DSA-65` `.sig` upgrades.*
+13. [**Chapter 13: Cross-Chain Interoperability, Wrapped ONXC (`wONXC`) & Hardened DeFi Liquidity**](./05-privacy-contracts-and-scaling/04_cross_chain_wrapped_onxc_and_dex.md)  
+    *Bridge trust models (Phase 1 Threshold ECDSA/Multi-Sig vs Phase 2 ZK Light Client), native L1 escrow vs `OenexaVM`, `WrappedONXC.sol` `9 ↔ 18` decimal `10^9` scaling & dust-rejecting burns, hardened `OenexaLiquidityPool.sol`, and `BigInt` AMM invariants.*
 
 ### Module 6: Hands-On Student Labs & Reference
 13. [**Lab 1: Running Your First OENEXA Node & Using the CLI**](./06-hands-on-guides/01_run_a_node_and_cli_tutorial.md)
@@ -130,10 +134,11 @@ flowchart LR
 
 The following documents describe the current `oenexa-node` implementation rather than the beginner curriculum:
 
-- **[Exhaustive node documentation suite](./node/README.md)** — 20-part, code-backed reference for developers, maintainers, auditors, security, DevOps, researchers, and future teams; start with the [coverage map](./node/DOCUMENTATION_COVERAGE.md)
-- [Node runtime architecture](./architecture/NODE_RUNTIME_ARCHITECTURE.md) — lifecycle, consensus, state/storage, P2P, APIs, and upgrades
-- [API reference](./api/README.md) — [JSON-RPC](./api/JSON_RPC_REFERENCE.md), [Rosetta](./api/ROSETTA_REFERENCE.md), [CLI](./api/CLI_REFERENCE.md), [OpenAPI 3.1](./api/v1/openapi.json)
-- [Operations guide](./operations/README.md) — configuration, startup, backups, upgrades, and observability
+- **[Mainnet Production-Readiness Upgrade Release Note (2026-12-27)](./operations/MAINNET_UPGRADE_RELEASE_NOTE.md)** — unified cross-repo release summary (`oenexa-node`, `oenexa-explorer`, `oenexa-contracts`, `oenexa-liquidity`, `oenexa-infra`) and release gates
+- **[Exhaustive node documentation suite](./node/README.md)** — 20-part, code-backed reference (`01`–`08` + `ADR-001`–`ADR-009`); start with the [coverage map](./node/DOCUMENTATION_COVERAGE.md)
+- [Node runtime architecture](./architecture/NODE_RUNTIME_ARCHITECTURE.md) — lifecycle, BFT `CommitVotes`, state/storage, P2P, APIs, SDKs, and upgrades
+- [API & SDK reference](./api/README.md) — [JSON-RPC (42 methods)](./api/JSON_RPC_REFERENCE.md), [Rosetta 1.4.14](./api/ROSETTA_REFERENCE.md), [Go/TS SDKs & Exchange Guide](./api/SDK_AND_EXCHANGE_INTEGRATION.md), [CLI](./api/CLI_REFERENCE.md), [OpenAPI 3.1](./api/v1/openapi.json)
+- [Operations guide](./operations/README.md) — `config validate`, startup, streaming DR backups, upgrades, and 7 Prometheus alerts
 - [Test strategy](./tests/README.md) — unit, integration, e2e/BDD, race, and fuzz commands
 - [RB-001 service degradation](./runbooks/RB-001-service-degradation.md) — incident triage
 

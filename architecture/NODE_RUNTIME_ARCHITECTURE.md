@@ -39,13 +39,14 @@ External surfaces:
 | JSON-RPC 2.0 `POST /` | `127.0.0.1:8545` | Native `onxc_*` and Web3-compatible methods |
 | Rosetta 1.4.14 | same server | Exchange and custody integration |
 | Probes/status | same server | `/healthz`, `/livez`, `/readyz`, `/api/status` |
-| Prometheus | `0.0.0.0:9090`, disabled by default | `onxc_*` metrics |
-| libp2p | `0.0.0.0:8765` | GossipSub and sync streams |
+| Prometheus | `127.0.0.1:9090` in `configs/mainnet.toml`, disabled by default | `onxc_*` metrics (bounded RPC method labels; 7 alert rules) |
+| libp2p | `0.0.0.0:8765` | GossipSub, hybrid PQC handshake, and verified `CommitVotes` sync streams |
 
-The shipped `configs/mainnet.toml` widens RPC to `0.0.0.0:8545`; see
+The hardened `configs/mainnet.toml` keeps RPC (`127.0.0.1:8545`) and metrics
+(`127.0.0.1:9090`) on loopback with `cors_origins = []`, `bootstrap_peers = []`
+(validated by `oenexa-node config validate`), and `[zk] enabled = false`; see
 [`../api/README.md`](../api/README.md) and
-[`../operations/NODE_OPERATIONS_GUIDE.md`](../operations/NODE_OPERATIONS_GUIDE.md)
-for exposure cautions.
+[`../operations/NODE_OPERATIONS_GUIDE.md`](../operations/NODE_OPERATIONS_GUIDE.md).
 
 ## 2. Startup and lifecycle
 
@@ -90,22 +91,23 @@ Shutdown is idempotent:
 
 | Package | Responsibility | Important implementation details |
 |:--|:--|:--|
-| `internal/core` | Blocks, transactions, fees, tokenomics | Go-native types; SHA3-256 hashes; dynamic base fee; supply caps |
+| `internal/core` | Blocks, transactions, `ONXTX01` codec, fees, tokenomics | Go-native types; `ONXTX01` canonical binary codec + gob fallback; `NewMainnetGenesisConfig` (`5M/3M/2M`); exact `99,999,999.969 ONXC` supply invariants |
 | `internal/crypto` | Keys, addresses, hashing | ML-DSA-65, ML-KEM-768, SHA3-256, AES-256-GCM helpers |
 | `internal/keystore` | Encrypted key storage | Argon2id 64 MiB/t=3/p=4 plus AES-256-GCM; atomic file writes |
-| `internal/config` | Defaults, TOML parsing, validation | Empty `release_url` disables upgrade polling |
+| `internal/config` | Defaults, TOML parsing, `Validate()` | Rejects bare `host:port` bootstrap placeholders via `config validate`; empty `release_url` disables upgrade polling |
 | `internal/mempool` | Pending transaction queue | 100k cap, 64 MiB payload cap, 10k/sender, strict higher-fee eviction, state-aware `PendingForBlock` |
 | `internal/mpt` | Authenticated state tree | 256 levels, `"t:"` prefix, batch backend |
 | `internal/state` | StateDB and transitions | Dirty write-ahead layer over MPT; snapshot rollback; sequential/parallel processors |
-| `internal/shielded` + `internal/zk` | Notes, nullifiers, Turnstile & BN254 Groth16 + MPC gate | Production shielded execution requires `[zk] enabled = true` + valid keys + optional `require_audit_manifest` ML-DSA-65 attestation; disabled (fail-closed) by default |
+| `internal/shielded` + `internal/zk` | Notes, nullifiers, Turnstile & BN254 Groth16 + MPC gate | Production shielded execution requires `[zk] enabled = true` + valid keys + `require_audit_manifest` ML-DSA-65 attestation; disabled (fail-closed) by default |
 | `internal/vm` | WASM contracts | wazero v1.12.0, 16 MiB memory, 512 KiB bytecode, 5s watchdog, deterministic gas metering |
-| `internal/consensus` | BFT engine | 2s blocks, 4s round timeout, `>2/3` quorum, `>1/3` partition catch-up (`HasOneThirdPlusPower`), equivocation evidence, 10% slash |
-| `internal/storage` | LevelDB persistence | Schema v2; block, height, tx index, receipts, state keys, `archive`/`pruned` modes & `SetPrunedBelow` snapshot integrity |
+| `internal/consensus` | BFT engine | 2s blocks, 4s round timeout, `OENEXA_VOTE_V1 \|\| ChainID` vote domain separation, polka re-proposal liveness, `>2/3` `CommitVotes` quorum certs, `EnsureHWMFloor`, equivocation evidence, 10% slash |
+| `internal/storage` | LevelDB persistence | Schema v2; block, height, tx index, address index `atx:`, receipts, streaming backup/restore pre-verification, `archive`/`pruned` restart safety |
 | `internal/p2p` | libp2p host, DHT & gossip | Five topics, mDNS, optional Kademlia DHT (`/oenexa/dht/1.0.0`), PEX, peer firewall (`BlockPeer`), banned-peer/subnet gater |
-| `internal/sync` | Catch-up | Polls every 5s in 64-block batches plus verified state snapshot fast-sync (`/oenexa/snapshot/1.0.0`) |
-| `internal/rpc` | JSON-RPC 2.0, SSE & WebSocket | 4 MiB body cap, 100-entry batches, 39 method names / 26 handlers, `/ws` (`newHeads`) + `/api/events`, optional Bearer auth, rate limiting |
-| `internal/rosetta` | Rosetta 1.4.14 | Data and Construction APIs across all 16 endpoints including `/construction/parse` |
-| `internal/metrics` | Prometheus | Separate HTTP server; `onxc_*` metrics |
+| `internal/sync` | Catch-up | Polls every 5s in 64-block batches plus verified state snapshot fast-sync (`/oenexa/snapshot/1.0.0`), enforcing `>2/3` `CommitVotes` certs |
+| `internal/rpc` | JSON-RPC 2.0, SSE & WebSocket | 4 MiB body cap, 100-entry batches, `42` method names / `29` handlers, `*_nano_str` BigInt fields, explicit `null` semantics, `/ws` + `/api/events` (`16`/IP cap), `auth_token` + `admin_token` coexistence |
+| `internal/rosetta` | Rosetta 1.4.14 | Data and Construction APIs across all 16 endpoints (`conformance_v14_test.go`, real peer IDs, `sync_status`, HTTP `500` domain errors) |
+| `pkg/sdk` + `sdk/typescript` | Public Go & TypeScript SDKs | `github.com/oenexa/oenexa/pkg/sdk` (`v0.1.0`) & `@oenexa/onx-sdk` locked via shared `sdk/test-vectors/tx-vectors.json` |
+| `internal/metrics` | Prometheus | Separate HTTP server; `onxc_*` metrics with bounded RPC method labels & 7 alert rules |
 | `internal/upgrade` | Release polling and scheduler | SHA3-256 checksum, optional ML-DSA-65 signature, on-chain timelock |
 
 ## 4. Consensus and block production

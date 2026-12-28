@@ -4,9 +4,11 @@
 > Learn how wallets, block explorers, Python/JavaScript apps, and exchanges talk to `oenexa-node` via **JSON-RPC 2.0 (`onxc_*`)** and **Rosetta API v1.4.14** — complete with sample request/response payloads!
 
 > **Implementation reference:** This lab is a walkthrough. For the current
-> authoritative method list, aliases, result fields, and Rosetta caveats, use
-> [`../api/JSON_RPC_REFERENCE.md`](../api/JSON_RPC_REFERENCE.md) and
-> [`../api/ROSETTA_REFERENCE.md`](../api/ROSETTA_REFERENCE.md).
+> authoritative 42-method list, aliases, `*_nano_str` precision fields, `ONXTX01`
+> Go/TypeScript SDKs, and Rosetta v1.4.14 details, use
+> [`../api/JSON_RPC_REFERENCE.md`](../api/JSON_RPC_REFERENCE.md),
+> [`../api/ROSETTA_REFERENCE.md`](../api/ROSETTA_REFERENCE.md), and
+> [`../api/SDK_AND_EXCHANGE_INTEGRATION.md`](../api/SDK_AND_EXCHANGE_INTEGRATION.md).
 
 ---
 
@@ -26,11 +28,14 @@ Every JSON-RPC call sends an HTTP `POST` with `Content-Type: application/json`:
 | `onxc_blockByHeight`         | `[height]`          | Full block header + transactions at `height`.                                                                      |
 | `onxc_blockByHash`           | `[blockHashHex]`    | Block header + transactions by 32-byte block hash.                                                                 |
 | `onxc_recentBlocks`          | `[count]`           | Latest `count` blocks (also aliased as `onxc_getLatestBlocks`).                                                    |
-| `onxc_getBalance`            | `[addressHex]`      | `balance_nano_onxc`, `balance_onxc`, `balance` (`nano-ONXC`).                                                      |
+| `onxc_getBalance`            | `[addressHex]`      | `balance_nano_onxc`, `balance_nano_str` (exact string), `balance_onxc`, `balance`.                                 |
+| `onxc_getAddressTransactions`| `[addressHex, lim?]`| Finalized inbound/outbound/self tx history from persistent `atx:` index (default `25`, max `100`).                 |
 | `onxc_getTransactionCount`   | `[addressHex]`      | Current `nonce` needed for your next transaction.                                                                  |
-| `onxc_sendRawTransaction`    | `[gobEncodedTxHex]` | Broadcasts a signed `ML-DSA-65` transaction; returns `tx_hash`.                                                    |
-| `onxc_getTransactionByHash`  | `[txHashHex]`       | Transaction metadata only; use `onxc_getTransactionReceipt` for inclusion and status.                             |
-| `onxc_getTransactionReceipt` | `[txHashHex]`       | Execution receipt (`blockHash`, `blockNumber`, `gasUsed`, `status`).                                               |
+| `onxc_sendRawTransaction`    | `[rawTxHex]`        | Broadcasts a signed `ML-DSA-65` transaction (`ONXTX01` canonical binary or legacy `gob`); returns `tx_hash`.       |
+| `onxc_getTransactionByHash`  | `[txHashHex]`       | Transaction metadata (or JSON-RPC `null` if unknown); use `onxc_getTransactionReceipt` for inclusion & status.     |
+| `onxc_getTransactionReceipt` | `[txHashHex]`       | Execution receipt (`blockHash`, `blockNumber`, `gasUsed`, `status`) or JSON-RPC `null` if unknown.                 |
+| `onxc_verifyPayment`         | `[verifyReqObject]` | Atomic L1 payment finality verifier (recipient, min amount, optional memo, min confirmations; fails closed).       |
+| `onxc_verifyWalletBindingSignature` | `[pub, msg, sig]` | Verifies domain-separated `OENEXA:WALLET_BINDING:v1:` ML-DSA-65 proof-of-possession signature.               |
 | `onxc_call`                  | `[callObject]`      | Read-only dry-run call to a WASM smart contract (no state writes).                                                 |
 | `onxc_gasPrice`              | `null`              | Current `base_fee` in `nano-ONXC/gas`.                                                                             |
 | `onxc_feeEstimate`           | `null`              | `base_fee` + `transfer_ultra_low_nano_onxc`, `transfer_standard_nano_onxc`, `transfer_fast_nano_onxc`.             |

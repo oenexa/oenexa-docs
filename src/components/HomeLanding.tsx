@@ -148,10 +148,10 @@ const MODULE_TRACKS = [
   },
   {
     tag: 'MODULE 05',
-    title: 'Privacy, WASM & Scaling',
-    desc: 'Shielded Turnstile invariant, wazero OenexaVM, libp2p sync, rollups, and upgrades.',
+    title: 'Privacy, WASM, Bridge & DeFi',
+    desc: 'Shielded Turnstile invariant, wazero OenexaVM, libp2p sync, WrappedONXC (wONXC), and hardened AMMs.',
     docPath: '05-privacy-contracts-and-scaling/01_shielded_privacy_pool.md',
-    chapters: 'Chapters 10–12',
+    chapters: 'Chapters 10–13',
   },
   {
     tag: 'MODULE 06–07',
